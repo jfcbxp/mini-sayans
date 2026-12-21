@@ -217,6 +217,24 @@
   .sw { width:42px; height:42px; border-radius:50%; border:3px solid rgba(255,255,255,.35); padding:0; }
   .sw.sel { border-color:#ffe27a; transform:scale(1.14); box-shadow:0 0 0 3px rgba(255,226,122,.4); }
   #beamColorName { font-size:13px; font-weight:800; color:#d7efc9; margin-top:7px; text-align:left; }
+  #hairGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+  .hairBtn {
+    background:rgba(0,0,0,.38); border:2px solid rgba(255,255,255,.28); border-radius:14px;
+    padding:5px 2px 7px; color:#e4f3dc; font-weight:800; font-size:12.5px; line-height:1.15;
+    display:flex; flex-direction:column; align-items:center; gap:1px; min-height:104px;
+  }
+  .hairBtn canvas { width:64px; height:76px; display:block; }
+  .hairBtn.sel { border-color:#ffe27a; box-shadow:0 0 0 3px rgba(255,226,122,.35); background:rgba(255,213,79,.14); color:#fff; }
+  #previewBox {
+    margin-top:6px; background:radial-gradient(ellipse 90% 78% at 50% 38%, rgba(255,236,170,.20), rgba(0,0,0,.34) 72%);
+    border:1px solid rgba(255,226,122,.35); border-radius:16px; padding:8px 6px 6px;
+  }
+  #previewMain { width:148px; height:164px; display:block; margin:0 auto; }
+  #previewForms { display:flex; justify-content:center; gap:1px; flex-wrap:wrap; }
+  #previewForms figure { margin:0; width:58px; text-align:center; }
+  #previewForms canvas { width:52px; height:68px; display:block; margin:0 auto; }
+  #previewForms figcaption { font-size:10.5px; font-weight:800; color:#d7efc9; line-height:1.1; }
+  #previewCaption { font-size:12px; color:#cfe8cf; margin-top:5px; }
   .bigbtn {
     width:100%; border:none; border-radius:14px; padding:15px; margin-top:12px;
     font-size:17px; font-weight:900; color:#fff; min-height:56px;
@@ -298,12 +316,19 @@
     <label class="fld" for="nameInput">SEU NOME</label>
     <input type="text" id="nameInput" maxlength="14" placeholder="Ex.: Kael" autocomplete="off" />
 
-    <label class="fld">COR DE IDENTIFICAÇÃO (anel sob o guerreiro)</label>
-    <div class="swatches" id="clothSw"></div>
+    <label class="fld">CABELO DO SEU GUERREIRO</label>
+    <div id="hairGrid"></div>
 
-    <label class="fld">COR DO SEU PODER (feixe e esfera de energia)</label>
+    <label class="fld">SUA COR (poder, roupa e anel sob o guerreiro)</label>
     <div class="swatches" id="beamSw"></div>
-    <div id="beamColorName">Poder azul</div>
+    <div id="beamColorName">Cor azul — poder, roupa e anel</div>
+
+    <label class="fld">SEU GUERREIRO (e o mesmo cabelo nas transformações)</label>
+    <div id="previewBox">
+      <canvas id="previewMain" width="296" height="328" aria-label="Prévia do seu guerreiro"></canvas>
+      <div id="previewForms"></div>
+      <div id="previewCaption"></div>
+    </div>
 
     <button class="bigbtn" id="btnCreate">🌐 Criar sala (jogar com amigo)</button>
     <div class="row2">
@@ -323,7 +348,7 @@
       <summary>Como jogar</summary>
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
       <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>T</b> transformar (toque rápido sobe de forma; <b>segurar</b> volta à base) · <b>F</b> voar · <b>voando, toque duas vezes numa direção</b> (WASD/setas) = voo rápido com aura.</p>
-      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. A <b>cor do seu poder</b> você escolhe na tela inicial.</p>
+      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro (cada estilo tem sua versão em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
       <p><b>Dia, noite e clima:</b> o mapa tem <b>ciclo de dia e noite</b> — um dia completo dura uns 4 minutos (olhe o relógio no canto da tela): manhã e tarde ensolaradas com passarinhos, <b>entardecer laranja</b>, noite azulada com <b>vaga-lumes</b> (auras e poderes brilham no escuro!) e amanhecer. O <b>clima muda sozinho</b>: pode <b>nublar</b>, com sombras de nuvem passeando pelo mapa; <b>chover</b>, com respingos no chão, ondinhas nos lagos e som de chuva; ou cair uma <b>tempestade com raios</b> que iluminam o mapa, fazem trovão e <b>queimam o chão onde caem</b> — e derrubam a árvore se acertarem. No multiplayer, todo mundo vê o mesmo céu.</p>
@@ -382,8 +407,8 @@ function formFlashColor(i) {
   return i >= 9 ? "220,235,255" : i === 8 ? "120,170,255" : i === 7 ? "160,225,255"
     : i === 6 ? "255,170,140" : i === 5 ? "255,120,140" : "255,240,180";
 }
-const CLOTH_COLORS = ["#e65100", "#1565c0", "#c62828", "#6a1b9a", "#2e7d32", "#263238", "#00838f"];
-const HAIR_COLORS = ["#1a1a22", "#4e2a12", "#1a237e", "#7f1d1d", "#37474f"];
+/* A cor escolhida na tela inicial é uma só: poder, roupa (gi/faixa
+   tingidos) e anel de identificação — identidade visual de cada player. */
 const BOT_NAMES = ["Kael", "Runa", "Torin", "Zaya", "Bren", "Lira"];
 /* Cor do poder de cada guerreiro: feixe, esfera de carga e partículas */
 const BEAM_COLORS = [
@@ -396,6 +421,7 @@ const BEAM_COLORS = [
   { name: "ciano",    hex: "#00e5e5", rgb: "0,230,230",   mid: "#19e8e8", ring: "rgba(185,255,255,.95)", glow: "rgba(0,220,220,.42)" }
 ];
 let selBeamColor = 0; // fica guardado enquanto a página estiver aberta
+let selHairStyle = 0; // estilo de cabelo escolhido na tela inicial
 
 let W = 0, H = 0, DPR = 1;
 function resize() {
@@ -642,12 +668,32 @@ function frameIndex(group, idx) {
   const g = FRAME_GROUPS[group] || [0];
   return g[((idx % g.length) + g.length) % g.length];
 }
-/* Variantes de cabelo por forma (recoloridas 1x no carregamento,
-   preservando luz e sombra do desenho aprovado) */
+/* ---- Estilos de cabelo (escolhidos na tela inicial) ----
+   O cabelo continua camada separada: o mesmo desenho aprovado é
+   remodelado por estilo (escala/espelho em torno da cabeça, sem
+   cortes e no mesmo tamanho em todas as poses/direções) e cada
+   transformação troca a COR (dourado, vermelho, azul, prateado...)
+   e, nas formas especiais, o formato (juba SSJ3/SSJ4 mais estreita
+   ou mais larga conforme o estilo) — a identidade do estilo fica.
+   cap = base da cabeça sob o cabelo: "skin" (lados raspados) ou
+   "hair" (massa de cabelo na cor da forma). */
+const HAIR_STYLES = [
+  { name: "Espetado",       sx: 1,   sy: 1,    cap: "hair", maneW: 1,   maneH: 1 },
+  { name: "Arrepiado",      sx: .86, sy: 1.42, sideSx: .80, cap: "skin", maneW: .82, maneH: 1.12 },
+  { name: "Caído",          sx: 1.02, sy: .92, sideSx: .96, flip: true, cap: "hair", maneW: 1.08, maneH: .94 },
+  { name: "Moicano",        sx: .40, sy: 1.30, sideSx: 1.02, sideSy: 1.10, cap: "skin", capRx: .30, maneW: .55, maneH: 1.05 },
+  { name: "Rabo de cavalo", sx: .88, sy: .72, sideSx: .82, dy: .01, cap: "hair", pony: true, maneW: .62, maneH: 1.02 },
+  { name: "Raspado",        sx: .84, sy: .42, sideSx: .80, dy: .015, cap: "hair", capRx: .305, capTop: .50, maneW: .78, maneH: .82 }
+];
+function hairStyleOf(e) { return HAIR_STYLES[clamp((e && e.hairStyle) | 0, 0, HAIR_STYLES.length - 1)]; }
+const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver"];
+const HAIR_RGB = { black: [30, 30, 40], gold: [255, 205, 40], red: [238, 52, 34], blue: [64, 196, 255],
+  blueevo: [28, 72, 255], silver: [228, 238, 250], uisign: [34, 36, 48] };
+/* Variantes de cabelo por forma (recoloridas 1x, preservando luz e
+   sombra do desenho aprovado) */
 const HAIR_VARIANTS = {}; // black | gold | red | blue | blueevo | silver | uisign
-const BODY_VARIANTS = {}; // base | ssj4 (pelo vermelho)
-function colorizeHair(target, silverStrands) {
-  const img = TILE_IMG.hair;
+const LONG_VARIANTS = {}; // juba/rabo de cavalo recoloridos sob demanda
+function colorizeSheet(img, target, silverStrands) {
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext("2d"); g.drawImage(img, 0, 0);
   try {
@@ -671,77 +717,206 @@ function colorizeHair(target, silverStrands) {
   } catch (e) { return img; }
   return c;
 }
-function makeSs4Body() { // SSJ4: pelo vermelho no tronco/braços/pernas e cauda vermelha
-  const img = TILE_IMG.body;
-  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+function longHairImg(colorName) {
+  if (!TILE_IMG.hairLong.naturalWidth) return null;
+  if (colorName === "gold" || colorName === "black") return TILE_IMG.hairLong; // células já douradas/pretas
+  if (!LONG_VARIANTS[colorName])
+    LONG_VARIANTS[colorName] = colorizeSheet(TILE_IMG.hairLong, HAIR_RGB[colorName], colorName === "uisign");
+  return LONG_VARIANTS[colorName];
+}
+/* ---- Roupa tingida na cor escolhida ----
+   A folha do corpo guarda o contorno do cabelo original; ele é
+   apagado (máscara = cabelo dilatado) para os estilos menores não
+   revelarem a silhueta antiga. Depois o gi (azul escuro) e a faixa/
+   munhequeiras (laranja vivo) são tingidos na cor do jogador,
+   preservando luz e sombra; pele, rabo e botas não mudam. No SSJ4
+   o tronco/braços viram pelo vermelho e a calça/faixa mantêm a cor
+   escolhida. Variantes geradas sob demanda e guardadas em cache. */
+let BODY_SRC = null, BODY_ERASE = null;
+const BODY_TINT = new Map(); // "cor:ssj4" -> canvas
+function prepareBodySource() {
+  if (BODY_SRC || !TILE_IMG.body.naturalWidth || !TILE_IMG.hair.naturalWidth) return;
   try {
-    const data = g.getImageData(0, 0, c.width, c.height), d = data.data;
-    for (let y = 0; y < c.height; y++) {
-      const cellY = y % CELL;
-      let i = y * c.width * 4;
-      for (let x = 0; x < c.width; x++, i += 4) {
-        if (d[i + 3] < 12) continue;
-        const r = d[i], gg = d[i + 1], b = d[i + 2];
-        const lum = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
-        const skin = r > 140 && gg > 80 && b < 195 && r > b + 35 && cellY > 138; // abaixo do queixo
-        const gi = b > r + 10 && Math.max(r, gg, b) < 160; // gi escuro azulado
-        const tail = r > gg + 24 && gg > b + 8 && r < 205 && r > 70 && cellY > 130;
-        if (!skin && !gi && !tail) continue;
-        const f = skin ? .42 + lum * .85 : .5 + lum * 1.7;
-        d[i] = Math.min(255, 198 * f); d[i + 1] = Math.min(255, 34 * f); d[i + 2] = Math.min(255, 46 * f);
+    const w = TILE_IMG.body.naturalWidth, h = TILE_IMG.body.naturalHeight;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"); g.drawImage(TILE_IMG.body, 0, 0);
+    const src = g.getImageData(0, 0, w, h).data;
+    const mc = document.createElement("canvas"); mc.width = w; mc.height = h;
+    const mg = mc.getContext("2d");
+    for (let dy = -9; dy <= 9; dy += 3) for (let dx = -9; dx <= 9; dx += 3)
+      if (dx * dx + dy * dy <= 100) mg.drawImage(TILE_IMG.hair, dx, dy); // dilata a máscara do cabelo
+    const mask = mg.getImageData(0, 0, w, h).data;
+    const erase = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const row = Math.floor(y / CELL), cellY = y % CELL;
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x, p = i * 4;
+        if (src[p + 3] < 20 || mask[p + 3] < 40) continue;
+        if (0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2] >= 95) continue; // só o contorno escuro
+        const frame = row * 8 + Math.floor(x / CELL);
+        if (frame >= FRAME_HEAD.length) continue;
+        const head = FRAME_HEAD[frame], cellX = x % CELL;
+        const headBottom = (head[1] + head[3]) * CELL, headCx = (head[0] + head[2] / 2) * CELL;
+        if (cellY < headBottom - 13 || Math.abs(cellX - headCx) > head[2] * CELL * .37) erase[i] = 1;
       }
     }
-    g.putImageData(data, 0, 0);
-  } catch (e) { return img; }
+    BODY_SRC = { data: src, w, h }; BODY_ERASE = erase;
+  } catch (e) { BODY_SRC = null; }
+}
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function bodyVariant(beamIdx, ssj4) {
+  prepareBodySource();
+  if (!BODY_SRC) return null;
+  const idx = ((beamIdx | 0) % BEAM_COLORS.length + BEAM_COLORS.length) % BEAM_COLORS.length;
+  const key = idx + ":" + (ssj4 ? 1 : 0);
+  if (BODY_TINT.has(key)) return BODY_TINT.get(key);
+  const t = hexRgb(BEAM_COLORS[idx].hex), src = BODY_SRC.data, w = BODY_SRC.w, h = BODY_SRC.h;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"), out = g.createImageData(w, h), d = out.data;
+  for (let y = 0; y < h; y++) {
+    const cellY = y % CELL, frameRow = Math.floor(y / CELL);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = i * 4, a = src[p + 3];
+      if (a < 12 || BODY_ERASE[i]) continue;
+      const r = src[p], gg = src[p + 1], b = src[p + 2];
+      const lum = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
+      const gi = b > r + 6 && b >= gg - 4 && Math.max(r, gg, b) < 175; // gi azul escuro
+      const faixa = r > 140 && b < 100 && r - gg > 45 && (r - b) > .55 * r && (gg - b) > .30 * (r - b); // faixa/munhequeira laranja vivo
+      let nr = r, ng = gg, nb = b;
+      const frameIdx = frameRow * 8 + (x >> 8);
+      const deitado = (frameIdx >= 20 && frameIdx <= 22) || frameIdx === 30;
+      if (gi && !(ssj4 && cellY < 138 && !deitado)) { // SSJ4: tronco vira pelo, calça mantém a cor
+        const f = Math.min(1.12, .30 + lum * 2.6);
+        nr = Math.min(255, t[0] * f); ng = Math.min(255, t[1] * f); nb = Math.min(255, t[2] * f);
+      } else if (faixa) {
+        const f = Math.min(1.25, .55 + lum * 1.5);
+        nr = r * .2 + Math.min(255, t[0] * f) * .8;
+        ng = gg * .2 + Math.min(255, t[1] * f) * .8;
+        nb = b * .2 + Math.min(255, t[2] * f) * .8;
+      } else if (ssj4) { // pelo vermelho: pele abaixo do queixo, gi do tronco e cauda
+        const skin = r > 140 && gg > 80 && b < 195 && r > b + 35 && cellY > 138;
+        const tail = r > gg + 24 && gg > b + 8 && r < 205 && r > 70 && cellY > 130;
+        if (skin || gi || tail) {
+          const f = skin ? .42 + lum * .85 : .5 + lum * 1.7;
+          nr = Math.min(255, 198 * f); ng = Math.min(255, 34 * f); nb = Math.min(255, 46 * f);
+        }
+      }
+      d[p] = nr; d[p + 1] = ng; d[p + 2] = nb; d[p + 3] = a;
+    }
+  }
+  g.putImageData(out, 0, 0);
+  BODY_TINT.set(key, c);
+  if (BODY_TINT.size > 10) BODY_TINT.delete(BODY_TINT.keys().next().value); // cache enxuto p/ celular
   return c;
 }
 TILE_IMG.hair.addEventListener("load", () => {
   HAIR_VARIANTS.black = TILE_IMG.hair;
-  HAIR_VARIANTS.gold = colorizeHair([255, 205, 40]);
-  HAIR_VARIANTS.red = colorizeHair([238, 52, 34]);
-  HAIR_VARIANTS.blue = colorizeHair([64, 196, 255]);
-  HAIR_VARIANTS.blueevo = colorizeHair([28, 72, 255]);
-  HAIR_VARIANTS.silver = colorizeHair([228, 238, 250]);
-  HAIR_VARIANTS.uisign = colorizeHair(null, true);
+  HAIR_VARIANTS.gold = colorizeSheet(TILE_IMG.hair, HAIR_RGB.gold);
+  HAIR_VARIANTS.red = colorizeSheet(TILE_IMG.hair, HAIR_RGB.red);
+  HAIR_VARIANTS.blue = colorizeSheet(TILE_IMG.hair, HAIR_RGB.blue);
+  HAIR_VARIANTS.blueevo = colorizeSheet(TILE_IMG.hair, HAIR_RGB.blueevo);
+  HAIR_VARIANTS.silver = colorizeSheet(TILE_IMG.hair, HAIR_RGB.silver);
+  HAIR_VARIANTS.uisign = colorizeSheet(TILE_IMG.hair, null, true);
+  prepareBodySource();
+  if (typeof refreshMenuPreview === "function") refreshMenuPreview();
 });
 TILE_IMG.body.addEventListener("load", () => {
-  BODY_VARIANTS.base = TILE_IMG.body;
-  BODY_VARIANTS.ssj4 = makeSs4Body();
+  prepareBodySource();
+  if (typeof refreshMenuPreview === "function") refreshMenuPreview();
 });
-const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver"];
-/* Desenha o guerreiro em camadas: juba longa atrás -> corpo/roupa/rabo
-   -> cabelo. A aura é desenhada antes (drawAuraLayer) e o poder depois
-   (drawBeam) — objetos separados, como aprovado. */
-function drawWarrior(e, frameIdx, form, D) {
+TILE_IMG.hairLong.addEventListener("load", () => {
+  if (typeof refreshMenuPreview === "function") refreshMenuPreview();
+});
+/* Base da cabeça sob o cabelo (lados raspados ou massa de cabelo),
+   na cor da forma — é o que aparece quando o estilo é mais curto/
+   estreito que o espetado original. */
+function drawHeadCap(g, style, colorName, head, ay, D, dir) {
+  const headCx = (head[0] + head[2] / 2 - .5) * D;
+  const top = (head[1] + head[3] * (style.capTop || .40) - ay) * D;
+  const botF = style.cap === "skin" ? (dir === "B" ? .98 : 1.04) : 1.30;
+  const bot = (head[1] + head[3] * botF - ay) * D;
+  const rx = head[2] * D * (style.capRx || .335), ry = Math.max(2, (bot - top) / 2), cy = (top + bot) / 2;
+  const base = style.cap === "skin" ? [242, 199, 155] : HAIR_RGB[colorName];
+  const shade = style.cap === "skin" ? [255, 219, 182]
+    : base.map(v => Math.min(255, v + (255 - v) * .28));
+  g.save();
+  g.fillStyle = "rgb(" + base[0] + "," + base[1] + "," + base[2] + ")";
+  g.strokeStyle = "rgba(46,26,18,.85)"; g.lineWidth = Math.max(1, D * .011);
+  g.beginPath(); g.ellipse(headCx, cy, rx, ry, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = "rgb(" + shade[0] + "," + shade[1] + "," + shade[2] + ")";
+  g.beginPath(); g.ellipse(headCx - rx * .28, cy - ry * .38, rx * .52, ry * .42, -.4, 0, 7); g.fill();
+  g.restore();
+}
+/* Desenha o guerreiro em camadas: juba/rabo de cavalo atrás -> base
+   da cabeça -> corpo/roupa tingida/rabo -> cabelo no estilo e na cor
+   da forma. A aura é desenhada antes (drawAuraLayer) e o poder
+   depois (drawBeam) — objetos separados, como aprovado. */
+function drawWarrior(e, frameIdx, form, D, g) {
+  g = g || ctx;
+  if (!TILE_IMG.body.naturalWidth) return;
   const col = frameIdx % 8, row = Math.floor(frameIdx / 8);
   const ay = FRAME_AY(frameIdx);
   const head = FRAME_HEAD[frameIdx];
+  const dir = FRAME_DIR[frameIdx];
+  const style = hairStyleOf(e);
+  const colorName = FORM_HAIR[form] || "black";
   const headCx = (head[0] + head[2] / 2 - .5) * D, headTop = (head[1] - ay) * D;
+  const lying = frameIdx >= 20 && frameIdx <= 22;
   const longForm = form === 4 ? "ssj3" : form === 5 ? "ssj4" : null;
   if (longForm && TILE_IMG.hairLong.naturalWidth) {
-    const dir = FRAME_DIR[frameIdx];
     let cell = longForm === "ssj3" ? (dir === "B" ? 1 : dir === "S" ? 2 : 0)
       : (dir === "B" ? 4 : 3); // SSJ4 lado usa a juba da frente, mais estreita
-    const lying = frameIdx >= 20 && frameIdx <= 22;
-    const mh = D * (lying ? .60 : .74);
-    const mw = mh * (dir === "S" && longForm === "ssj4" ? .66 : dir === "S" ? .86 : .98);
-    ctx.save();
-    ctx.translate(headCx, headTop + D * .04);
-    if (lying) ctx.rotate(-1.25); // voando deitado: juba esvoaça para trás
-    else if (frameIdx === 30) ctx.rotate(1.35); // caído: cabelo espalhado no chão
-    else if (dir === "S") ctx.rotate(-.38); // correndo/pairando: juba inclinada para trás
-    ctx.drawImage(TILE_IMG.hairLong, cell * CELL, 0, CELL, CELL, -mw / 2, -mh * .16, mw, mh);
-    ctx.restore();
+    const mh = D * (lying ? .60 : .74) * style.maneH;
+    const mw = D * (lying ? .60 : .74) * (dir === "S" && longForm === "ssj4" ? .66 : dir === "S" ? .86 : .98) * style.maneW;
+    g.save();
+    g.translate(headCx, headTop + D * .04);
+    if (lying) g.rotate(-1.25); // voando deitado: juba esvoaça para trás
+    else if (frameIdx === 30) g.rotate(1.35); // caído: cabelo espalhado no chão
+    else if (dir === "S") g.rotate(-.38); // correndo/pairando: juba inclinada para trás
+    g.drawImage(TILE_IMG.hairLong, cell * CELL, 0, CELL, CELL, -mw / 2, -mh * .16, mw, mh);
+    g.restore();
+  } else if (style.pony) { // rabo de cavalo: mecha da juba amarrada atrás da cabeça
+    const img = longHairImg(colorName);
+    if (img) {
+      const cell = colorName === "gold" ? (dir === "B" ? 1 : dir === "S" ? 2 : 0) : (dir === "B" ? 4 : 3);
+      const w = D * (dir === "B" ? .23 : .22), h = D * (dir === "B" ? .58 : .54);
+      const offX = dir === "S" ? -D * .17 : dir === "F" ? D * .175 : 0;
+      const offY = dir === "F" ? D * .13 : dir === "S" ? D * .09 : D * .06;
+      g.save();
+      g.translate(headCx + offX, headTop + offY);
+      if (lying) g.rotate(-1.15);
+      else if (frameIdx === 30) g.rotate(1.25);
+      else g.rotate(dir === "S" ? -.10 : dir === "F" ? .07 : 0);
+      g.drawImage(img, cell * CELL, 0, CELL, CELL, -w / 2, 0, w, h);
+      g.fillStyle = (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).hex; // presilha na cor do jogador
+      g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = Math.max(1, D * .008);
+      g.beginPath(); g.ellipse(0, D * .018, w * .20, D * .022, 0, 0, 7); g.fill(); g.stroke();
+      g.restore();
+    }
   }
-  const bodyImg = form === 5 && BODY_VARIANTS.ssj4 ? BODY_VARIANTS.ssj4 : TILE_IMG.body;
-  if (bodyImg && (bodyImg.naturalWidth || bodyImg.width))
-    ctx.drawImage(bodyImg, col * CELL, row * CELL, CELL, CELL, -D / 2, -D * ay, D, D);
-  const hairImg = HAIR_VARIANTS[FORM_HAIR[form] || "black"] || TILE_IMG.hair;
+  drawHeadCap(g, style, colorName, head, ay, D, dir);
+  const bodyImg = bodyVariant(e.beamColor, form === 5) || TILE_IMG.body;
+  g.drawImage(bodyImg, col * CELL, row * CELL, CELL, CELL, -D / 2, -D * ay, D, D);
+  const hairImg = HAIR_VARIANTS[colorName] || TILE_IMG.hair;
   if (hairImg && (hairImg.naturalWidth || hairImg.width)) {
-    const tall = form === 3 ? 1.07 : 1; // SSJ2: cabelo mais afiado/alto
-    ctx.drawImage(hairImg, col * CELL, row * CELL, CELL, CELL,
-      -D / 2, -D * ay - D * (tall - 1) * .55, D, D * tall);
+    let sx = dir === "S" && style.sideSx ? style.sideSx : style.sx;
+    let sy = dir === "S" && style.sideSy ? style.sideSy : style.sy;
+    sy *= form === 3 ? 1.07 : form === 1 ? 1.06 : 1; // SSJ2 mais afiado; Fúria levanta um pouco
+    const headBot = (head[1] + head[3] - ay) * D, hhD = head[3] * D;
+    g.save();
+    if (style.flip) { // caído: pontas viradas para baixo, franja sobre a testa
+      const fringeTop = headTop + hhD * .16;
+      const anchorY = (fringeTop + headBot * sy) / (1 + sy);
+      g.translate(headCx, anchorY); g.scale(sx, -sy); g.translate(-headCx, -anchorY);
+    } else {
+      const anchorY = headBot + (style.dy || 0) * D;
+      g.translate(headCx, anchorY); g.scale(sx, sy); g.translate(-headCx, -anchorY);
+    }
+    g.drawImage(hairImg, col * CELL, row * CELL, CELL, CELL, -D / 2, -D * ay, D, D);
+    g.restore();
   }
 }
 
@@ -789,7 +964,7 @@ let flashT = 0, flashColor = "255,255,255", bigTextTimer = null;
 let localId = null, nextId = 1, roomCode = "", peer = null, conns = new Map(), hostConn = null;
 let cam = { x: 2400, y: 1600, shake: 0, zoom: 1 };
 let gameTime = 0, snapTimer = 0, inputTimer = 0, minimapTimer = 0;
-let selCloth = CLOTH_COLORS[0], selHair = HAIR_COLORS[0];
+
 
 /* ---------------- Ciclo dia/noite + clima ----------------
    O dia completo dura 4 minutos: manhã ensolarada -> tarde -> entardecer
@@ -1001,11 +1176,13 @@ function beamWidth(charge, ps) { return 5 + Math.pow(charge, 1.1) * 46 * (ps || 
 function localPlayer() { return entities.find(e => e.id === localId) || null; }
 function blankInput() { return { mx: 0, my: 0, run: false, analog: false, beam: false, charge: false, punchSeq: 0, punchHold: false, punchRelSeq: 0, flySeq: 0, transSeq: 0, transHold: false, dashSeq: 0, dashX: 0, dashY: 0 }; }
 
-function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
+function makeEntity(name, isBot, bp, beamColor, hairStyle) {
   const sp = SPAWNS[(nextId - 1) % SPAWNS.length];
   const base = bp || 1000;
+  const bcol = ((beamColor === undefined ? 0 : beamColor) % BEAM_COLORS.length + BEAM_COLORS.length) % BEAM_COLORS.length;
   return {
-    id: nextId++, name, cloth, hair, skin: ["#f2c79b", "#e0a878", "#c68642", "#8d5524"][nextId % 4], isBot: !!isBot,
+    id: nextId++, name, cloth: BEAM_COLORS[bcol].hex, // anel na mesma cor do poder/roupa
+    hairStyle: clamp(hairStyle | 0, 0, HAIR_STYLES.length - 1), skin: ["#f2c79b", "#e0a878", "#c68642", "#8d5524"][nextId % 4], isBot: !!isBot,
     x: sp[0] + rand(-40, 40), y: sp[1] + rand(-40, 40), vx: 0, vy: 0,
     faceX: 0, faceY: 1, angle: Math.PI / 2, flying: false, z: 0,
     hp: 300, maxHp: 300, ki: 100, maxKi: 100,
@@ -1014,7 +1191,7 @@ function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
     dead: false, respawnT: 0, punchT: 0, punchCd: 0, stunT: 0, hurtT: 0,
     chargeBeam: 0, beam: null, chargingKi: false, powering: false,
     walkPhase: rand(0, 6), moving: false, lastHurtAt: -99, bpFloatAcc: 0, bpFloatT: 0,
-    beamColor: (beamColor === undefined ? 0 : beamColor) % BEAM_COLORS.length,
+    beamColor: bcol,
     speed: 0, running: false, moveDirX: 0, moveDirY: 1, animDist: rand(0, 200), px: 0, py: 0,
     transT: 0, transDur: 0, transTarget: 0, transFrom: 0, transSwitched: false,
     transFirst: false, transSwitchAt: .55, transStage: 0, transFxAt: 0,
@@ -1365,15 +1542,60 @@ function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
 }
-function buildSwatches(el, colors, get, set) {
-  colors.forEach(c => {
-    const b = document.createElement("button"); b.className = "sw" + (get() === c ? " sel" : "");
-    b.style.background = c; b.setAttribute("aria-label", "cor " + c);
-    b.addEventListener("click", () => { ensureAudio(); sfx("click"); set(c); [...el.children].forEach(x => x.classList.remove("sel")); b.classList.add("sel"); });
-    el.appendChild(b);
-  });
+/* Grade de cabelos + prévia do guerreiro (base e transformações),
+   desenhadas com o mesmo drawWarrior do jogo: estilo, cor da roupa
+   e cor de cada forma exatamente como vão ficar na partida. */
+const hairBtnCanvases = [], previewFormCanvases = [];
+const PREVIEW_FORMS = [[0, "Base"], [2, "SSJ1"], [4, "SSJ3"], [7, "Blue"], [10, "Instinto"]];
+function drawPreview(canvas, styleIdx, form, D, cx, cy) {
+  const g = canvas.getContext("2d");
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  const fake = { hairStyle: styleIdx, beamColor: selBeamColor };
+  g.save();
+  g.fillStyle = "rgba(0,0,0,.28)";
+  g.beginPath(); g.ellipse(cx, cy + 5, D * .20, D * .055, 0, 0, 7); g.fill();
+  g.strokeStyle = BEAM_COLORS[selBeamColor].hex; g.lineWidth = Math.max(2, D * .022);
+  g.beginPath(); g.ellipse(cx, cy + 5, D * .24, D * .07, 0, 0, 7); g.stroke();
+  g.translate(cx, cy);
+  drawWarrior(fake, 0, form, D, g);
+  g.restore();
 }
-buildSwatches($("clothSw"), CLOTH_COLORS, () => selCloth, c => selCloth = c);
+function refreshMenuPreview() {
+  hairBtnCanvases.forEach((cv, i) => drawPreview(cv, i, 0, 150, 72, 152));
+  const main = $("previewMain");
+  if (main) drawPreview(main, selHairStyle, 0, 330, 148, 312);
+  previewFormCanvases.forEach((cv, i) => drawPreview(cv, selHairStyle, PREVIEW_FORMS[i][0], 150, 64, 152));
+  const cap = $("previewCaption");
+  if (cap) cap.textContent = HAIR_STYLES[selHairStyle].name + " · roupa e poder " +
+    (BEAM_COLORS[selBeamColor].name === "azul" ? "azuis" : BEAM_COLORS[selBeamColor].name + "s");
+}
+(function buildHairGrid() {
+  const el = $("hairGrid");
+  HAIR_STYLES.forEach((st, i) => {
+    const b = document.createElement("button");
+    b.className = "hairBtn" + (i === selHairStyle ? " sel" : "");
+    b.setAttribute("aria-label", "Cabelo " + st.name);
+    const cv = document.createElement("canvas"); cv.width = 144; cv.height = 168;
+    const lb = document.createElement("span"); lb.textContent = st.name;
+    b.appendChild(cv); b.appendChild(lb);
+    b.addEventListener("click", () => {
+      ensureAudio(); sfx("click");
+      selHairStyle = i;
+      [...el.children].forEach(x => x.classList.remove("sel")); b.classList.add("sel");
+      refreshMenuPreview();
+    });
+    el.appendChild(b); hairBtnCanvases.push(cv);
+  });
+  const forms = $("previewForms");
+  PREVIEW_FORMS.forEach(([form, label]) => {
+    const fig = document.createElement("figure");
+    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 168;
+    const cap = document.createElement("figcaption"); cap.textContent = label;
+    fig.appendChild(cv); fig.appendChild(cap); forms.appendChild(fig);
+    previewFormCanvases.push(cv);
+  });
+  refreshMenuPreview();
+})();
 (function buildBeamSwatches() {
   const el = $("beamSw");
   BEAM_COLORS.forEach((c, i) => {
@@ -1381,13 +1603,14 @@ buildSwatches($("clothSw"), CLOTH_COLORS, () => selCloth, c => selCloth = c);
     b.className = "sw" + (i === selBeamColor ? " sel" : "");
     b.style.background = "radial-gradient(circle at 38% 35%, #ffffff 0 18%, " + c.hex + " 55%, rgba(0,0,0,.55) 130%)";
     b.style.boxShadow = "0 0 12px " + c.glow;
-    b.setAttribute("aria-label", "Poder " + c.name);
-    b.title = "Poder " + c.name;
+    b.setAttribute("aria-label", "Cor " + c.name + " (poder, roupa e anel)");
+    b.title = "Cor " + c.name + " — poder, roupa e anel";
     b.addEventListener("click", () => {
       ensureAudio(); sfx("click");
       selBeamColor = i;
       [...el.children].forEach(x => x.classList.remove("sel")); b.classList.add("sel");
-      $("beamColorName").textContent = "Poder " + c.name;
+      $("beamColorName").textContent = "Cor " + c.name + " — poder, roupa e anel";
+      requestAnimationFrame(refreshMenuPreview); // tinge a roupa da prévia na nova cor
     });
     el.appendChild(b);
   });
@@ -1447,18 +1670,18 @@ function updateRoomChip() {
 /* ---------------- Início de partida ---------------- */
 function startSolo() {
   mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); resetWeather(); nextId = 1;
-  const me = makeEntity(playerName(), selCloth, selHair, false, 1000, selBeamColor);
+  const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
-  const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5]; // dourado, roxo, rosa
+  const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5], botHair = [1, 3, 4]; // cores e cabelos diferentes
   for (let i = 0; i < 3; i++)
-    entities.push(makeEntity(BOT_NAMES[i], CLOTH_COLORS[(i + 2) % CLOTH_COLORS.length], HAIR_COLORS[i % HAIR_COLORS.length], true, botBp[i], botBeam[i]));
+    entities.push(makeEntity(BOT_NAMES[i], true, botBp[i], botBeam[i], botHair[i]));
   enterGame(); updateRoomChip();
   addFeed(me.name + " entrou no mapa!");
   toast("Apanhe, fique mais forte, transforme-se!");
 }
 function startHost(code) {
   mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); resetWeather(); nextId = 1;
-  const me = makeEntity(playerName(), selCloth, selHair, false, 1000, selBeamColor);
+  const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
   enterGame(); updateRoomChip(); sfx("join");
   addFeed("Sala " + code + " criada. Passe o código para seu amigo!");
@@ -1501,7 +1724,8 @@ function hostAccept(conn) {
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "hello") {
       if (entities.filter(e => !e.isBot).length >= 4) { conn.send({ type: "full" }); setTimeout(() => conn.close(), 300); return; }
-      const e = makeEntity(String(msg.name || "Sayan").slice(0, 14), msg.cloth || CLOTH_COLORS[1], msg.hair || HAIR_COLORS[0], false, 1000, clamp(msg.bcol | 0, 0, BEAM_COLORS.length - 1));
+      const e = makeEntity(String(msg.name || "Sayan").slice(0, 14), false, 1000,
+        clamp(msg.bcol | 0, 0, BEAM_COLORS.length - 1), clamp(msg.hstyle | 0, 0, HAIR_STYLES.length - 1));
       entities.push(e); conns.set(conn, e.id);
       conn.send({ type: "welcome", id: e.id });
       addFeed(e.name + " entrou na sala!"); toast(e.name + " entrou!"); sfx("join");
@@ -1537,7 +1761,7 @@ $("btnJoin").addEventListener("click", () => {
   const fail = m => { if (!settled) { settled = true; $("btnJoin").disabled = false; setStatus(m, true); } };
   peer.on("open", () => {
     hostConn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
-    hostConn.on("open", () => hostConn.send({ type: "hello", name: playerName(), cloth: selCloth, hair: selHair, bcol: selBeamColor }));
+    hostConn.on("open", () => hostConn.send({ type: "hello", name: playerName(), bcol: selBeamColor, hstyle: selHairStyle }));
     hostConn.on("data", msg => {
       if (!msg) return;
       if (msg.type === "welcome") { settled = true; $("btnJoin").disabled = false; localId = msg.id; setStatus(""); startGuest(code); }
@@ -1559,7 +1783,7 @@ $("btnJoin").addEventListener("click", () => {
 /* Snapshot host -> convidados */
 function snapshotEntity(e) {
   return {
-    id: e.id, name: e.name, cloth: e.cloth, hair: e.hair, skin: e.skin, isBot: e.isBot,
+    id: e.id, name: e.name, cloth: e.cloth, hs: e.hairStyle, skin: e.skin, isBot: e.isBot,
     x: Math.round(e.x), y: Math.round(e.y), faceX: +e.faceX.toFixed(2), faceY: +e.faceY.toFixed(2),
     flying: e.flying, z: +e.z.toFixed(2), hp: Math.round(e.hp), maxHp: e.maxHp,
     ki: Math.round(e.ki), maxKi: e.maxKi, bpBase: Math.round(e.bpBase), bpCur: Math.round(e.bpCur),
@@ -1593,14 +1817,16 @@ function applySnapshot(msg) {
   msg.ents.forEach(se => {
     seen.add(se.id);
     let e = entities.find(x => x.id === se.id);
-    if (!e) { e = Object.assign(makeEntity(se.name, se.cloth, se.hair, se.isBot, se.bpBase), { id: se.id }); e.x = se.x; e.y = se.y; entities.push(e); }
+    if (!e) { e = Object.assign(makeEntity(se.name, se.isBot, se.bpBase, se.bcol || 0, se.hs || 0), { id: se.id }); e.x = se.x; e.y = se.y; entities.push(e); }
     e.tx = se.x; e.ty = se.y; e.tz = se.z;
-    ["name", "cloth", "hair", "skin", "isBot", "faceX", "faceY", "flying", "hp", "maxHp", "ki", "maxKi",
+    ["name", "cloth", "skin", "isBot", "faceX", "faceY", "flying", "hp", "maxHp", "ki", "maxKi",
      "bpBase", "bpCur", "form", "unlocked", "dead", "respawnT", "punchT", "chargeBeam", "chargingKi",
      "powering", "moving", "walkPhase", "hurtT", "beam", "transT", "transDur", "transTarget",
      "downT", "hurtPoseT", "winT", "pushing", "vanish", "vanishHidden", "punchCharge", "crashT", "crashDur",
      "punchAlt", "punchDur"].forEach(k => e[k] = se[k] || 0);
-    e.speed = se.spd || 0; e.running = !!se.run; e.beamColor = se.bcol || 0;
+    e.speed = se.spd || 0; e.running = !!se.run; e.beamColor = clamp(se.bcol | 0, 0, BEAM_COLORS.length - 1);
+    e.hairStyle = clamp(se.hs | 0, 0, HAIR_STYLES.length - 1);
+    e.cloth = BEAM_COLORS[e.beamColor].hex; // anel sempre na cor do poder/roupa
     e.form = clamp(e.form | 0, 0, FORM.length - 1);
     e.unlocked = clamp(e.unlocked | 0, 0, FORM.length - 1);
     e.transTarget = clamp(e.transTarget | 0, 0, FORM.length - 1);
@@ -4594,7 +4820,7 @@ function initDemo() {
   entities = []; nextId = 1;
   const demoBp = [6500, 11000, 14000, 18000], demoForm = [5, 8, 9, 10]; // SSJ4, Blue Evolution, Instinto Incompleto e Completo
   for (let i = 0; i < 4; i++) {
-    const e = makeEntity(BOT_NAMES[i], CLOTH_COLORS[i % CLOTH_COLORS.length], HAIR_COLORS[i % HAIR_COLORS.length], true, demoBp[i], [0, 1, 3, 6][i]);
+    const e = makeEntity(BOT_NAMES[i], true, demoBp[i], [0, 1, 3, 6][i], [4, 1, 3, 2][i]);
     e.unlocked = FORM.length - 1; e.form = demoForm[i]; e.ki = 100;
     e.seenForms.fill(true); // demo do menu: sem espetáculo de 1ª transformação
     if (i === 1) e.chargingKi = true;
