@@ -221,9 +221,9 @@
   .hairBtn {
     background:rgba(0,0,0,.38); border:2px solid rgba(255,255,255,.28); border-radius:14px;
     padding:5px 2px 7px; color:#e4f3dc; font-weight:800; font-size:12.5px; line-height:1.15;
-    display:flex; flex-direction:column; align-items:center; gap:1px; min-height:104px;
+    display:flex; flex-direction:column; align-items:center; gap:1px; min-height:132px;
   }
-  .hairBtn canvas { width:64px; height:76px; display:block; }
+  .hairBtn canvas { width:min(88px,100%); height:auto; aspect-ratio:176/200; display:block; }
   .hairBtn.sel { border-color:#ffe27a; box-shadow:0 0 0 3px rgba(255,226,122,.35); background:rgba(255,213,79,.14); color:#fff; }
   #previewBox {
     margin-top:6px; background:radial-gradient(ellipse 90% 78% at 50% 38%, rgba(255,236,170,.20), rgba(0,0,0,.34) 72%);
@@ -316,7 +316,7 @@
     <label class="fld" for="nameInput">SEU NOME</label>
     <input type="text" id="nameInput" maxlength="14" placeholder="Ex.: Kael" autocomplete="off" />
 
-    <label class="fld">CABELO DO SEU GUERREIRO</label>
+    <label class="fld">CABELO DO SEU GUERREIRO (9 estilos bem diferentes)</label>
     <div id="hairGrid"></div>
 
     <label class="fld">SUA COR (poder, roupa e anel sob o guerreiro)</label>
@@ -348,7 +348,7 @@
       <summary>Como jogar</summary>
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
       <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>T</b> transformar (toque rápido sobe de forma; <b>segurar</b> volta à base) · <b>F</b> voar · <b>voando, toque duas vezes numa direção</b> (WASD/setas) = voo rápido com aura.</p>
-      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro (cada estilo tem sua versão em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
+      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro entre <b>9 estilos bem diferentes</b> — Espetado, Chama Alta com entrada em V, Curto Bagunçado com mecha na frente, Liso Repartido caindo dos lados, Selvagem volumoso, Arrepiado, Moicano, Rabo de Cavalo e Raspado (cada estilo mantém sua silhueta em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
       <p><b>Dia, noite e clima:</b> o mapa tem <b>ciclo de dia e noite</b> — um dia completo dura uns 4 minutos (olhe o relógio no canto da tela): manhã e tarde ensolaradas com passarinhos, <b>entardecer laranja</b>, noite azulada com <b>vaga-lumes</b> (auras e poderes brilham no escuro!) e amanhecer. O <b>clima muda sozinho</b>: pode <b>nublar</b>, com sombras de nuvem passeando pelo mapa; <b>chover</b>, com respingos no chão, ondinhas nos lagos e som de chuva; ou cair uma <b>tempestade com raios</b> que iluminam o mapa, fazem trovão e <b>queimam o chão onde caem</b> — e derrubam a árvore se acertarem. No multiplayer, todo mundo vê o mesmo céu.</p>
@@ -669,21 +669,27 @@ function frameIndex(group, idx) {
   return g[((idx % g.length) + g.length) % g.length];
 }
 /* ---- Estilos de cabelo (escolhidos na tela inicial) ----
-   O cabelo continua camada separada: o mesmo desenho aprovado é
-   remodelado por estilo (escala/espelho em torno da cabeça, sem
-   cortes e no mesmo tamanho em todas as poses/direções) e cada
+   O cabelo continua camada separada. São 9 silhuetas BEM distintas
+   já no tamanho pequeno do jogo (inspiradas nos padrões clássicos:
+   chama alta com entrada em V, curto bagunçado com mecha na frente,
+   liso repartido caindo dos lados, selvagem volumoso...): cada uma
+   remodela a folha do cabelo em torno da cabeça (escala/inclinação/
+   recorte liso) e ganha mechas próprias (drawHairExtras). Cada
    transformação troca a COR (dourado, vermelho, azul, prateado...)
-   e, nas formas especiais, o formato (juba SSJ3/SSJ4 mais estreita
-   ou mais larga conforme o estilo) — a identidade do estilo fica.
+   e, nas formas especiais, o formato (juba SSJ3/SSJ4 mais estreita,
+   mais larga ou mais alta conforme o estilo) — a identidade fica.
    cap = base da cabeça sob o cabelo: "skin" (lados raspados) ou
    "hair" (massa de cabelo na cor da forma). */
 const HAIR_STYLES = [
-  { name: "Espetado",       sx: 1,   sy: 1,    cap: "hair", maneW: 1,   maneH: 1 },
-  { name: "Arrepiado",      sx: .86, sy: 1.42, sideSx: .80, cap: "skin", maneW: .82, maneH: 1.12 },
-  { name: "Caído",          sx: 1.02, sy: .92, sideSx: .96, flip: true, cap: "hair", maneW: 1.08, maneH: .94 },
-  { name: "Moicano",        sx: .40, sy: 1.30, sideSx: 1.02, sideSy: 1.10, cap: "skin", capRx: .30, maneW: .55, maneH: 1.05 },
-  { name: "Rabo de cavalo", sx: .88, sy: .72, sideSx: .82, dy: .01, cap: "hair", pony: true, maneW: .62, maneH: 1.02 },
-  { name: "Raspado",        sx: .84, sy: .42, sideSx: .80, dy: .015, cap: "hair", capRx: .305, capTop: .50, maneW: .78, maneH: .82 }
+  { name: "Espetado",        kind: "spiky",  sx: 1,    sy: 1,    cap: "hair", maneW: 1,    maneH: 1 },
+  { name: "Chama Alta",      kind: "flame",  sx: .70,  sy: 1.78, sideSx: .62, sideSy: 1.62, cap: "skin", capRx: .30, maneW: .70, maneH: 1.20 },
+  { name: "Curto Bagunçado", kind: "messy",  sx: 1.14, sy: .60,  sideSx: 1.06, sideSy: .64, cap: "hair", maneW: 1.14, maneH: .86 },
+  { name: "Liso Repartido",  kind: "smooth", sx: 1.14, sy: .66,  sideSx: 1.02, sideSy: .68, cap: "hair", maneW: .92, maneH: 1.10 },
+  { name: "Selvagem",        kind: "wild",   sx: 1.36, sy: 1.26, sideSx: 1.22, sideSy: 1.18, cap: "hair", maneW: 1.40, maneH: 1.14 },
+  { name: "Arrepiado",       kind: "swept",  sx: 1.04, sy: 1.40, sideSx: .98, sideSy: 1.30, cap: "skin", maneW: 1.04, maneH: 1.10 },
+  { name: "Moicano",         kind: "mohawk", sx: .42,  sy: 1.48, sideSx: 1.06, sideSy: 1.20, cap: "skin", capRx: .26, capTop: .46, maneW: .48, maneH: 1.06 },
+  { name: "Rabo de Cavalo",  kind: "pony",   sx: .94,  sy: .58,  sideSx: .86, sideSy: .60, dy: .01, cap: "hair", pony: true, maneW: .58, maneH: 1.04 },
+  { name: "Raspado",         kind: "buzz",   sx: .90,  sy: .30,  sideSx: .84, sideSy: .34, dy: .015, cap: "hair", capRx: .305, capTop: .58, maneW: .72, maneH: .80 }
 ];
 function hairStyleOf(e) { return HAIR_STYLES[clamp((e && e.hairStyle) | 0, 0, HAIR_STYLES.length - 1)]; }
 const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver"];
@@ -850,6 +856,82 @@ function drawHeadCap(g, style, colorName, head, ay, D, dir) {
   g.beginPath(); g.ellipse(headCx - rx * .28, cy - ry * .38, rx * .52, ry * .42, -.4, 0, 7); g.fill();
   g.restore();
 }
+/* Mecha de cabelo desenhada na cor da forma (com luz, sombra e
+   contorno, no mesmo traço da folha): ponta para baixo por padrão,
+   angle gira a mecha. É o que dá a identidade de cada estilo —
+   entrada em V, mecha na testa, cortinas lisas, mechas selvagens. */
+function drawHairLock(g, x, y, w, len, angle, colorName, D) {
+  const base = HAIR_RGB[colorName] || HAIR_RGB.black;
+  const light = colorName === "uisign" ? [205, 224, 248]
+    : base.map(v => Math.min(255, v + (255 - v) * .30));
+  const dark = base.map(v => Math.round(v * .45));
+  g.save();
+  g.translate(x, y); g.rotate(angle || 0);
+  const grad = g.createLinearGradient(0, 0, 0, len);
+  grad.addColorStop(0, "rgb(" + light[0] + "," + light[1] + "," + light[2] + ")");
+  grad.addColorStop(.35, "rgb(" + base[0] + "," + base[1] + "," + base[2] + ")");
+  grad.addColorStop(1, "rgb(" + dark[0] + "," + dark[1] + "," + dark[2] + ")");
+  g.fillStyle = grad;
+  g.strokeStyle = "rgba(22,13,8,.9)"; g.lineWidth = Math.max(1, D * .009); g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(-w / 2, 0);
+  g.quadraticCurveTo(-w * .44, len * .48, 0, len);
+  g.quadraticCurveTo(w * .44, len * .48, w / 2, 0);
+  g.quadraticCurveTo(0, -len * .20, -w / 2, 0);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = "rgba(" + light[0] + "," + light[1] + "," + light[2] + ",.65)";
+  g.lineWidth = Math.max(1, w * .15); g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-w * .16, len * .14);
+  g.quadraticCurveTo(-w * .10, len * .48, 0, len * .76);
+  g.stroke();
+  g.restore();
+}
+/* Mechas próprias de cada estilo, por direção (F frente, B costas,
+   S lado). Nas poses deitado/caído a folha do cabelo já é própria
+   da pose e a escala do estilo mantém a silhueta, sem mechas. */
+function drawHairExtras(g, style, colorName, head, ay, D, dir, frameIdx) {
+  if ((frameIdx >= 20 && frameIdx <= 22) || frameIdx === 30) return;
+  const hw = head[2] * D, hh = head[3] * D;
+  const cx = (head[0] + head[2] / 2 - .5) * D, top = (head[1] - ay) * D;
+  const L = (dx, dy, w, len, ang) =>
+    drawHairLock(g, cx + dx * hw, top + dy * hh, w * hw, len * hh, ang, colorName, D);
+  switch (style.kind) {
+    case "flame": // entrada em V na testa
+      if (dir === "F") L(0, .30, .30, .78, 0);
+      break;
+    case "messy": // mecha caindo na frente + tufo lateral
+      if (dir === "F") { L(.08, .50, .24, .68, .10); L(-.30, .58, .20, .42, -.28); }
+      else if (dir === "S") L(.34, .50, .22, .55, .16);
+      else L(0, .55, .34, .70, 0);
+      break;
+    case "smooth": // cortinas lisas dos lados + repartido no meio
+      if (dir === "F") {
+        L(-.31, .30, .28, 1.34, -.08); L(.31, .30, .28, 1.34, .08);
+        g.save(); // repartido: triângulo de pele no topo da testa
+        g.fillStyle = "#f2c79b"; g.strokeStyle = "rgba(46,26,18,.7)";
+        g.lineWidth = Math.max(1, D * .007);
+        g.beginPath();
+        g.moveTo(cx - hw * .09, top + hh * .44);
+        g.lineTo(cx + hw * .09, top + hh * .44);
+        g.lineTo(cx, top + hh * .80);
+        g.closePath(); g.fill(); g.stroke();
+        g.restore();
+      } else if (dir === "S") { L(-.30, .36, .28, 1.36, -.10); L(.30, .42, .20, .95, .10); }
+      else { L(-.33, .36, .28, 1.40, -.06); L(.33, .36, .28, 1.40, .06); L(0, .32, .34, 1.52, 0); }
+      break;
+    case "wild": // mechas enormes para todos os lados
+      if (dir === "S") { L(-.40, .42, .30, 1.40, -.26); L(.33, .46, .24, 1.00, .22); }
+      else {
+        L(-.43, .32, .30, 1.50, -.24); L(.43, .32, .30, 1.50, .24);
+        L(-.42, .14, .22, .78, 2.55); L(.42, .14, .22, .78, -2.55); // pontas para cima e para fora
+      }
+      break;
+    case "swept": // um espigão alto e torto, assimétrico
+      if (dir !== "B") L(dir === "S" ? -.04 : .12, .10, .19, .80, dir === "S" ? 2.75 : -2.72);
+      break;
+  }
+}
 /* Desenha o guerreiro em camadas: juba/rabo de cavalo atrás -> base
    da cabeça -> corpo/roupa tingida/rabo -> cabelo no estilo e na cor
    da forma. A aura é desenhada antes (drawAuraLayer) e o poder
@@ -882,8 +964,8 @@ function drawWarrior(e, frameIdx, form, D, g) {
     const img = longHairImg(colorName);
     if (img) {
       const cell = colorName === "gold" ? (dir === "B" ? 1 : dir === "S" ? 2 : 0) : (dir === "B" ? 4 : 3);
-      const w = D * (dir === "B" ? .23 : .22), h = D * (dir === "B" ? .58 : .54);
-      const offX = dir === "S" ? -D * .17 : dir === "F" ? D * .175 : 0;
+      const w = D * (dir === "B" ? .27 : .26), h = D * (dir === "B" ? .62 : .58);
+      const offX = dir === "S" ? -D * .17 : dir === "F" ? D * .155 : 0;
       const offY = dir === "F" ? D * .13 : dir === "S" ? D * .09 : D * .06;
       g.save();
       g.translate(headCx + offX, headTop + offY);
@@ -893,7 +975,7 @@ function drawWarrior(e, frameIdx, form, D, g) {
       g.drawImage(img, cell * CELL, 0, CELL, CELL, -w / 2, 0, w, h);
       g.fillStyle = (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).hex; // presilha na cor do jogador
       g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = Math.max(1, D * .008);
-      g.beginPath(); g.ellipse(0, D * .018, w * .20, D * .022, 0, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, D * .055, w * .20, D * .022, 0, 0, 7); g.fill(); g.stroke();
       g.restore();
     }
   }
@@ -905,19 +987,23 @@ function drawWarrior(e, frameIdx, form, D, g) {
     let sx = dir === "S" && style.sideSx ? style.sideSx : style.sx;
     let sy = dir === "S" && style.sideSy ? style.sideSy : style.sy;
     sy *= form === 3 ? 1.07 : form === 1 ? 1.06 : 1; // SSJ2 mais afiado; Fúria levanta um pouco
-    const headBot = (head[1] + head[3] - ay) * D, hhD = head[3] * D;
+    const headBot = (head[1] + head[3] - ay) * D, hhD = head[3] * D, hwD = head[2] * D;
     g.save();
-    if (style.flip) { // caído: pontas viradas para baixo, franja sobre a testa
-      const fringeTop = headTop + hhD * .16;
-      const anchorY = (fringeTop + headBot * sy) / (1 + sy);
-      g.translate(headCx, anchorY); g.scale(sx, -sy); g.translate(-headCx, -anchorY);
-    } else {
-      const anchorY = headBot + (style.dy || 0) * D;
-      g.translate(headCx, anchorY); g.scale(sx, sy); g.translate(-headCx, -anchorY);
+    if (style.kind === "smooth" || style.kind === "pony" || style.kind === "buzz") {
+      // topo liso: recorta as pontas da folha numa cúpula (sem espetos)
+      const dome = style.kind === "buzz" ? .78 : style.kind === "smooth" ? .48 : .58;
+      g.beginPath();
+      g.ellipse(headCx, headTop + hhD * (dome + .55), hwD * .54, hhD * .62, 0, 0, 7);
+      g.clip();
     }
+    const anchorY = headBot + (style.dy || 0) * D;
+    g.translate(headCx, anchorY);
+    if (style.kind === "swept") g.transform(1, 0, dir === "S" ? .24 : -.30, 1, 0, 0); // arrepiado inclinado
+    g.scale(sx, sy); g.translate(-headCx, -anchorY);
     g.drawImage(hairImg, col * CELL, row * CELL, CELL, CELL, -D / 2, -D * ay, D, D);
     g.restore();
   }
+  drawHairExtras(g, style, colorName, head, ay, D, dir, frameIdx);
 }
 
 /* ---- Poder em TILESHET separada (power.webp) ----
@@ -1561,7 +1647,7 @@ function drawPreview(canvas, styleIdx, form, D, cx, cy) {
   g.restore();
 }
 function refreshMenuPreview() {
-  hairBtnCanvases.forEach((cv, i) => drawPreview(cv, i, 0, 150, 72, 152));
+  hairBtnCanvases.forEach((cv, i) => drawPreview(cv, i, 0, 185, 88, 180));
   const main = $("previewMain");
   if (main) drawPreview(main, selHairStyle, 0, 330, 148, 312);
   previewFormCanvases.forEach((cv, i) => drawPreview(cv, selHairStyle, PREVIEW_FORMS[i][0], 150, 64, 152));
@@ -1575,7 +1661,7 @@ function refreshMenuPreview() {
     const b = document.createElement("button");
     b.className = "hairBtn" + (i === selHairStyle ? " sel" : "");
     b.setAttribute("aria-label", "Cabelo " + st.name);
-    const cv = document.createElement("canvas"); cv.width = 144; cv.height = 168;
+    const cv = document.createElement("canvas"); cv.width = 176; cv.height = 200;
     const lb = document.createElement("span"); lb.textContent = st.name;
     b.appendChild(cv); b.appendChild(lb);
     b.addEventListener("click", () => {
@@ -1672,7 +1758,7 @@ function startSolo() {
   mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); resetWeather(); nextId = 1;
   const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
-  const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5], botHair = [1, 3, 4]; // cores e cabelos diferentes
+  const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5], botHair = [1, 3, 4]; // Chama Alta, Liso Repartido e Selvagem
   for (let i = 0; i < 3; i++)
     entities.push(makeEntity(BOT_NAMES[i], true, botBp[i], botBeam[i], botHair[i]));
   enterGame(); updateRoomChip();
