@@ -62,6 +62,11 @@
     border-radius:10px; width:42px; height:42px; font-size:18px;
   }
 
+  #wxChip {
+    background:rgba(10,24,14,.62); border:1px solid rgba(255,255,255,.22);
+    border-radius:12px; padding:6px 11px; font-size:12.5px; font-weight:800;
+    backdrop-filter: blur(4px); white-space:nowrap;
+  }
   #feed { position:absolute; left:10px; bottom:calc(148px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); font-size:12.5px; text-shadow:0 1px 3px #000; max-width:60vw; }
   #feed div { margin-top:3px; background:rgba(0,0,0,.32); padding:3px 9px; border-radius:8px; display:inline-block; clear:left; float:left; }
   #toast {
@@ -248,6 +253,7 @@
   <div id="roomBox">
     <div id="roomChip"><span id="roomTxt">Solo</span><br><button id="copyCodeBtn" style="display:none">Copiar código</button></div>
     <canvas id="minimap" width="208" height="140"></canvas>
+    <div id="wxChip" title="Horário e clima do mapa">☀️ 08:02 · Ensolarado</div>
     <button id="soundBtn" aria-label="Som ligado/desligado">🔊</button>
   </div>
   <div id="feed"></div>
@@ -320,6 +326,7 @@
       <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. A <b>cor do seu poder</b> você escolhe na tela inicial.</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
+      <p><b>Dia, noite e clima:</b> o mapa tem <b>ciclo de dia e noite</b> — um dia completo dura uns 4 minutos (olhe o relógio no canto da tela): manhã e tarde ensolaradas com passarinhos, <b>entardecer laranja</b>, noite azulada com <b>vaga-lumes</b> (auras e poderes brilham no escuro!) e amanhecer. O <b>clima muda sozinho</b>: pode <b>nublar</b>, com sombras de nuvem passeando pelo mapa; <b>chover</b>, com respingos no chão, ondinhas nos lagos e som de chuva; ou cair uma <b>tempestade com raios</b> que iluminam o mapa, fazem trovão e <b>queimam o chão onde caem</b> — e derrubam a árvore se acertarem. No multiplayer, todo mundo vê o mesmo céu.</p>
       <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, no <b>Blue</b> ele fica <b>gigante</b>, e no <b>Blue Evolution</b> e no <b>Instinto Superior</b> ainda maior — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa — mas a <b>bola de energia viaja mais devagar</b>, dando tempo de ver chegando, desviar ou responder. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
       <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual até 125%</b> da forma em que você está — vale para <b>qualquer forma, até a base</b> (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Enquanto o poder estiver <b>acima de 100%</b>, você fica com a <b>aura acesa</b> (na cor da forma; na base, dourada) e o HUD mostra a porcentagem. Depois ele <b>decai bem devagar</b>, então dá para aumentar, sair lutando e aproveitar o bônus por um bom tempo. Soltou, parou de aumentar.</p>
       <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>SSJ4</b> ×6 (5.300) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000) → <b>Blue Evolution</b> ×14 (10.200) → <b>Instinto Superior Incompleto</b> ×18 (13.200) → <b>Instinto Superior Completo</b> ×24 (16.800). Cada uma tem seu visual: o <b>SSJ4</b> tem cabelo preto longo e selvagem, <b>pelo vermelho</b> no tronco e nos braços, cauda vermelha e aura carmesim em chamas; o <b>Blue Evolution</b> tem cabelo e aura em <b>azul royal bem mais escuro</b> que o Blue, corpo mais musculoso e brilhos cintilando na aura; o <b>Instinto Superior Incompleto</b> mantém o cabelo preto com <b>fios prateados</b>, olhos prateados, aura prata/azul/roxa com vapor de calor; e o <b>Instinto Superior Completo</b> tem o cabelo <b>todo prateado</b> e aura prateada cheia de brilhos. <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
@@ -851,6 +858,185 @@ let localId = null, nextId = 1, roomCode = "", peer = null, conns = new Map(), h
 let cam = { x: 2400, y: 1600, shake: 0, zoom: 1 };
 let gameTime = 0, snapTimer = 0, inputTimer = 0, minimapTimer = 0;
 let selCloth = CLOTH_COLORS[0], selHair = HAIR_COLORS[0];
+
+/* ---------------- Ciclo dia/noite + clima ----------------
+   O dia completo dura 4 minutos: manhã ensolarada -> tarde -> entardecer
+   laranja -> noite azulada com vaga-lumes -> amanhecer. O clima muda
+   sozinho entre sol, nublado, chuva e tempestade com raios (que caem no
+   mapa, queimam o chão e derrubam a árvore se acertarem). O host decide
+   e sincroniza pelo snapshot; o convidado só acompanha o mesmo céu. */
+const DAY_LENGTH = 240; // segundos por dia completo
+const WX_TARGETS = {
+  sun:    { cloud: .10, rain: 0,   storm: 0 },
+  cloudy: { cloud: .78, rain: 0,   storm: 0 },
+  rain:   { cloud: .92, rain: .68, storm: 0 },
+  storm:  { cloud: 1,   rain: 1,   storm: 1 }
+};
+const WX_NEXT = {
+  sun:    [["sun", .18], ["cloudy", .42], ["rain", .28], ["storm", .12]],
+  cloudy: [["sun", .34], ["cloudy", .16], ["rain", .34], ["storm", .16]],
+  rain:   [["sun", .22], ["cloudy", .34], ["rain", .18], ["storm", .26]],
+  storm:  [["rain", .44], ["cloudy", .30], ["sun", .14], ["storm", .12]]
+};
+const WX_LABEL = { sun: "Ensolarado", cloudy: "Nublado", rain: "Chuva", storm: "Tempestade" };
+const WX = { dayT: .335, kind: "sun", tLeft: 65, cloud: .08, rain: 0, storm: 0,
+  wind: .3, windT: .3, boltT: 5, flash: 0, birdT: 8, drops: [], splashAcc: 0, fireflyAcc: 0,
+  gCloud: .08, gRain: 0, gStorm: 0 }; // g* = alvos recebidos do host (guest)
+function resetWeather() {
+  Object.assign(WX, { dayT: .335, kind: "sun", tLeft: rand(55, 85), cloud: .08, rain: 0,
+    storm: 0, wind: .3, windT: .3, boltT: 5, flash: 0 });
+  WX.drops.length = 0;
+}
+/* Luz do momento: sol alto, entardecer/amanhecer no horizonte, noite.
+   dayT .25 = 06:00 (nascer), .5 = meio-dia, .75 = 18:00 (pôr do sol). */
+function wxLight() {
+  const elev = Math.sin((WX.dayT - .25) * Math.PI * 2);
+  return {
+    elev,
+    sun: clamp(elev, 0, 1),
+    night: clamp(-elev * 2.4, 0, 1),
+    dusk: clamp(1 - Math.abs(elev) * 3.4, 0, 1) * clamp(1 - WX.cloud * .75, 0, 1),
+    az: -Math.cos((WX.dayT - .25) * Math.PI * 2) // -1 manhã (sol à esquerda) .. +1 tarde
+  };
+}
+function wxAnnounce(msg) { if (mode === "menu") return; addFeed(msg); pushEvent({ k: "feed", msg }); }
+function pickWeather() {
+  let roll = Math.random(), next = WX.kind;
+  for (const [k, w] of WX_NEXT[WX.kind]) { if (roll < w) { next = k; break; } roll -= w; }
+  const changed = next !== WX.kind;
+  WX.kind = next;
+  WX.tLeft = next === "storm" ? rand(34, 58) : next === "sun" ? rand(48, 88) : rand(38, 70);
+  WX.windT = next === "storm" ? (Math.random() < .5 ? -1 : 1) * rand(.55, 1)
+    : next === "rain" ? rand(-.7, .7) : rand(-.45, .45);
+  if (next === "storm") WX.boltT = Math.min(WX.boltT, rand(1.2, 3));
+  if (!changed) return;
+  const night = wxLight().night > .6;
+  wxAnnounce(next === "storm" ? "⛈️ Tempestade com raios!"
+    : next === "rain" ? "🌧️ Começou a chover!"
+    : next === "cloudy" ? "☁️ O céu nublou…"
+    : night ? "🌙 Céu limpo e estrelado" : "☀️ O sol abriu!");
+}
+/* Raio da tempestade: visual + clarão + trovão com atraso pela distância.
+   Roda igual em todos os clientes (host transmite o evento). */
+function spawnStormBolt(x, y) {
+  const pts = []; let px = x + rand(-70, 70), py = y - rand(820, 1050);
+  pts.push([px, py]);
+  const segs = 11;
+  for (let i = 1; i <= segs; i++) {
+    px = lerp(px, x, .30) + rand(-34, 34);
+    py = lerp(py, y, 1 / (segs - i + 1));
+    pts.push([px, py]);
+  }
+  pts.push([x, y]);
+  const branches = [];
+  for (let b = 0; b < 3; b++) {
+    const src = pts[2 + Math.floor(Math.random() * 6)];
+    const bp = [src]; let bx = src[0], by = src[1];
+    const dir = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < 4; i++) { bx += dir * rand(26, 74); by += rand(34, 86); bp.push([bx, by]); }
+    branches.push(bp);
+  }
+  particles.push({ kind: "stormbolt", x, y, pts, branches, t: 0, life: .30 });
+  spawnSparks(x, y, "#dbeafe", 16);
+  particles.push({ kind: "ring", x, y, r: 8, vr: 420, t: 0, life: .45, c: "#bfdbfe" });
+  scorchMarks.push({ x, y, r: rand(30, 46), t: 0, life: 9 });
+  if (scorchMarks.length > 42) scorchMarks.shift();
+  const d = Math.hypot(x - cam.x, y - cam.y);
+  WX.flash = Math.max(WX.flash, clamp(1.05 - d / 1700, .22, .92));
+  if (d < 620) cam.shake = Math.max(cam.shake, 7 * (1 - d / 620));
+  sfx("thunder", { x, y, vol: clamp(1.25 - d / 1500, .3, 1.25), delay: clamp(d / 1600, 0, 1) * .85 });
+}
+function updateWeather(dt) {
+  const prevDayT = WX.dayT;
+  WX.dayT = (WX.dayT + dt / DAY_LENGTH) % 1;
+  WX.flash = Math.max(0, WX.flash - dt * 3.2);
+  if (mode === "guest") { // acompanha o céu do host (snapshot corrige o relógio)
+    const k = Math.min(1, dt * 1.6);
+    WX.cloud = lerp(WX.cloud, WX.gCloud, k);
+    WX.rain = lerp(WX.rain, WX.gRain, k);
+    WX.storm = lerp(WX.storm, WX.gStorm, k);
+  } else {
+    WX.tLeft -= dt;
+    if (WX.tLeft <= 0) pickWeather();
+    const tg = WX_TARGETS[WX.kind], k = Math.min(1, dt * .16); // a frente chega devagar
+    WX.cloud = lerp(WX.cloud, tg.cloud, k);
+    WX.rain = lerp(WX.rain, tg.rain, k);
+    WX.storm = lerp(WX.storm, tg.storm, k);
+    if (prevDayT < WX.dayT) { // viradas do dia
+      if (prevDayT < .255 && WX.dayT >= .255) wxAnnounce("🌅 Amanheceu!");
+      else if (prevDayT < .735 && WX.dayT >= .735) wxAnnounce("🌇 O sol está se pondo…");
+      else if (prevDayT < .805 && WX.dayT >= .805) wxAnnounce("🌙 A noite caiu…");
+    }
+    if (WX.storm > .5) { // raios caindo perto de algum guerreiro (visível p/ todos)
+      WX.boltT -= dt * (.45 + WX.storm);
+      if (WX.boltT <= 0) {
+        WX.boltT = rand(3.2, 8.5);
+        const anchor = entities.length ? entities[Math.floor(Math.random() * entities.length)] : cam;
+        const a = rand(0, Math.PI * 2), d = rand(200, 760);
+        const x = clamp(anchor.x + Math.cos(a) * d, 60, WORLD.w - 60);
+        const y = clamp(anchor.y + Math.sin(a) * d * .72, 60, WORLD.h - 60);
+        if (mode === "menu") spawnStormBolt(x, y); // demo: só o espetáculo
+        else {
+          pushEvent({ k: "stormbolt", x: Math.round(x), y: Math.round(y) });
+          destroyAt(x, y, 34); // acertou árvore/pedra? quebra de verdade
+          disturbWater(x, y, 1.05, rand(0, 3)); // caiu no lago? abre a água
+        }
+      }
+    }
+    if (WX.storm > .35 && Math.random() < dt * .3) // clarões distantes entre raios
+      WX.flash = Math.max(WX.flash, rand(.10, .34) * WX.storm);
+    const L = wxLight(); // passarinhos em dia ensolarado
+    if (mode !== "menu" && L.sun > .45 && WX.cloud < .45 && WX.rain < .05) {
+      WX.birdT -= dt;
+      if (WX.birdT <= 0) { WX.birdT = rand(7, 17); sfx("bird", { vol: rand(.5, .9), rate: rand(.9, 1.15) }); }
+    }
+  }
+  WX.wind = lerp(WX.wind, WX.windT, Math.min(1, dt * .25));
+  // gotas de chuva em espaço de tela (duas camadas, inclinadas pelo vento)
+  const wantDrops = Math.round(WX.rain * 200 * clamp(W * H / 950000, .55, 1.35));
+  while (WX.drops.length < wantDrops)
+    WX.drops.push({ x: rand(-60, W + 60), y: rand(-H, H), sp: rand(780, 1250), len: rand(13, 30), layer: Math.random() });
+  if (WX.drops.length > wantDrops) WX.drops.length = wantDrops;
+  WX.drops.forEach(dr => {
+    dr.y += dr.sp * dt; dr.x += WX.wind * 300 * dt * (.5 + dr.layer);
+    if (dr.y > H + 30) { dr.y = rand(-90, -20); dr.x = rand(-80, W + 80); }
+    if (dr.x > W + 90) dr.x -= W + 180; else if (dr.x < -90) dr.x += W + 180;
+  });
+  if (WX.rain > .12) { // respingos no chão e ondinhas nos lagos perto da câmera
+    WX.splashAcc += dt * WX.rain * 46;
+    while (WX.splashAcc >= 1) {
+      WX.splashAcc -= 1;
+      if (particles.length > 440) break;
+      let x = cam.x + rand(-720, 720), y = cam.y + rand(-460, 460);
+      const lake = LAKES.find(Lk => Math.hypot(Lk.x - cam.x, Lk.y - cam.y) < 980);
+      if (lake && Math.random() < .4) {
+        const a = rand(0, 6.28), r = Math.sqrt(Math.random());
+        x = lake.x + Math.cos(a) * lake.rx * r; y = lake.y + Math.sin(a) * lake.ry * r;
+      }
+      particles.push({ kind: "ripple", x, y, r: rand(1.5, 3.5), vr: rand(20, 34), t: 0, life: rand(.4, .65) });
+    }
+  }
+  if (wxLight().night > .55 && WX.rain < .3) { // vaga-lumes à noite
+    WX.fireflyAcc += dt * 5;
+    while (WX.fireflyAcc >= 1) {
+      WX.fireflyAcc -= 1;
+      if (particles.length > 440) break;
+      particles.push({ kind: "firefly", x: cam.x + rand(-680, 680), y: cam.y + rand(-420, 420),
+        vx: rand(-16, 16), vy: rand(-10, 10), t: 0, life: rand(3.5, 7), ph: rand(0, 6.28) });
+    }
+  }
+}
+let wxChipCache = "";
+function updateWxChip() {
+  const L = wxLight();
+  const mins = Math.floor(WX.dayT * 1440);
+  const hh = String(Math.floor(mins / 60)).padStart(2, "0"), mm = String(mins % 60).padStart(2, "0");
+  const icon = WX.kind === "storm" ? "⛈️" : WX.kind === "rain" ? "🌧️" : WX.kind === "cloudy" ? "☁️"
+    : L.night > .6 ? "🌙" : L.dusk > .45 ? "🌇" : "☀️";
+  const label = WX.kind === "sun" && L.night > .6 ? "Noite limpa" : WX_LABEL[WX.kind];
+  const txt = icon + " " + hh + ":" + mm + " · " + label;
+  if (txt !== wxChipCache) { wxChipCache = txt; $("wxChip").textContent = txt; }
+}
 const SPAWNS = [[2400, 1600], [1960, 1360], [2860, 1840], [2400, 1120], [1520, 1880], [3300, 1400]];
 
 function effPower(e) { return e.bpCur * FORM[e.form].mult; }
@@ -919,7 +1105,7 @@ function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
    vento) derivados do estado das entidades — iguais no solo, host e guest. */
 let audioCtx = null, soundOn = true, masterGain = null, noiseBuf = null;
 let activeVoices = 0, lastDestroySndAt = -9;
-const MAX_VOICES = 26, MAX_LOOPS = 11;
+const MAX_VOICES = 26, MAX_LOOPS = 13;
 function ensureAudio() {
   if (!audioCtx) {
     try {
@@ -1060,9 +1246,12 @@ function sfx(name, opts) {
       N(.7, .5, { f0: 2600, f1: 200 }); T(190, 920, .6, "sawtooth", .15);
       T(105, 36, .7, "sine", .52); break;
     case "transformDown": T(620, 140, .45, "sawtooth", .09); N(.4, .14, { filter: "bandpass", f0: 1500, f1: 420, q: 1.2 }); break;
-    case "thunder":
-      N(.2, .38, { filter: "highpass", f0: 1300, f1: 3200 });
-      N(.95, .5, { f0: 520, f1: 70, delay: .05 }); T(72, 30, .9, "sine", .48, { delay: .05 }); break;
+    case "thunder": { const td = opts.delay || 0; // trovão chega depois do clarão
+      N(.2, .38, { filter: "highpass", f0: 1300, f1: 3200, delay: td });
+      N(.95, .5, { f0: 520, f1: 70, delay: td + .05 }); T(72, 30, .9, "sine", .48, { delay: td + .05 }); break; }
+    case "bird": // passarinhos em dia ensolarado
+      [0, .16, .34].forEach((dl, i) => T(2350 + i * 320, 3150 + i * 260, .09, "sine", .05, { delay: dl }));
+      T(2900, 2400, .12, "sine", .04, { delay: .52 }); break;
     case "unlock": [523, 659, 784, 1046].forEach((f, i) => T(f, f, .24, "triangle", .18, { delay: i * .11 })); break;
     case "maxPower": [659, 880, 1174].forEach((f, i) => T(f, f, .22, "triangle", .15, { delay: i * .09 })); break;
     case "kiEmpty": T(520, 150, .5, "square", .09); break;
@@ -1112,6 +1301,7 @@ function makeLoop(kind) {
   else if (kind === "beam") { addOsc("sawtooth", 1, .42); addOsc("square", 2.02, .2); filter = addNoise("bandpass", 950, .8, .5); filterRatio = 11; }
   else if (kind === "clash") { filter = addNoise("bandpass", 1500, 1.1, .8); filterRatio = 1; addOsc("sawtooth", .05, .5); addOsc("square", .1, .22); }
   else if (kind === "wind") { filter = addNoise("bandpass", 480, .55, .9); filterRatio = 1; }
+  else if (kind === "rain") { filter = addNoise("lowpass", 1500, .4, .6); filterRatio = 1.5; addNoise("highpass", 3200, .5, .22); }
   else if (kind === "scream") {
     const o = addOsc("sawtooth", 1, .4); addOsc("square", 1.5, .14);
     const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
@@ -1188,6 +1378,11 @@ function updateAudioLoops(dt) {
         sfx("crackle", { x: g.x + rand(-40, 40), y: g.y + rand(-40, 40), vol: .7 + g.tension });
       }
     });
+    // clima: chuva caindo e vento da tempestade (loops ambientais)
+    if (WX.rain > .03)
+      desired.set("rain", { kind: "rain", vol: .05 + WX.rain * .15, freq: 850 + WX.rain * 650, pan: 0 });
+    if (WX.storm > .25)
+      desired.set("stormwind", { kind: "wind", vol: WX.storm * .11, freq: 280 + WX.storm * 300, pan: WX.wind * .3 });
     // bola de energia chegando: bipes acelerando conforme ela se aproxima
     const me = localPlayer();
     if (me && !me.dead) {
@@ -1321,7 +1516,7 @@ function updateRoomChip() {
 
 /* ---------------- Início de partida ---------------- */
 function startSolo() {
-  mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); nextId = 1;
+  mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); resetWeather(); nextId = 1;
   const me = makeEntity(playerName(), selCloth, selHair, false, 1000, selBeamColor);
   localId = me.id; entities.push(me);
   const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5]; // dourado, roxo, rosa
@@ -1332,7 +1527,7 @@ function startSolo() {
   toast("Apanhe, fique mais forte, transforme-se!");
 }
 function startHost(code) {
-  mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); nextId = 1;
+  mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; resetDestruction(); resetWeather(); nextId = 1;
   const me = makeEntity(playerName(), selCloth, selHair, false, 1000, selBeamColor);
   localId = me.id; entities.push(me);
   enterGame(); updateRoomChip(); sfx("join");
@@ -1457,6 +1652,8 @@ function snapshotEntity(e) {
 function broadcastState() {
   if (mode !== "host" || !conns.size) { eventQueue = []; return; }
   const msg = { type: "state", ents: entities.map(snapshotEntity), events: eventQueue,
+    wx: { d: +WX.dayT.toFixed(4), k: WX.kind, c: +WX.cloud.toFixed(2), r: +WX.rain.toFixed(2),
+      s: +WX.storm.toFixed(2), w: +WX.windT.toFixed(2) }, // mesmo céu p/ todo mundo
     vanish: vanish ? { a: vanish.aId, b: vanish.bId, x: Math.round(vanish.x), y: Math.round(vanish.y), bal: +(vanish.balance || 0).toFixed(3) } : null };
   eventQueue = [];
   conns.forEach((id, conn) => { if (conn.open) conn.send(msg); });
@@ -1485,6 +1682,14 @@ function applySnapshot(msg) {
   });
   entities = entities.filter(e => seen.has(e.id));
   vanish = msg.vanish ? { aId: msg.vanish.a, bId: msg.vanish.b, x: msg.vanish.x, y: msg.vanish.y, balance: msg.vanish.bal || 0 } : null;
+  if (msg.wx) { // céu do host: clima, intensidades, vento e relógio
+    WX.kind = WX_TARGETS[msg.wx.k] ? msg.wx.k : "sun";
+    WX.gCloud = clamp(msg.wx.c || 0, 0, 1); WX.gRain = clamp(msg.wx.r || 0, 0, 1);
+    WX.gStorm = clamp(msg.wx.s || 0, 0, 1); WX.windT = clamp(msg.wx.w || 0, -1, 1);
+    let diff = (msg.wx.d || 0) - WX.dayT; diff -= Math.round(diff);
+    if (Math.abs(diff) > .01) WX.dayT = msg.wx.d;
+    else WX.dayT = (WX.dayT + diff * .3 + 1) % 1;
+  }
   (msg.events || []).forEach(handleEvent);
   updateRoomChip();
 }
@@ -1515,6 +1720,7 @@ function handleEvent(ev) {
   else if (ev.k === "flash") { if (nearLocal(ev.x, ev.y, 950)) { flashT = Math.max(flashT, ev.amt || .55); flashColor = ev.c || "255,255,255"; } }
   else if (ev.k === "bigtext") { if (!ev.forId || ev.forId === localId || nearLocal(ev.x || 0, ev.y || 0, 900)) showBigText(ev.txt, ev.sub, ev.c); }
   else if (ev.k === "bolt") { spawnBolt(ev.x, ev.y, ev.c); }
+  else if (ev.k === "stormbolt") { spawnStormBolt(ev.x, ev.y); }
   else if (ev.k === "water") { spawnWaterFx(ev.x, ev.y, ev.str || .5, ev.ang || 0); }
   if (floaters.length > 40) floaters.splice(0, floaters.length - 40);
 }
@@ -1857,7 +2063,13 @@ function updateFx(dt) {
   waterFx = waterFx.filter(w => { w.t += dt; return w.t < w.life; });
   particles = particles.filter(p => {
     p.t += dt;
-    if (p.kind === "ring" || p.kind === "fxboom" || p.kind === "foam") { p.r += p.vr * dt; if (p.kind === "fxboom") p.rot += (p.vr2 || 0) * dt; }
+    if (p.kind === "ring" || p.kind === "fxboom" || p.kind === "foam" || p.kind === "ripple") { p.r += p.vr * dt; if (p.kind === "fxboom") p.rot += (p.vr2 || 0) * dt; }
+    else if (p.kind === "firefly") { // vaga-lume vagando à noite
+      p.vx += Math.sin(gameTime * 1.4 + p.ph) * 26 * dt;
+      p.vy += Math.cos(gameTime * 1.1 + p.ph * 1.7) * 18 * dt;
+      p.vx *= Math.pow(.55, dt); p.vy *= Math.pow(.55, dt);
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
     else if (p.kind === "fxshard") {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt;
       p.vx *= Math.pow(.4, dt); p.rot += (p.vr || 0) * dt;
@@ -3317,6 +3529,108 @@ function botThink(e, dt) {
 }
 
 /* ---------------- Renderização do mundo ---------------- */
+/* Sombras de nuvem passeando pelo chão (e manchas de sol entre elas).
+   Grade determinística no mundo, deslocada pelo vento: host e convidado
+   veem as mesmas nuvens passando. */
+function drawCloudShadows(vx0, vy0, vx1, vy1, t) {
+  const L = wxLight();
+  const cloudA = WX.cloud * (.10 + L.sun * .10) + WX.storm * .05;
+  const dappleA = L.sun * .055 * clamp(1 - WX.cloud * 1.6, 0, 1);
+  if (cloudA < .012 && dappleA < .012) return;
+  const cell = 560, dx = t * (15 + WX.wind * 38), dy = t * 6;
+  const cx0 = Math.floor((vx0 - dx) / cell) - 1, cx1 = Math.floor((vx1 - dx) / cell) + 1;
+  const cy0 = Math.floor((vy0 - dy) / cell) - 1, cy1 = Math.floor((vy1 - dy) / cell) + 1;
+  const blob = (bx, by, br, stops) => {
+    const g = ctx.createRadialGradient(bx, by, br * .15, bx, by, br);
+    stops.forEach(([o, c]) => g.addColorStop(o, c));
+    ctx.save(); ctx.translate(bx, by); ctx.scale(1, .62); ctx.translate(-bx, -by);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.restore();
+  };
+  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+    const rng = mulberry((cx * 374761393 + cy * 668265263) | 0);
+    const bx = cx * cell + rng() * cell + dx, by = cy * cell + rng() * cell + dy;
+    const br = 200 + rng() * 170;
+    if (cloudA >= .012) {
+      const a = cloudA * (.55 + rng() * .7);
+      blob(bx, by, br, [[0, "rgba(24,36,54," + a + ")"], [1, "rgba(24,36,54,0)"]]);
+    }
+    if (dappleA >= .012 && rng() < .7)
+      blob(bx + 240, by + 130, br * .8,
+        [[0, "rgba(255,244,190," + dappleA + ")"], [1, "rgba(255,244,190,0)"]]);
+  }
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+}
+/* Atmosfera em espaço de tela, por cima do mundo: brilho do sol,
+   entardecer laranja do lado do sol, véu cinza da chuva, noite azulada,
+   halos de aura/feixe furando a escuridão, vaga-lumes, chuva e clarão. */
+function drawAtmosphere(scale, shX, shY) {
+  const L = wxLight();
+  const sunGlow = L.sun * .085 * clamp(1 - WX.cloud, 0, 1);
+  if (sunGlow > .008) { ctx.fillStyle = "rgba(255,238,180," + sunGlow + ")"; ctx.fillRect(0, 0, W, H); }
+  if (L.dusk > .03) {
+    const fromLeft = L.az < 0;
+    const g = ctx.createLinearGradient(fromLeft ? 0 : W, 0, fromLeft ? W : 0, H * .35);
+    g.addColorStop(0, "rgba(255,112,36," + L.dusk * .30 + ")");
+    g.addColorStop(.55, "rgba(255,80,60," + L.dusk * .12 + ")");
+    g.addColorStop(1, "rgba(80,40,130," + L.dusk * .10 + ")");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const gray = WX.cloud * .06 + WX.rain * .09 + WX.storm * .09;
+  if (gray > .01) { ctx.fillStyle = "rgba(72,86,108," + gray + ")"; ctx.fillRect(0, 0, W, H); }
+  if (L.night > .01) { ctx.fillStyle = "rgba(7,12,42," + L.night * .54 + ")"; ctx.fillRect(0, 0, W, H); }
+  const darkBoost = L.night * .85 + L.dusk * .35 + WX.storm * .30;
+  if (darkBoost > .04) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    const halo = (wx, wy, r, hex, a) => {
+      if (a <= .01) return;
+      const sx = (wx - cam.x) * scale + W / 2 + shX, sy = (wy - cam.y) * scale + H / 2 + shY;
+      if (sx < -r || sx > W + r || sy < -r || sy > H + r) return;
+      const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
+      g.addColorStop(0, hexA(hex, a)); g.addColorStop(1, hexA(hex, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+    };
+    const seenClash = new Set();
+    entities.forEach(e => {
+      if (e.dead || e.vanishHidden) return;
+      const inten = powerIntensity(e) + (e.form > 0 ? .4 : 0) + e.chargeBeam * .8;
+      const hex = e.form > 0 ? FORM_HEX[e.form] : (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).hex;
+      halo(e.x, e.y - 44 - e.z * 46, (95 + inten * 95) * scale, hex,
+        clamp(inten, 0, 1.7) * .30 * darkBoost);
+      if (e.id === localId) halo(e.x, e.y - 40, 150 * scale, "#cfe4ff", .13 * L.night);
+      if (e.beam) {
+        const head = beamHead(e), bc = BEAM_COLORS[e.beamColor] || BEAM_COLORS[0];
+        halo(head.x, head.y, (70 + e.beam.charge * 120) * scale, bc.hex, .42 * darkBoost);
+        if (e.beam.clashId && !seenClash.has(e.beam.clashId)) {
+          seenClash.add(e.beam.clashId);
+          halo(e.beam.clashX, e.beam.clashY, 230 * scale, "#ffffff", .38 * darkBoost);
+        }
+      }
+    });
+    particles.forEach(p => { // vaga-lumes piscando sobre a noite
+      if (p.kind !== "firefly") return;
+      const blink = Math.sin(gameTime * 2.3 + p.ph) > .15 ? 1 : .12;
+      const fade = clamp(1 - p.t / p.life, 0, 1) * clamp(p.t * 2, 0, 1);
+      halo(p.x, p.y, 26 * scale, "#d8ffa8", .5 * blink * fade * L.night);
+    });
+    ctx.restore();
+  }
+  if (WX.drops.length) { // chuva: riscos inclinados pelo vento
+    ctx.save(); ctx.lineCap = "round";
+    const slant = WX.wind * .38;
+    WX.drops.forEach(dr => {
+      const a = (.16 + dr.layer * .30) * clamp(WX.rain * 1.6, 0, 1);
+      ctx.strokeStyle = "rgba(196,224,255," + a + ")";
+      ctx.lineWidth = dr.layer > .6 ? 1.7 : 1.1;
+      ctx.beginPath(); ctx.moveTo(dr.x, dr.y);
+      ctx.lineTo(dr.x - slant * dr.len, dr.y - dr.len); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  if (WX.flash > .01) { ctx.fillStyle = "rgba(219,234,254," + WX.flash * .8 + ")"; ctx.fillRect(0, 0, W, H); }
+}
 function drawLake(L, t) {
   ctx.save();
   ctx.fillStyle = "#d9b77c";
@@ -3978,6 +4292,7 @@ function render(t) {
     ctx.fillStyle = f.c;
     ctx.beginPath(); ctx.arc(f.x, f.y, 2.4, 0, 7); ctx.arc(f.x + 4, f.y + 2, 1.8, 0, 7); ctx.fill();
   });
+  drawCloudShadows(vx0, vy0, vx1, vy1, t); // nuvens (e sol entre elas) sobre o chão
   // partículas de fundo (fumaça/chamas da aura)
   particles.forEach(p => {
     if (p.kind !== "smoke" && p.kind !== "flame" && p.kind !== "foam") return;
@@ -4072,6 +4387,28 @@ function render(t) {
       ctx.shadowBlur = 0; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
       ctx.beginPath(); p.pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
       ctx.restore();
+    } else if (p.kind === "ripple") { // respingo da chuva no chão / lago
+      ctx.save(); ctx.globalAlpha = a * .55; ctx.strokeStyle = "#dff2ff"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .42, 0, 0, 7); ctx.stroke(); ctx.restore();
+    } else if (p.kind === "stormbolt") { // raio da tempestade, com ramificações e flicker
+      const flick = Math.sin(p.t * 75) > -.25 ? 1 : .30;
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * flick;
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      const strokePts = (arr, w, style) => {
+        ctx.strokeStyle = style; ctx.lineWidth = w; ctx.beginPath();
+        arr.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+      };
+      ctx.shadowColor = "#93c5fd"; ctx.shadowBlur = 26;
+      strokePts(p.pts, 7.5, "rgba(147,197,253,.85)");
+      p.branches.forEach(bp => strokePts(bp, 3.2, "rgba(147,197,253,.6)"));
+      ctx.shadowBlur = 0;
+      strokePts(p.pts, 2.8, "#ffffff");
+      p.branches.forEach(bp => strokePts(bp, 1.4, "rgba(255,255,255,.85)"));
+      const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 95);
+      g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.35, "rgba(191,219,254,.55)");
+      g.addColorStop(1, "rgba(191,219,254,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 95, 0, 7); ctx.fill();
+      ctx.restore();
     } else if (p.kind === "ring") {
       ctx.save(); ctx.globalAlpha = a * .9; ctx.strokeStyle = p.c; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .62, 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -4091,10 +4428,13 @@ function render(t) {
     ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.strokeText(f.txt, f.x, f.y);
     ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); ctx.restore();
   });
-  // vinheta
+  // atmosfera: ciclo dia/noite + clima (sol, entardecer, noite, chuva, raios)
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawAtmosphere(scale, shX, shY);
+  // vinheta (mais fechada à noite e na tempestade)
   const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.max(W, H) * .78);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,20,5,.34)");
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,20,5," + (.34 + wxLight().night * .22 + WX.storm * .12) + ")");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   // flash de transformação / choque
   if (flashT > 0) { ctx.fillStyle = "rgba(" + flashColor + "," + (flashT * .72) + ")"; ctx.fillRect(0, 0, W, H); }
@@ -4137,6 +4477,7 @@ function render(t) {
 let prevChargePct = 0;
 function updateHud() {
   const me = localPlayer(); if (!me) return;
+  updateWxChip(); // relógio + clima no canto da tela
   $("pnameTxt").textContent = me.name;
   $("pform").textContent = me.dead ? "Caído…"
     : me.transT > 0 ? "Transformando p/ " + formShort(me.transTarget) + " · INVULNERÁVEL" + (me.transFirst ? " ★" : "")
@@ -4265,6 +4606,9 @@ function drawMinimap() {
   LAKES.forEach(L => { g.beginPath(); g.ellipse(L.x * sx, L.y * sy, L.rx * sx, L.ry * sy, 0, 0, 7); g.fill(); });
   g.fillStyle = "#a9743f";
   CRATERS.forEach(C => { g.beginPath(); g.ellipse(C.x * sx, C.y * sy, C.rx * sx, C.ry * sy, 0, 0, 7); g.fill(); });
+  const mmNight = wxLight().night, mmGray = WX.rain * .18 + WX.storm * .14;
+  if (mmNight > .02) { g.fillStyle = "rgba(7,12,42," + mmNight * .5 + ")"; g.fillRect(0, 0, mm.width, mm.height); }
+  if (mmGray > .02) { g.fillStyle = "rgba(72,86,108," + mmGray + ")"; g.fillRect(0, 0, mm.width, mm.height); }
   entities.forEach(e => {
     if (e.dead) return;
     g.fillStyle = e.id === localId ? "#ffe27a" : e.isBot ? "#ffab91" : "#82b1ff";
@@ -4329,6 +4673,7 @@ function frame(ts) {
     } else eventQueue = [];
   }
   if (mode === "menu") entities.forEach(e => spawnPowerFx(e, dt));
+  updateWeather(dt); // dia/noite + clima rodam em todos os modos (menu incluso)
   updateFx(dt);
   flashT = Math.max(0, flashT - dt * 2.6);
 
