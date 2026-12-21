@@ -39,6 +39,7 @@
   #bpLine { margin-top:7px; font-size:13px; display:flex; justify-content:space-between; }
   #bpVal { font-weight:900; color:#ffe27a; font-size:16px; }
   #bpBase { color:#cfe8cf; font-size:11px; align-self:center; }
+  #bpBase.over { color:#ffe082; font-weight:900; text-shadow:0 0 8px rgba(255,180,0,.85); }
   #nextForm { font-size:11px; color:#b9d8b9; margin-top:2px; }
 
   #roomBox {
@@ -160,7 +161,10 @@
     font-size:13px; letter-spacing:.03em;
     background:radial-gradient(circle at 35% 30%, #b9f6ca, #2e7d32 72%); }
   #btnCharge.powering { background:radial-gradient(circle at 35% 30%, #ffe082, #ef6c00 72%); filter:brightness(1.16); }
-  #btnTrans { grid-area:trans; background:radial-gradient(circle at 35% 30%, #fff59d, #c49000 72%); font-size:7.9px; letter-spacing:-.03em; }
+  #btnTrans { grid-area:trans; position:relative; overflow:hidden; background:radial-gradient(circle at 35% 30%, #fff59d, #c49000 72%); font-size:7.9px; letter-spacing:-.03em; }
+  #btnTrans.holding { outline:3px solid #fff; filter:brightness(1.35); }
+  #transSub { font-size:7.4px; opacity:.92; letter-spacing:0; }
+  #transHoldFill { position:absolute; left:0; bottom:0; height:6px; width:0; background:linear-gradient(90deg,#ff7043,#ffffff); pointer-events:none; }
   #btnFly   { grid-area:fly; background:radial-gradient(circle at 35% 30%, #d1c4e9, #5e35b1 72%); }
   #btnPunch { grid-area:punch; }
   #btnBeam  { grid-area:beam; }
@@ -262,12 +266,12 @@
 <div id="controls">
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div id="btns">
-    <button class="abtn" id="btnCharge" aria-label="Carregar Ki (segurar): enche o Ki até 100% e, continuando a segurar, passa a aumentar o poder">
+    <button class="abtn" id="btnCharge" aria-label="Carregar Ki (segurar): enche o Ki até 100% e, continuando a segurar, passa a aumentar o poder até 125%">
       <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
       <span id="chargeBtnLabel">CARREGAR KI</span></button>
-    <button class="abtn" id="btnTrans" aria-label="Transformar">
+    <button class="abtn" id="btnTrans" aria-label="Transformar: toque rápido para transformar; segure para voltar à forma base">
       <svg viewBox="0 0 24 24"><path d="M12 2l2.4 5.9L21 9l-5 4.4 1.6 6.6L12 16.6 6.4 20 8 13.4 3 9l6.6-1.1L12 2z"/></svg>
-      TRANSFORMAR</button>
+      TRANSFORMAR<span id="transSub">toque rápido</span><span id="transHoldFill"></span></button>
     <button class="abtn" id="btnFly" aria-label="Voar">
       <svg viewBox="0 0 24 24"><path d="M22 12c-4-1-7.5-.5-10 2-2.5-2.5-6-3-10-2 1.5 1.8 3.6 3 6 3.4C6.4 17 5 18.8 4 21c3-1 5.6-2.8 8-5.4 2.4 2.6 5 4.4 8 5.4-1-2.2-2.4-4-4-5.6 2.4-.4 4.5-1.6 6-3.4z"/></svg>
       VOAR</button>
@@ -312,15 +316,15 @@
     <details>
       <summary>Como jogar</summary>
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
-      <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>T</b> transformar · <b>F</b> voar.</p>
+      <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>T</b> transformar (toque rápido sobe de forma; <b>segurar</b> volta à base) · <b>F</b> voar.</p>
       <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. A <b>cor do seu poder</b> você escolhe na tela inicial.</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
-      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, e no <b>Blue</b> ele fica <b>gigante, muito acima dos outros</b> — dá para ver a força da pessoa de longe. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — segure PODER para empurrar; quem tiver mais poder (e mais carga) vence.</p>
-      <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual</b> até o teto (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Soltou, parou.</p>
-      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000). <b>Transformar</b> avança para a próxima forma desbloqueada; no topo, tocar de novo volta à base. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki.</p>
+      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, e no <b>Blue</b> ele fica <b>gigante, muito acima dos outros</b> — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — segure PODER para empurrar; quem tiver mais poder (e mais carga) vence.</p>
+      <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual até 125%</b> da forma em que você está — vale para <b>qualquer forma, até a base</b> (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Enquanto o poder estiver <b>acima de 100%</b>, você fica com a <b>aura acesa</b> (na cor da forma; na base, dourada) e o HUD mostra a porcentagem. Depois ele <b>decai bem devagar</b>, então dá para aumentar, sair lutando e aproveitar o bônus por um bom tempo. Soltou, parou de aumentar.</p>
+      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000). <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki.</p>
       <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: segure <b>PODER</b> para empurrar e <b>CARREGAR KI</b> para empurrar com tudo, gastando Ki sem parar. <b>Se o Ki acabar, você perde</b> e é jogado longe, abrindo uma cratera. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
-      <p><b>Transformar</b> leva ~2 segundos gritando, com raios, pedras levitando e flash — você fica parado e vulnerável, então escolha a hora. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b>: os dois somem e reaparecem se teleportando pelo mapa trocando golpes, até o mais fraco ser jogado no chão e abrir uma <b>cratera</b>.</p>
+      <p><b>Transformar</b> (toque rápido) leva ~2 segundos gritando, com raios, pedras levitando e flash — você fica parado e vulnerável, então escolha a hora. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b>: os dois somem e reaparecem se teleportando pelo mapa trocando golpes, até o mais fraco ser jogado no chão e abrir uma <b>cratera</b>.</p>
       <p>Para jogar com um amigo: um cria a sala e passa o <b>código de 5 letras</b>; o outro digita o código e entra. Até 4 jogadores.</p>
     </details>
     <button id="srcBtn">⬇ Baixar código-fonte (.html)</button>
@@ -763,6 +767,17 @@ let selCloth = CLOTH_COLORS[0], selHair = HAIR_COLORS[0];
 const SPAWNS = [[2400, 1600], [1960, 1360], [2860, 1840], [2400, 1120], [1520, 1880], [3300, 1400]];
 
 function effPower(e) { return e.bpCur * FORM[e.form].mult; }
+/* Aumentar o poder (segurar CARREGAR KI com o Ki cheio) vai até 125% da
+   forma atual — qualquer forma, até a base. Acima de 100% a aura fica
+   acesa o tempo todo. O decaimento de volta é BEM lento: 0,45% da base
+   por segundo (125% -> 100% leva ~55s; até o piso de 62%, ~2min20s). */
+const OVERCHARGE_MAX = 1.25;
+const POWER_DECAY = .0045;
+const TRANS_HOLD_TIME = .7; // segurar TRANSFORMAR p/ voltar à base
+function powerPct(e) { return e.bpBase > 0 ? e.bpCur / e.bpBase : 0; }
+function isOvercharged(e) { return e.bpCur > e.bpBase; }
+function overchargeAmt(e) { return clamp((powerPct(e) - 1) / (OVERCHARGE_MAX - 1), 0, 1); }
+function overAuraHex(e) { return e.form > 0 ? FORM_HEX[e.form] : "#fff59d"; }
 /* Escala visual do poder carregado conforme o poder de luta atual — curva
    bem mais íngreme: sem transformar (poder ~620) o máximo é BEM pequeno
    (~0,34x, feixe de ~21px); base no teto ~0,42x; SSJ1 ~0,85x; SSJ3 ~1,54x;
@@ -772,7 +787,7 @@ function effPower(e) { return e.bpCur * FORM[e.form].mult; }
 function powerScale(e) { return clamp(.34 * Math.pow(Math.max(effPower(e), 1) / 620, .42), .30, 2.55); }
 function beamWidth(charge, ps) { return 5 + Math.pow(charge, 1.1) * 46 * (ps || 1); }
 function localPlayer() { return entities.find(e => e.id === localId) || null; }
-function blankInput() { return { mx: 0, my: 0, run: false, analog: false, beam: false, charge: false, punchSeq: 0, punchHold: false, punchRelSeq: 0, flySeq: 0, transSeq: 0 }; }
+function blankInput() { return { mx: 0, my: 0, run: false, analog: false, beam: false, charge: false, punchSeq: 0, punchHold: false, punchRelSeq: 0, flySeq: 0, transSeq: 0, transHold: false }; }
 
 function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
   const sp = SPAWNS[(nextId - 1) % SPAWNS.length];
@@ -794,7 +809,8 @@ function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
     vanish: false, vanishHidden: false, punchChain: { id: null, n: 0, at: -99 }, aimPoint: null, punchCharge: 0,
     punchHoldT: 0, punchQueued: 0, punchQueueT: 0, punchAlt: 0, punchDur: .22,
     input: blankInput(), seen: { punchSeq: 0, punchRelSeq: 0, flySeq: 0, transSeq: 0 }, prevBeam: false,
-    ai: isBot ? { t: rand(0, 1), tx: sp[0], ty: sp[1], targetId: null, beamHold: 0, wantFly: false } : null,
+    transPending: false, transHoldT: 0, transHintAt: -99,
+    ai: isBot ? { t: rand(0, 1), tx: sp[0], ty: sp[1], targetId: null, beamHold: 0, wantFly: false, powerTarget: 1.1 } : null,
     tx: 0, ty: 0, tz: 0 // alvo de interpolação (guest)
   };
 }
@@ -1051,6 +1067,8 @@ function updateAudioLoops(dt) {
         add("ki:" + e.id, "hum", .11, 96 + Math.sin(gameTime * 7 + e.id) * 20, e.x, ey);
       if (e.powering || e.pushing) // rugido da aura
         add("aura:" + e.id, "roar", e.pushing ? .3 : .24, 290 + e.form * 45, e.x, ey);
+      else if (isOvercharged(e) && e.transT <= 0) // aura acesa acima de 100%
+        add("aura:" + e.id, "roar", .045 + overchargeAmt(e) * .05, 235 + e.form * 26 + overchargeAmt(e) * 70, e.x, ey);
       else if (e.id === localId && e.form > 0 && e.transT <= 0)
         add("aura:" + e.id, "roar", .026 + e.form * .009, 215 + e.form * 22, e.x, ey);
       if (e.transT > 0) { // grito/energia da transformação, subindo até o pico
@@ -1078,14 +1096,14 @@ function updateAudioLoops(dt) {
         const head = beamHead(o);
         const hx = me.x - head.x, hy = (me.y - 42 - me.z * 46) - head.y, hd = Math.hypot(hx, hy);
         const bdx = Math.cos(o.beam.angle), bdy = Math.sin(o.beam.angle);
-        if (hd >= 80 && hd <= 780 && (hx * bdx + hy * bdy) / hd > .9)
+        if (hd >= 80 && hd <= 1300 && (hx * bdx + hy * bdy) / hd > .9)
           if (!incoming || hd < incoming.hd) incoming = { hd, x: head.x, y: head.y };
       });
       if (incoming) {
         incomingBeepT -= dt;
         if (incomingBeepT <= 0) {
           incomingBeepT = clamp(incoming.hd / 1500, .11, .42);
-          sfx("warnBeep", { x: incoming.x, y: incoming.y, vol: .7 + (1 - incoming.hd / 780) * .8 });
+          sfx("warnBeep", { x: incoming.x, y: incoming.y, vol: .7 + (1 - incoming.hd / 1300) * .8 });
         }
       } else incomingBeepT = 0;
     }
@@ -1178,9 +1196,10 @@ function playerName() {
 }
 function enterGame() {
   // zera os contadores de toque: apertar teclas no menu não vira soco ao entrar
-  punchSources.clear();
+  punchSources.clear(); transSources.clear();
   localInput.punchHold = false; localInput.punchSeq = 0; localInput.punchRelSeq = 0;
-  localInput.flySeq = 0; localInput.transSeq = 0;
+  localInput.flySeq = 0; localInput.transSeq = 0; localInput.transHold = false;
+  localTransPending = false;
   $("feed").innerHTML = "";
   $("menu").classList.add("hidden");
   $("hud").classList.add("on"); $("controls").classList.add("on");
@@ -1271,7 +1290,7 @@ function sanitizeInput(i) {
     mx: clamp(+i.mx || 0, -1, 1), my: clamp(+i.my || 0, -1, 1), run: !!i.run, analog: !!i.analog,
     beam: !!i.beam, charge: !!i.charge,
     punchSeq: i.punchSeq | 0, punchHold: !!i.punchHold, punchRelSeq: i.punchRelSeq | 0,
-    flySeq: i.flySeq | 0, transSeq: i.transSeq | 0
+    flySeq: i.flySeq | 0, transSeq: i.transSeq | 0, transHold: !!i.transHold
   };
 }
 $("btnJoin").addEventListener("click", () => {
@@ -1414,7 +1433,31 @@ function punchUp(src) {
     flashBtn("btnPunch", false);
   }
 }
-window.addEventListener("blur", () => { [...punchSources].forEach(punchUp); });
+/* TRANSFORMAR: toque rápido sobe de forma; para voltar à base tem que
+   SEGURAR (TRANS_HOLD_TIME) — clique por engano não destransforma.
+   Quem decide é a simulação (host), a partir de transSeq + transHold;
+   aqui só registramos apertar/soltar de cada fonte (botão, tecla T). */
+const transSources = new Set();
+let localTransHoldStart = 0, localTransPending = false;
+function transDown(src) {
+  if (transSources.has(src)) return;
+  transSources.add(src);
+  if (transSources.size === 1) {
+    localInput.transSeq++; localInput.transHold = true;
+    localTransHoldStart = performance.now();
+    const me = localPlayer();
+    localTransPending = !!(me && me.form > 0 && me.unlocked > 0); // segurar só destransforma quem está transformado
+  }
+  flashBtn("btnTrans", true);
+}
+function transUp(src) {
+  if (!transSources.delete(src)) return;
+  if (transSources.size === 0) {
+    localInput.transHold = false; localTransPending = false;
+    flashBtn("btnTrans", false);
+  }
+}
+window.addEventListener("blur", () => { [...punchSources].forEach(punchUp); [...transSources].forEach(transUp); });
 const KEYMAP = {
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down"
@@ -1428,7 +1471,7 @@ window.addEventListener("keydown", ev => {
   if (ev.code === "KeyJ" || ev.code === "Space") { punchDown(ev.code); ev.preventDefault(); }
   if (ev.code === "KeyK") { localInput.beam = true; flashBtn("btnBeam", true); }
   if (ev.code === "KeyL") { localInput.charge = true; flashBtn("btnCharge", true); }
-  if (ev.code === "KeyT") { localInput.transSeq++; flashBtn("btnTrans"); }
+  if (ev.code === "KeyT") transDown(ev.code);
   if (ev.code === "KeyF") { localInput.flySeq++; flashBtn("btnFly"); }
 });
 window.addEventListener("keyup", ev => {
@@ -1437,6 +1480,7 @@ window.addEventListener("keyup", ev => {
   if (ev.code === "KeyJ" || ev.code === "Space") punchUp(ev.code);
   if (ev.code === "KeyK") { localInput.beam = false; flashBtn("btnBeam", false); }
   if (ev.code === "KeyL") { localInput.charge = false; flashBtn("btnCharge", false); }
+  if (ev.code === "KeyT") transUp(ev.code);
 });
 function flashBtn(id, held) {
   const b = $(id);
@@ -1456,7 +1500,7 @@ function bindHold(id, on, off) {
 bindHold("btnPunch", ev => punchDown("btn" + ev.pointerId), ev => punchUp("btn" + ev.pointerId));
 bindHold("btnBeam", () => localInput.beam = true, () => localInput.beam = false);
 bindHold("btnCharge", () => localInput.charge = true, () => localInput.charge = false);
-bindHold("btnTrans", () => localInput.transSeq++);
+bindHold("btnTrans", ev => transDown("btn" + ev.pointerId), ev => transUp("btn" + ev.pointerId));
 bindHold("btnFly", () => localInput.flySeq++);
 
 /* Joystick virtual */
@@ -1568,7 +1612,21 @@ function powerIntensity(e) {
 }
 function spawnPowerFx(e, dt) {
   const inten = powerIntensity(e);
-  if (!inten || e.dead || e.vanishHidden) return;
+  if (e.dead || e.vanishHidden) return;
+  if (!inten) {
+    // poder acima de 100%: só as chamas da aura subindo, em qualquer forma
+    // (até na base), mais fortes quanto mais perto dos 125%
+    if (!isOvercharged(e)) return;
+    const amt = overchargeAmt(e), lift0 = e.z * 46;
+    e.fxAcc = (e.fxAcc || 0) + dt * (12 + amt * 26);
+    while (e.fxAcc >= 1 && particles.length < 460) {
+      e.fxAcc -= 1;
+      particles.push({ kind: "flame", x: e.x + rand(-20, 20) * (0.7 + amt * .45), y: e.y - lift0 + rand(-8, 8),
+        vx: rand(-16, 16), vy: rand(-300, -180) * (0.75 + amt * .4), t: 0, life: rand(.3, .55),
+        c: Math.random() < .3 ? "#ffffff" : overAuraHex(e), r: rand(4, 8.5) * (0.7 + amt * .45) });
+    }
+    return;
+  }
   const lift = e.z * 46;
   const formCol = e.transT > 0 ? FORM_HEX[e.transTarget]
     : e.form > 0 ? FORM_HEX[e.form]
@@ -1702,7 +1760,7 @@ function gainBp(e, dmg, attacker) {
   // Apanhar aumenta o poder base, com retorno decrescente anti-farm
   const gain = Math.min(200, dmg * 3.6 * (1800 / (e.bpBase + 500)));
   e.bpBase += gain;
-  e.bpCur = Math.min(e.bpBase, e.bpCur + gain * .6);
+  e.bpCur = Math.min(e.bpBase * OVERCHARGE_MAX, e.bpCur + gain * .6);
   e.bpFloatAcc += gain; e.bpFloatT -= 0; // acumulado p/ texto flutuante
   if (e.bpFloatAcc >= 25) {
     pushEvent({ k: "text", x: e.x, y: e.y - 114 - e.z * 46, txt: "+" + Math.round(e.bpFloatAcc) + " PODER", c: "#ffe27a" });
@@ -1970,7 +2028,7 @@ function fireBeam(e) {
     clashes.forEach(cl => {
       if (cl.flying !== e.flying) return;
       const dx = cl.x - e.x, dy = cl.y - (e.y - 46 - e.z * 46);
-      if (Math.hypot(dx, dy) > 1020) return;
+      if (Math.hypot(dx, dy) > 2040) return; // alcance do poder dobrado
       let diff = Math.atan2(dy, dx) - angle;
       while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) < clashDiff) { clashDiff = Math.abs(diff); clashAim = Math.atan2(dy, dx); }
@@ -1982,7 +2040,7 @@ function fireBeam(e) {
       entities.forEach(o => {
         if (o === e || o.dead || !sameLayer(e, o)) return;
         const dx = o.x - e.x, dy = (o.y - 42 - o.z * 46) - (e.y - 46 - e.z * 46);
-        if (Math.hypot(dx, dy) > 900) return;
+        if (Math.hypot(dx, dy) > 1800) return; // alcance do poder dobrado
         let diff = Math.atan2(dy, dx) - angle;
         while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) < bestDiff) { bestDiff = Math.abs(diff); best = Math.atan2(dy, dx); }
@@ -1992,8 +2050,8 @@ function fireBeam(e) {
   }
   const ps = powerScale(e); // tamanho do poder conforme o poder de luta
   e.beam = {
-    angle, len: 26, head: 26, headSpeed: (540 + charge * 320) * (.9 + .18 * ps), // a bola de energia VIAJA: dá para ver chegando
-    maxLen: (440 + charge * 580) * (.88 + .24 * ps),
+    angle, len: 26, head: 26, headSpeed: (840 + charge * 500) * (.9 + .18 * ps), // a bola de energia VIAJA: dá para ver chegando
+    maxLen: (880 + charge * 1160) * (.88 + .24 * ps), // o DOBRO da distância de antes
     tLeft: 1.7 + charge * 2.3, charge, ps, clashId: 0, side: 0, clashT: .5,
     clashX: null, clashY: null, hitCd: {}, trailX: null, trailY: null, waterAt: -9
   };
@@ -2002,7 +2060,7 @@ function fireBeam(e) {
   entities.forEach(o => {
     if (o === e || o.dead || o.isBot || !sameLayer(e, o)) return;
     const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy);
-    if (d < 1020 && d > 60 && (dx * Math.cos(angle) + dy * Math.sin(angle)) / d > .93)
+    if (d < 2040 && d > 60 && (dx * Math.cos(angle) + dy * Math.sin(angle)) / d > .93)
       pushEvent({ k: "snd", snd: "warn", forId: o.id });
   });
   if (charge > .85) pushEvent({ k: "ring", x: e.x + Math.cos(angle) * 40, y: e.y - 46 - e.z * 46 + Math.sin(angle) * 20, c: FORM_HEX[e.form] });
@@ -2437,16 +2495,38 @@ function updateEntity(e, dt) {
       if (e.id === localId) addFeed(e.flying ? "Voando — só acerta quem voa!" : "No chão — só acerta quem anda!");
     }
   }
+  /* TRANSFORMAR — toque rápido x segurar:
+     · na base: apertar já transforma (como sempre foi);
+     · transformado: soltar rápido sobe p/ a próxima forma (se houver);
+       no topo, toque rápido NÃO volta à base — só avisa p/ segurar;
+     · segurar por TRANS_HOLD_TIME volta à base, de qualquer forma.
+     Bots apertam e soltam no mesmo instante (transHold nunca liga):
+     para eles é o toque rápido de sempre, subindo de forma. */
+  const transBusy = e.transT > 0 || e.beam || e.downT > 0 || e.crashT > 0;
+  const transUpNow = () => {
+    if (e.form >= e.unlocked) {
+      if (gameTime - e.transHintAt > 2.5) {
+        e.transHintAt = gameTime;
+        pushEvent({ k: "toast", forId: e.id, msg: "Segure TRANSFORMAR para voltar à base." });
+      }
+    } else if (e.ki < 8) pushEvent({ k: "toast", forId: e.id, msg: "Ki baixo demais para transformar!" });
+    else { e.ki -= 8; doTransform(e, e.form + 1); }
+  };
   if (inp.transSeq !== e.seen.transSeq) {
     e.seen.transSeq = inp.transSeq;
-    if (e.transT > 0 || e.beam || e.downT > 0 || e.crashT > 0) { /* já transformando / ocupado / voando */ }
-    else if (e.unlocked === 0) {
+    e.transPending = false; e.transHoldT = 0;
+    if (transBusy) { /* já transformando / ocupado / voando */ }
+    else if (e.unlocked === 0)
       pushEvent({ k: "toast", forId: e.id, msg: "Sem forma ainda: apanhe p/ subir o poder e segure CARREGAR KI!" });
-    } else {
-      const next = e.form >= e.unlocked ? 0 : e.form + 1;
-      if (next > 0 && e.ki < 8) pushEvent({ k: "toast", forId: e.id, msg: "Ki baixo demais para transformar!" });
-      else { if (next > 0) e.ki -= 8; doTransform(e, next); }
-    }
+    else if (e.form === 0 || !inp.transHold) transUpNow(); // base, ou toque já solto (bot)
+    else e.transPending = true; // transformado e segurando: decide ao soltar ou no tempo limite
+  }
+  if (e.transPending) {
+    if (e.form === 0 || transBusy) e.transPending = false;
+    else if (inp.transHold) {
+      e.transHoldT += dt;
+      if (e.transHoldT >= TRANS_HOLD_TIME) { e.transPending = false; doTransform(e, 0); }
+    } else { e.transPending = false; transUpNow(); } // soltou rápido: sobe (ou avisa, no topo)
   }
 
   // poder (segurar carrega — quanto mais, mais grosso e forte; soltar dispara)
@@ -2471,7 +2551,8 @@ function updateEntity(e, dt) {
   /* CARREGAR KI — único botão de Ki, em duas fases no mesmo segurar:
      1) Ki abaixo de 100%: enche a barra azul (e recupera um pouco de HP);
      2) Ki cheio: continuando a segurar, o excedente passa a AUMENTAR o
-        poder atual até o teto da base (desbloqueando formas), com o Ki
+        poder atual até 125% da forma atual — qualquer forma, até a base
+        (desbloqueando formas no caminho), com o Ki
         mantido em 100% — a aura muda de verde p/ a cor da forma e o botão
         vira "AUMENTANDO!". Segurar já com o Ki cheio entra direto
         na fase 2. (No choque de poderes, segurar CARREGAR KI empurra com
@@ -2495,19 +2576,21 @@ function updateEntity(e, dt) {
     e.ki = e.maxKi; // o excedente vira poder; o Ki fica cheio enquanto segurar
     e.hp = Math.min(e.maxHp, e.hp + 3.5 * dt);
     const before = e.bpCur;
-    e.bpCur = Math.min(e.bpBase, e.bpCur + e.bpBase * .55 * dt);
-    spawnAura(e, e.form > 0 ? FORM_HEX[e.form] : "#fff59d", 2);
+    e.bpCur = Math.min(e.bpBase * OVERCHARGE_MAX, e.bpCur + e.bpBase * .55 * dt);
+    spawnAura(e, overAuraHex(e), 2);
     if (e.id === localId) cam.shake = Math.max(cam.shake, 2.2);
     if (e.bpCur > before) checkUnlock(e);
-    if (e.bpCur >= e.bpBase && e.id === localId && gameTime - (e.maxTextAt || 0) > 2.5) {
+    if (before <= e.bpBase && e.bpCur > e.bpBase) // cruzou os 100%: aura acende e fica
+      pushEvent({ k: "text", x: e.x, y: e.y - 112 - e.z * 46, txt: "ACIMA DE 100%!", c: overAuraHex(e) });
+    if (e.bpCur >= e.bpBase * OVERCHARGE_MAX && e.id === localId && gameTime - (e.maxTextAt || 0) > 2.5) {
       e.maxTextAt = gameTime;
-      pushEvent({ k: "text", x: e.x, y: e.y - 112 - e.z * 46, txt: "PODER MÁXIMO", c: "#fff59d" });
+      pushEvent({ k: "text", x: e.x, y: e.y - 112 - e.z * 46, txt: "125% — PODER MÁXIMO!", c: "#fff59d" });
       pushEvent({ k: "snd", snd: "maxPower", forId: e.id, x: e.x, y: e.y - 60 });
     }
   }
 
   // aura forte perto/sobre o lago empurra a água para fora
-  if ((e.powering || e.chargingKi || e.transT > 0 || e.chargeBeam > .55) && gameTime - (e.waterAt || -9) > .17) {
+  if ((e.powering || e.chargingKi || e.transT > 0 || e.chargeBeam > .55 || isOvercharged(e)) && gameTime - (e.waterAt || -9) > .17) {
     const L = lakeAt(e.x, e.y + 6, 78);
     if (L) {
       e.waterAt = gameTime;
@@ -2517,13 +2600,18 @@ function updateEntity(e, dt) {
   // forma drena Ki; sem Ki, forma cai
   if (e.form > 0) {
     e.ki -= FORM[e.form].drain * dt;
-    if (Math.random() < .55) spawnAura(e, FORM_HEX[e.form], 1 + (e.form >= 4 ? 1 : 0));
+    if (Math.random() < .55) spawnAura(e, FORM_HEX[e.form], 1 + (e.form >= 4 ? 1 : 0) + (isOvercharged(e) ? 1 : 0));
     if (e.ki <= 0 && e.transT <= 0) { e.ki = 0; doTransform(e, 0); pushEvent({ k: "toast", forId: e.id, msg: "Ki acabou — forma desfeita!" }); }
   }
-  // poder atual relaxa devagar até 62% da base (segurando CARREGAR KI, não relaxa)
+  // acima de 100% a aura fica acesa em qualquer forma — até na base,
+  // andando, voando ou lutando (só apaga quando o poder volta a 100%)
+  if (e.form === 0 && isOvercharged(e) && !e.powering && Math.random() < .75)
+    spawnAura(e, "#fff59d", 1 + (overchargeAmt(e) > .5 ? 1 : 0));
+  // poder atual relaxa BEM devagar até 62% da base (segurando CARREGAR KI,
+  // não relaxa): 125% -> 100% leva ~55s, então o bônus dura a luta inteira
   if (!e.powering && !e.chargingKi) {
     const floor = e.bpBase * .62;
-    if (e.bpCur > floor) e.bpCur = Math.max(floor, e.bpCur - e.bpBase * .018 * dt);
+    if (e.bpCur > floor) e.bpCur = Math.max(floor, e.bpCur - e.bpBase * POWER_DECAY * dt);
   }
   // regen passiva
   if (!e.beam && e.chargeBeam <= 0) e.ki = Math.min(e.maxKi, e.ki + (e.flying ? 1.2 : 4.5) * dt);
@@ -2715,7 +2803,7 @@ function botThink(e, dt) {
     const td = target ? Math.hypot(target.x - e.x, target.y - e.y) : 0;
     ai.wantFly = target ? (td > 880 ? Math.random() < .85 : Math.random() < .8 ? target.flying : e.flying) : Math.random() < .3;
     if (e.unlocked > e.form && e.ki > 32 && !e.beam && Math.random() < .85) inp.transSeq++;
-    if (e.bpCur < e.bpBase * .92 && Math.random() < .45) ai.powerUpT = rand(1.6, 2.6); // tempo de encher o Ki e aumentar
+    if (e.bpCur < e.bpBase * .92 && Math.random() < .45) { ai.powerUpT = rand(1.6, 2.6); ai.powerTarget = rand(1.05, OVERCHARGE_MAX); } // encher o Ki e aumentar até acima de 100%
   }
   inp.mx = 0; inp.my = 0; inp.charge = false; inp.run = false;
   if (e.dead || e.vanish || e.transT > 0 || e.downT > 0) {
@@ -2759,7 +2847,7 @@ function botThink(e, dt) {
   // AJUDAR numa disputa: disparar no ponto de choque atrás de um aliado
   ai.helpCd = Math.max(0, (ai.helpCd || 0) - dt);
   if (clashes.length && e.ki > 36 && ai.helpCd <= 0 && ai.beamCd <= 0) {
-    const cl = clashes.find(c => c.flying === e.flying && Math.hypot(c.x - e.x, c.y - e.y) < 920);
+    const cl = clashes.find(c => c.flying === e.flying && Math.hypot(c.x - e.x, c.y - e.y) < 1840);
     if (cl && Math.random() < dt * .55) {
       ai.aimClashId = cl.id; ai.beamHold = rand(.45, .85); ai.helpCd = rand(4, 7);
       inp.beam = true; e.aimPoint = { x: cl.x, y: cl.y };
@@ -2775,7 +2863,7 @@ function botThink(e, dt) {
       const head = beamHead(o);
       const hx = e.x - head.x, hy = (e.y - 42 - e.z * 46) - head.y, hd = Math.hypot(hx, hy);
       const bdx = Math.cos(o.beam.angle), bdy = Math.sin(o.beam.angle);
-      if (hd > 70 && hd < 330 && (hx * bdx + hy * bdy) / hd > .9 && Math.random() < .75) {
+      if (hd > 70 && hd < 520 && (hx * bdx + hy * bdy) / hd > .9 && Math.random() < .75) {
         ai.dodgeCd = rand(1.2, 2.2);
         const side = Math.random() < .5 ? 1 : -1;
         inp.mx = -bdy * side; inp.my = bdx * side; inp.run = true;
@@ -2787,14 +2875,14 @@ function botThink(e, dt) {
   inp.beam = false;
   if (ai.powerUpT > 0 && d > 150) { // segurar CARREGAR KI: enche o Ki e depois aumenta o poder
     ai.powerUpT -= dt; inp.charge = true;
-    if (e.bpCur >= e.bpBase * .99) ai.powerUpT = 0;
+    if (e.bpCur >= e.bpBase * (ai.powerTarget || 1)) ai.powerUpT = 0;
     return;
   }
 
   // CONTRA-FEIXE: se o alvo disparou em mim ou está carregando virado para mim,
   // respondo com o meu feixe — é assim que o choque de poderes acontece.
-  const targetBeamingAtMe = target.beam && sameLayer(e, target) && toMe > .5 && d < 920;
-  const targetChargingAtMe = target.chargeBeam > .12 && sameLayer(e, target) && toMe > .68 && d < 800;
+  const targetBeamingAtMe = target.beam && sameLayer(e, target) && toMe > .5 && d < 1840;
+  const targetChargingAtMe = target.chargeBeam > .12 && sameLayer(e, target) && toMe > .68 && d < 1600;
   if ((targetBeamingAtMe || targetChargingAtMe) && e.ki > 14) {
     // contra-feixe rápido se o outro já disparou; se ele ainda carrega, carrega junto p/ não perder feio
     ai.beamHold = targetBeamingAtMe ? rand(.3, .55) : rand(.8, 1.7);
@@ -2803,7 +2891,7 @@ function botThink(e, dt) {
   if (e.flying !== ai.wantFly && Math.random() < .07) inp.flySeq++;
   if (e.ki < 24 && d > 190) { inp.charge = true; return; }
   // feixe ofensivo com frequência (o jogador pode responder e gerar o choque)
-  if (sameLayer(e, target) && d > 185 && d < 780 && e.ki > 42 && ai.beamCd <= 0 && Math.random() < .028) {
+  if (sameLayer(e, target) && d > 185 && d < 1560 && e.ki > 42 && ai.beamCd <= 0 && Math.random() < .028) {
     const r = Math.random(); // carga variada: rápido, médio ou máximo devastador
     ai.beamHold = r < .3 ? rand(.35, .7) : r < .75 ? rand(.9, 1.55) : rand(1.85, 2.3);
     inp.beam = true; inp.mx = dx / d; inp.my = dy / d; return;
@@ -2937,6 +3025,7 @@ function drawCrater(C, idx) {
    Transformar muda SÓ a camada do cabelo e a aura. Corpo e roupas idênticos. */
 function auraColor(e) {
   if (e.transT > 0 && FORM_AURA[e.transTarget]) return "rgba(" + FORM_AURA[e.transTarget] + ",";
+  if (isOvercharged(e)) return e.form > 0 ? "rgba(" + FORM_AURA[e.form] + "," : "rgba(255,240,160,";
   if (e.chargingKi) return "rgba(150,255,190,";
   if (e.powering || e.pushing) return e.form > 0 ? "rgba(" + FORM_AURA[e.form] + "," : "rgba(255,240,160,";
   if (e.form > 0) return "rgba(" + FORM_AURA[e.form] + ",";
@@ -2947,9 +3036,12 @@ function auraColor(e) {
 }
 function drawAuraLayer(e, x, by, t) {
   const c = auraColor(e); if (!c) return;
-  const big = e.form > 0 || e.powering;
+  const over = isOvercharged(e);
+  const big = e.form > 0 || e.powering || over;
   const ch = e.chargeBeam || 0; // aura cresce junto com a carga do poder
-  const inten = powerIntensity(e); // carregar Ki / aumentar o poder / transformar: aura explode
+  // carregar Ki / aumentar / transformar: aura explode; acima de 100% ela
+  // fica acesa e cresce conforme se aproxima dos 125%
+  const inten = Math.max(powerIntensity(e), over ? .3 + overchargeAmt(e) * .65 : 0);
   const psA = ch > 0 ? powerScale(e) : 1; // aura da carga também escala com o poder
   const rx = ((big ? 27 : 22) + e.form * 1.6 + ch * 13 * psA) * (1 + inten * .52);
   const ry = ((big ? 53 : 43) + e.form * 2 + (e.form === 5 ? 6 : 0) + ch * 17 * psA) * (1 + inten * .62);
@@ -2974,7 +3066,7 @@ function drawAuraLayer(e, x, by, t) {
     ctx.closePath(); ctx.fill();
   }
   // raios elétricos curtos estalando ao redor (SSJ2, SSJ3 e Blue)
-  if (e.form === 3 || e.form === 4 || e.form === 6 || e.transT > 0 || e.pushing || (e.powering && e.form >= 2)) {
+  if (e.form === 3 || e.form === 4 || e.form === 6 || e.transT > 0 || e.pushing || (e.powering && e.form >= 2) || (over && e.form >= 2)) {
     ctx.strokeStyle = (e.form === 6 || e.transTarget >= 6) ? "rgba(190,240,255,.9)" : "rgba(255,255,190,.9)";
     ctx.lineWidth = 1.5 + inten * .8; ctx.lineJoin = "round";
     for (let i = 0; i < 4 + Math.round(inten * 3); i++) {
@@ -3220,7 +3312,7 @@ function drawNameplate(e, x, y) {
   const label = e.name + (e.flying ? "  ▲" : "");
   ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(0,0,0,.72)";
   ctx.strokeText(label, x, y);
-  ctx.fillStyle = e.id === localId ? "#ffe27a" : e.form > 0 ? FORM_HEX[e.form] : "#ffffff";
+  ctx.fillStyle = e.id === localId ? "#ffe27a" : e.form > 0 ? FORM_HEX[e.form] : isOvercharged(e) ? "#ffe082" : "#ffffff";
   ctx.fillText(label, x, y);
   if (!e.dead) {
     const w = 46, pct = clamp(e.hp / e.maxHp, 0, 1);
@@ -3538,7 +3630,7 @@ function render(t) {
       const head = beamHead(o);
       const hx = meW.x - head.x, hy = (meW.y - 42 - meW.z * 46) - head.y, hd = Math.hypot(hx, hy);
       const bdx = Math.cos(o.beam.angle), bdy = Math.sin(o.beam.angle);
-      if (hd < 80 || hd > 780 || (hx * bdx + hy * bdy) / hd < .9) return;
+      if (hd < 80 || hd > 1300 || (hx * bdx + hy * bdy) / hd < .9) return;
       const col = (BEAM_COLORS[o.beamColor] || BEAM_COLORS[0]).mid;
       const sx = (head.x - cam.x) * scale + W / 2, sy = (head.y - cam.y) * scale + H / 2;
       const pulse = .65 + Math.sin(gameTime * 16) * .35;
@@ -3577,14 +3669,24 @@ function updateHud() {
   $("hpTxt").textContent = "HP " + Math.ceil(me.hp) + "/" + me.maxHp;
   $("kiTxt").textContent = "KI " + Math.floor(me.ki) + "/" + me.maxKi;
   $("bpVal").textContent = Math.round(effPower(me)).toLocaleString("pt-BR");
-  $("bpBase").textContent = "base " + Math.round(me.bpBase).toLocaleString("pt-BR");
+  const pct = Math.round(powerPct(me) * 100);
+  $("bpBase").textContent = "base " + Math.round(me.bpBase).toLocaleString("pt-BR") + " · " + pct + "%";
+  $("bpBase").classList.toggle("over", isOvercharged(me)); // acima de 100%: dourado, aura acesa
   if (me.unlocked < FORM.length - 1) {
     const need = UNLOCK[me.unlocked + 1];
-    $("nextForm").textContent = me.bpBase < need
+    $("nextForm").textContent = me.bpBase * OVERCHARGE_MAX < need
       ? "Próxima forma (" + FORM[me.unlocked + 1].name + " ×" + FORM[me.unlocked + 1].mult.toLocaleString("pt-BR") + "): apanhe p/ base " + need.toLocaleString("pt-BR")
       : "Segure CARREGAR KI até " + need.toLocaleString("pt-BR") + " p/ desbloquear " + FORM[me.unlocked + 1].name + "!";
   } else $("nextForm").textContent = "Todas as formas desbloqueadas — até o Blue ×10!";
   $("btnTrans").classList.toggle("locked", me.unlocked === 0);
+  // TRANSFORMAR: toque rápido sobe de forma; segurar (barrinha enchendo) volta à base
+  $("transSub").textContent = me.unlocked === 0 ? "sem forma ainda"
+    : me.form === 0 ? "toque rápido"
+    : me.form < me.unlocked ? "toque ↑ · segure ↓" : "segure p/ base";
+  const holdProg = localTransPending && localInput.transHold
+    ? clamp((performance.now() - localTransHoldStart) / (TRANS_HOLD_TIME * 1000), 0, 1) : 0;
+  $("transHoldFill").style.width = (holdProg * 100) + "%";
+  $("btnTrans").classList.toggle("holding", holdProg > 0);
   $("btnFly").classList.toggle("flying", me.flying);
   $("btnCharge").classList.toggle("powering", !!(me.powering || me.pushing));
   $("chargeBtnLabel").textContent = me.pushing ? "EMPURRANDO!" : me.powering ? "AUMENTANDO!" : "CARREGAR KI";
@@ -3694,7 +3796,7 @@ function frame(ts) {
       if (Math.hypot(e.tx - e.x, e.ty - e.y) > 340) { e.x = e.tx; e.y = e.ty; }
       else { e.x = lerp(e.x, e.tx, k); e.y = lerp(e.y, e.ty, k); }
       e.z = lerp(e.z, e.tz || 0, k);
-      if (e.form > 0 && Math.random() < .5) spawnAura(e, FORM_HEX[e.form], 1);
+      if ((e.form > 0 || isOvercharged(e)) && Math.random() < .5) spawnAura(e, overAuraHex(e), 1);
       spawnPowerFx(e, dt);
       const moved = Math.hypot(e.x - (e.px || e.x), e.y - (e.py || e.y));
       e.animDist += moved; e.px = e.x; e.py = e.y;
