@@ -311,9 +311,9 @@
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
       <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki · <b>U</b> aumentar Ki · <b>T</b> transformar · <b>F</b> voar.</p>
       <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. A <b>cor do seu poder</b> você escolhe na tela inicial.</p>
-      <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera. Carregar deixa você lento, então mire bem.</p>
-      <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida.</p>
-      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano, mais empurrão e mais força no choque de poderes (mas gasta mais Ki). Soltar cedo = feixe fino e fraco; carregar até o <b>MÁXIMO</b> = feixe gigante. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — segure PODER para empurrar; quem tiver mais poder (e mais carga) vence.</p>
+      <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
+      <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
+      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, o poder máximo é contido; transformado e com o poder no talo, a esfera e o feixe ficam gigantes — dá para ver a força da pessoa. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — segure PODER para empurrar; quem tiver mais poder (e mais carga) vence.</p>
       <p><b>Carregar Ki</b> (segurar) recupera a barra azul. <b>Aumentar Ki</b> (segurar) eleva seu poder atual até o teto.</p>
       <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Elevando o poder (segure <b>Aumentar Ki</b>) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000). <b>Transformar</b> avança para a próxima forma desbloqueada; no topo, tocar de novo volta à base. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki.</p>
       <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: segure <b>PODER</b> para empurrar e <b>AUMENTAR</b> para empurrar com tudo, gastando Ki sem parar. <b>Se o Ki acabar, você perde</b> e é jogado longe, abrindo uma cratera. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
@@ -333,7 +333,7 @@
    ============================================================ */
 const $ = id => document.getElementById(id);
 const canvas = $("game"), ctx = canvas.getContext("2d");
-const WORLD = { w: 2400, h: 1600 };
+const WORLD = { w: 4800, h: 3200 }; // mapa 2x maior (cada dimensão dobrada)
 const FORM = [
   { name: "Base",  mult: 1,   drain: 0 },
   { name: "Fúria", mult: 1.5, drain: 2.2 },
@@ -378,14 +378,20 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------------- Mapa ---------------- */
 const LAKES = [
-  { x: 170, y: 140, rx: 360, ry: 225 },
-  { x: 2240, y: 1420, rx: 300, ry: 200 }
+  { x: 340, y: 280, rx: 430, ry: 270 },
+  { x: 4480, y: 2840, rx: 380, ry: 250 },
+  { x: 2400, y: 400, rx: 360, ry: 205 },
+  { x: 620, y: 1920, rx: 330, ry: 230 },
+  { x: 4180, y: 1150, rx: 350, ry: 225 },
+  { x: 2500, y: 2840, rx: 390, ry: 215 }
 ];
 const CRATERS = [
-  { x: 1200, y: 800, rx: 300, ry: 205 },
-  { x: 640, y: 1120, rx: 215, ry: 150 },
-  { x: 1820, y: 500, rx: 235, ry: 160 },
-  { x: 980, y: 380, rx: 180, ry: 125 }
+  { x: 2400, y: 1600, rx: 340, ry: 230 },
+  { x: 1280, y: 2240, rx: 250, ry: 175 },
+  { x: 3640, y: 1000, rx: 270, ry: 185 },
+  { x: 1960, y: 760, rx: 210, ry: 145 },
+  { x: 3560, y: 2380, rx: 240, ry: 165 },
+  { x: 900, y: 720, rx: 200, ry: 140 }
 ];
 const trees = [], rocks = [], flowers = [];
 (function buildMap() {
@@ -393,19 +399,19 @@ const trees = [], rocks = [], flowers = [];
   const inLake = (x, y, pad) => LAKES.some(L => ((x - L.x) / (L.rx + pad)) ** 2 + ((y - L.y) / (L.ry + pad)) ** 2 < 1);
   const inCrater = (x, y) => CRATERS.some(C => ((x - C.x) / (C.rx * .92)) ** 2 + ((y - C.y) / (C.ry * .92)) ** 2 < 1);
   let guard = 0;
-  while (trees.length < 95 && guard++ < 4000) {
+  while (trees.length < 340 && guard++ < 14000) {
     const x = 60 + rng() * (WORLD.w - 120), y = 70 + rng() * (WORLD.h - 140);
     if (inLake(x, y, 30) || inCrater(x, y)) continue;
     if (trees.some(t => (t.x - x) ** 2 + (t.y - y) ** 2 < 95 ** 2)) continue;
     trees.push({ x, y, s: .8 + rng() * .55, kind: rng() < .22 ? "big" : "pine", seed: rng() * 100 });
   }
   guard = 0;
-  while (rocks.length < 26 && guard++ < 2000) {
+  while (rocks.length < 95 && guard++ < 6000) {
     const x = 70 + rng() * (WORLD.w - 140), y = 80 + rng() * (WORLD.h - 160);
     if (inLake(x, y, 10) || inCrater(x, y)) continue;
     rocks.push({ x, y, s: .7 + rng() * .9, seed: rng() * 100 });
   }
-  for (let i = 0; i < 260; i++) flowers.push({ x: rng() * WORLD.w, y: rng() * WORLD.h, c: ["#fff59d", "#f8bbd0", "#ffffff", "#ce93d8"][i % 4] });
+  for (let i = 0; i < 950; i++) flowers.push({ x: rng() * WORLD.w, y: rng() * WORLD.h, c: ["#fff59d", "#f8bbd0", "#ffffff", "#ce93d8"][i % 4] });
 })();
 
 /* Textura de grama pré-renderizada */
@@ -598,7 +604,7 @@ function resetDestruction() {
   trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
   trees.forEach(t => { t.dead = false; t.deadAt = 0; });
   rocks.forEach(r => { r.dead = false; r.deadAt = 0; });
-  dynCraters = []; scorchMarks = [];
+  dynCraters = []; scorchMarks = []; waterFx = [];
 }
 
 /* Sprites do guerreiro (imagens com fundo transparente, estilo do conceito):
@@ -684,7 +690,7 @@ Object.keys(ANIM_DEF).forEach(group => {
       frame.variants.base = img;
       Object.keys(HAIR_RECOLOR).forEach(k => frame.variants[k] = recolorHair(img, HAIR_RECOLOR[k], ANIM_TOP[group] || .36));
     };
-    img.src = ANIM_DATA[file] || path;
+    img.src = (typeof ANIM_DATA!=="undefined" && ANIM_DATA[file]) || path;
     frame.variants.base = img;
     return frame;
   });
@@ -744,15 +750,22 @@ function drawFx(kind, colorIdx, x, y, w, h, rot, alpha, anchorY, flipY) {
 let mode = "menu";           // menu | solo | host | guest
 let entities = [];           // jogadores + bots (autoridade) ou réplicas (guest)
 let particles = [], floaters = [], eventQueue = [], scorchMarks = [], dynCraters = [];
+let waterFx = [], lastSplashAt = -9; // perturbações na água (abrem e voltam devagar)
 let clashes = [], vanish = null, nextClashId = 1;
 let flashT = 0, flashColor = "255,255,255", bigTextTimer = null;
 let localId = null, nextId = 1, roomCode = "", peer = null, conns = new Map(), hostConn = null;
-let cam = { x: 1200, y: 800, shake: 0, zoom: 1 };
+let cam = { x: 2400, y: 1600, shake: 0, zoom: 1 };
 let gameTime = 0, snapTimer = 0, inputTimer = 0, minimapTimer = 0;
 let selCloth = CLOTH_COLORS[0], selHair = HAIR_COLORS[0];
-const SPAWNS = [[1200, 800], [980, 680], [1430, 920], [1200, 560], [760, 940], [1650, 700]];
+const SPAWNS = [[2400, 1600], [1960, 1360], [2860, 1840], [2400, 1120], [1520, 1880], [3300, 1400]];
 
 function effPower(e) { return e.bpCur * FORM[e.form].mult; }
+/* Escala visual do poder carregado conforme o poder de luta atual:
+   sem transformar (poder ~620) o máximo fica contido (~0,69x); SSJ1 ~1,26x;
+   SSJ3 ~1,87x; Blue no talo ~2,2x. Dá para ver a força da pessoa no tamanho
+   da esfera, da espessura do feixe, dos anéis e da bola de energia. */
+function powerScale(e) { return clamp(Math.pow(Math.max(effPower(e), 1) / 2400, .28), .55, 2.2); }
+function beamWidth(charge, ps) { return 5 + Math.pow(charge, 1.1) * 46 * (ps || 1); }
 function localPlayer() { return entities.find(e => e.id === localId) || null; }
 function blankInput() { return { mx: 0, my: 0, run: false, analog: false, beam: false, charge: false, power: false, punchSeq: 0, punchHold: false, punchRelSeq: 0, flySeq: 0, transSeq: 0 }; }
 
@@ -772,7 +785,7 @@ function makeEntity(name, cloth, hair, isBot, bp, beamColor) {
     beamColor: (beamColor === undefined ? 0 : beamColor) % BEAM_COLORS.length,
     speed: 0, running: false, moveDirX: 0, moveDirY: 1, animDist: rand(0, 200), px: 0, py: 0,
     transT: 0, transDur: 0, transTarget: 0, transFrom: 0, transSwitched: false,
-    downT: 0, hurtPoseT: 0, crashT: 0, crashPower: 0, winT: 0, pushing: false,
+    downT: 0, hurtPoseT: 0, crashT: 0, crashDur: 0, crashPower: 0, dragInfo: null, winT: 0, pushing: false,
     vanish: false, vanishHidden: false, punchChain: { id: null, n: 0, at: -99 }, aimPoint: null, punchCharge: 0,
     punchHoldT: 0, punchQueued: 0, punchQueueT: 0, punchAlt: 0, punchDur: .22,
     input: blankInput(), seen: { punchSeq: 0, punchRelSeq: 0, flySeq: 0, transSeq: 0 }, prevBeam: false,
@@ -911,6 +924,9 @@ function sfx(name, opts) {
     case "crater": // queda: estrondo + poeira assentando
       N(1.15, .42, { f0: 320, f1: 70 }); T(68, 25, 1.05, "sine", .55);
       N(.9, .16, { filter: "bandpass", f0: 500, f1: 160, q: .6, delay: .12 }); break;
+    case "splash": // água abrindo / corpo ou poder caindo no lago
+      N(.4, .34, { f0: 950, f1: 230 }); N(.26, .18, { filter: "bandpass", f0: 1700, f1: 650, q: 1, delay: .03 });
+      N(.7, .1, { filter: "bandpass", f0: 600, f1: 240, q: .7, delay: .1 }); break;
     case "destroyTree":
       N(.38, .32, { f0: 950, f1: 180 }); N(.14, .24, { filter: "highpass", f0: 1100, f1: 2400 });
       T(120, 55, .3, "sine", .26); break;
@@ -1297,10 +1313,11 @@ function snapshotEntity(e) {
     transT: +e.transT.toFixed(2), transDur: +e.transDur.toFixed(2), transTarget: e.transTarget,
     downT: +e.downT.toFixed(2), hurtPoseT: +e.hurtPoseT.toFixed(2), winT: +e.winT.toFixed(2),
     pushing: e.pushing, vanish: e.vanish, vanishHidden: e.vanishHidden, punchCharge: +e.punchCharge.toFixed(2),
+    crashT: +e.crashT.toFixed(2), crashDur: +(e.crashDur || 0).toFixed(2),
     punchAlt: e.punchAlt || 0, punchDur: +(e.punchDur || .22).toFixed(2),
     beam: e.beam ? { angle: +e.beam.angle.toFixed(3), len: Math.round(e.beam.len), charge: +e.beam.charge.toFixed(2),
       clashX: e.beam.clashX, clashY: e.beam.clashY, clashId: e.beam.clashId || 0, side: e.beam.side || 0,
-      clashT: +(e.beam.clashT || .5).toFixed(3) } : null
+      clashT: +(e.beam.clashT || .5).toFixed(3), ps: +(e.beam.ps || 1).toFixed(2) } : null
   };
 }
 function broadcastState() {
@@ -1320,7 +1337,7 @@ function applySnapshot(msg) {
     ["name", "cloth", "hair", "skin", "isBot", "faceX", "faceY", "flying", "hp", "maxHp", "ki", "maxKi",
      "bpBase", "bpCur", "form", "unlocked", "dead", "respawnT", "punchT", "chargeBeam", "chargingKi",
      "powering", "moving", "walkPhase", "hurtT", "beam", "transT", "transDur", "transTarget",
-     "downT", "hurtPoseT", "winT", "pushing", "vanish", "vanishHidden", "punchCharge",
+     "downT", "hurtPoseT", "winT", "pushing", "vanish", "vanishHidden", "punchCharge", "crashT", "crashDur",
      "punchAlt", "punchDur"].forEach(k => e[k] = se[k] || 0);
     e.speed = se.spd || 0; e.running = !!se.run; e.beamColor = se.bcol || 0;
     e.moveDirX = se.mvx || 0; e.moveDirY = se.mvy === undefined ? 1 : se.mvy;
@@ -1358,6 +1375,7 @@ function handleEvent(ev) {
   else if (ev.k === "flash") { if (nearLocal(ev.x, ev.y, 950)) { flashT = Math.max(flashT, ev.amt || .55); flashColor = ev.c || "255,255,255"; } }
   else if (ev.k === "bigtext") { if (!ev.forId || ev.forId === localId || nearLocal(ev.x || 0, ev.y || 0, 900)) showBigText(ev.txt, ev.sub, ev.c); }
   else if (ev.k === "bolt") { spawnBolt(ev.x, ev.y, ev.c); }
+  else if (ev.k === "water") { spawnWaterFx(ev.x, ev.y, ev.str || .5, ev.ang || 0); }
   if (floaters.length > 40) floaters.splice(0, floaters.length - 40);
 }
 
@@ -1502,6 +1520,37 @@ function spawnBolt(x, y, color) {
   particles.push({ kind: "bolt", x, y, pts, t: 0, life: rand(.14, .24), c: color || "#fff9c4" });
   spawnSparks(x, y, color || "#fff9c4", 6);
 }
+/* ---------------- Água que reage ao poder ----------------
+   Feixe, corpo arrastando/voando, queda, choque de poderes e aura forte
+   ABREM a água: aparece o fundo molhado, espuma nas bordas e spray, e a
+   água volta lentamente ao lugar (a abertura fecha em ~3-4s). O host
+   transmite o evento; todos veem o mesmo lago reagindo. */
+function lakeAt(x, y, pad) {
+  pad = pad || 0;
+  return LAKES.find(L => ((x - L.x) / (L.rx + pad)) ** 2 + ((y - L.y) / (L.ry + pad)) ** 2 < 1) || null;
+}
+function disturbWater(x, y, str, ang) {
+  if (!lakeAt(x, y, 30)) return;
+  pushEvent({ k: "water", x: Math.round(x), y: Math.round(y), str: +clamp(str, .1, 1.4).toFixed(2), ang: +(ang || 0).toFixed(2) });
+}
+function spawnWaterFx(x, y, str, ang) {
+  waterFx.push({ x, y, ang, str, r: 36 + str * 88, t: 0, life: 2.7 + str * 1.5 });
+  if (waterFx.length > 90) waterFx.splice(0, waterFx.length - 90);
+  const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
+  const drops = Math.round(7 + str * 24);
+  for (let i = 0; i < drops && particles.length < 470; i++) { // spray subindo e caindo de volta
+    const side = rand(-1, 1);
+    particles.push({ kind: "drop", x: x + px * side * str * 42 + rand(-14, 14), y: y + py * side * str * 26 + rand(-8, 8),
+      vx: ux * rand(10, 200) * str + px * side * rand(30, 150) * str + rand(-45, 45),
+      vy: rand(-350, -110) * (.45 + str * .75), t: 0, life: rand(.45, 1),
+      c: ["#e8f7ff", "#bfe9ff", "#7cc7f2", "#ffffff"][i % 4], r: rand(2, 4.8) * (.7 + str * .5) });
+  }
+  for (let i = 0; i < 3; i++) // espuma boiando e se espalhando
+    particles.push({ kind: "foam", x: x + rand(-26, 26) * str, y: y + rand(-14, 14) * str,
+      r: 12 + str * 24, vr: 55 + str * 95, t: 0, life: rand(.9, 1.8) });
+  if (gameTime - lastSplashAt > .16) { lastSplashAt = gameTime; sfx("splash", { x, y, vol: .35 + str * .55 }); }
+}
+
 /* Efeitos de carregar Ki / aumentar Ki / transformar: aura em chamas subindo,
    pedrinhas levitando, anel de poeira no chão e vento. Roda igual em todo
    cliente (visual), a partir das flags sincronizadas da entidade. */
@@ -1569,9 +1618,10 @@ function spawnPowerFx(e, dt) {
   }
 }
 function updateFx(dt) {
+  waterFx = waterFx.filter(w => { w.t += dt; return w.t < w.life; });
   particles = particles.filter(p => {
     p.t += dt;
-    if (p.kind === "ring" || p.kind === "fxboom") { p.r += p.vr * dt; if (p.kind === "fxboom") p.rot += (p.vr2 || 0) * dt; }
+    if (p.kind === "ring" || p.kind === "fxboom" || p.kind === "foam") { p.r += p.vr * dt; if (p.kind === "fxboom") p.rot += (p.vr2 || 0) * dt; }
     else if (p.kind === "fxshard") {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt;
       p.vx *= Math.pow(.4, dt); p.rot += (p.vr || 0) * dt;
@@ -1579,6 +1629,7 @@ function updateFx(dt) {
     else {
       p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
       if (p.kind === "spark") p.vy += 260 * dt;
+      if (p.kind === "drop") { p.vy += 660 * dt; p.vx *= Math.pow(.45, dt); }
       if (p.kind === "shard") { p.vy += 340 * dt; p.rot = (p.rot || 0) + (p.vr || 6) * dt; }
       if (p.kind === "pebble") { p.vy += 150 * dt; p.rot = (p.rot || 0) + (p.vr || 5) * dt; }
     }
@@ -1596,7 +1647,7 @@ function spawnBeamFx(e, dt) {
   const o = beamOrigin(e), end = beamEnd(e);
   const dx = end.x - o.x, dy = end.y - o.y, len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len, px = -uy, py = ux;
-  const w = 8 + Math.pow(e.beam.charge, 1.1) * 44;
+  const w = beamWidth(e.beam.charge, e.beam.ps || 1);
   const rate = 34 + e.beam.charge * 62; // partículas por segundo
   e.beamFxAcc = (e.beamFxAcc || 0) + rate * dt;
   while (e.beamFxAcc >= 1 && particles.length < 420) {
@@ -1738,7 +1789,7 @@ function damage(victim, dmg, attacker, kx, ky) {
 }
 function kill(victim, attacker) {
   victim.hp = 0; victim.dead = true; victim.respawnT = 3.2; victim.beam = null; victim.chargeBeam = 0;
-  victim.transT = 0; victim.crashT = 0; victim.downT = 0; victim.pushing = false;
+  victim.transT = 0; victim.crashT = 0; victim.crashDur = 0; victim.dragInfo = null; victim.downT = 0; victim.pushing = false;
   removeFromClashes(victim);
   victim.bpBase += Math.max(150, victim.bpBase * .05); // zenkai: volta mais forte
   pushEvent({ k: "boom", x: victim.x, y: victim.y - victim.z * 46, big: true });
@@ -1752,38 +1803,70 @@ function respawn(e) {
   const sp = SPAWNS[Math.floor(rand(0, SPAWNS.length))];
   e.x = sp[0] + rand(-50, 50); e.y = sp[1] + rand(-50, 50); e.vx = e.vy = 0;
   e.hp = e.maxHp; e.ki = e.maxKi; e.dead = false; e.form = 0; e.flying = false; e.z = 0;
-  e.transT = 0; e.downT = 0; e.hurtPoseT = 0; e.crashT = 0; e.winT = 0; e.vanish = false; e.vanishHidden = false;
+  e.transT = 0; e.downT = 0; e.hurtPoseT = 0; e.crashT = 0; e.crashDur = 0; e.dragInfo = null; e.winT = 0; e.vanish = false; e.vanishHidden = false;
   e.punchCharge = 0; e.punchHoldT = 0; e.punchQueued = 0; e.punchCd = 0; e.punchT = 0;
   e.bpCur = Math.round(e.bpBase * .62);
   pushEvent({ k: "ring", x: e.x, y: e.y, c: "#a5d6a7" });
   pushEvent({ k: "snd", snd: "respawn", forId: e.id, x: e.x, y: e.y - 44 });
 }
 
-/* Jogado no chão: voa com pose hurt e ao cair abre uma cratera, fica caído. */
-function throwToGround(victim, kx, ky, power) {
-  victim.flying = false;
-  victim.vx += kx; victim.vy += ky;
-  victim.hurtPoseT = Math.max(victim.hurtPoseT, 1.15);
-  victim.stunT = Math.max(victim.stunT, 1.15);
-  victim.crashT = .72; victim.crashPower = power || 1;
+/* Arremessado: sai voando pelo mapa em arco (pose hurt), arrastando e
+   destruindo o chão no caminho (ver bloco de arrasto no updateEntity) e ao
+   final cai levantando uma nuvem de poeira e abrindo cratera — ou um
+   splash enorme se cair no lago. Enquanto crashT > 0 o atrito é baixíssimo,
+   então a viagem é longa de verdade. */
+function launchBody(victim, vx, vy, power, dur) {
+  const sp = Math.hypot(vx, vy), cap = 4200;
+  if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
+  victim.flying = false; victim.z = 0;
+  victim.vx = vx; victim.vy = vy;
+  victim.crashPower = power || 1;
+  victim.crashDur = victim.crashT = dur || (.62 + victim.crashPower * .42);
+  victim.hurtPoseT = Math.max(victim.hurtPoseT, victim.crashDur + .25);
+  victim.stunT = Math.max(victim.stunT, victim.crashDur + .2);
+  victim.chargeBeam = 0; victim.punchCharge = 0; victim.dragInfo = null;
+  if (victim.beam && victim.beam.clashId) endBeam(victim);
+}
+function throwToGround(victim, kx, ky, power, dur) {
+  launchBody(victim, victim.vx + kx, victim.vy + ky, power, dur);
 }
 function updateCrash(e, dt) {
   if (e.crashT <= 0) return;
   e.crashT -= dt;
-  if (Math.random() < .7) // poeira no rastro da queda
-    particles.push({ kind: "smoke", x: e.x + rand(-14, 14), y: e.y + rand(-6, 8), vx: rand(-40, 40), vy: rand(-50, -14), t: 0, life: rand(.5, 1), r: rand(9, 17) });
+  const prog = e.crashDur > 0 ? clamp(1 - Math.max(e.crashT, 0) / e.crashDur, 0, 1) : 1;
+  const airH = Math.sin(prog * Math.PI); // arco do voo: sobe, depois desce arrastando
+  const spd = Math.hypot(e.vx, e.vy);
+  if (airH < .55 && !lakeAt(e.x, e.y + 4, 2) && Math.random() < .9) // poeira do arrasto
+    particles.push({ kind: "smoke", x: e.x + rand(-16, 16), y: e.y + rand(-4, 9), vx: rand(-55, 55), vy: rand(-75, -18), t: 0, life: rand(.55, 1.15), r: rand(10, 20) });
+  if (spd > 720 && Math.random() < .8) // linhas de vento do corpo voando
+    particles.push({ kind: "streak", x: e.x + rand(-24, 24), y: e.y - airH * 60 - rand(6, 66),
+      vx: -e.vx * .34, vy: -e.vy * .34, t: 0, life: .24, c: "rgba(255,255,255,.8)", r: rand(22, 46) });
   if (e.crashT > 0) return;
-  const rx = 66 + e.crashPower * 34;
+  e.crashT = 0; e.crashDur = 0;
+  if (lakeAt(e.x, e.y + 4, 2)) { // caiu no lago: splash gigante, sem cratera
+    disturbWater(e.x, e.y + 6, 1.25, Math.atan2(e.vy, e.vx));
+    pushEvent({ k: "ring", x: e.x, y: e.y + 6, c: "rgba(220,245,255,.95)" });
+    e.downT = Math.max(e.downT, 1.15);
+    e.stunT = Math.max(e.stunT, 1.15);
+    e.vx *= .18; e.vy *= .18;
+    if (e.id === localId || nearLocal(e.x, e.y, 640)) cam.shake = Math.max(cam.shake, 6 + e.crashPower * 2);
+    return;
+  }
+  const rx = 66 + e.crashPower * 36;
   pushEvent({ k: "crater", x: e.x, y: e.y + 6, rx: Math.round(rx) });
   pushEvent({ k: "boom", x: e.x, y: e.y - 8, big: e.crashPower > 1.1 });
-  for (let i = 0; i < 16; i++) // terra e pedras voando da cratera
+  for (let i = 0; i < 14 + e.crashPower * 7 && particles.length < 480; i++) // nuvem de poeira levantando na queda (proporcional ao impacto)
+    particles.push({ kind: "smoke", x: e.x + rand(-rx * .55, rx * .55), y: e.y + rand(-10, 12),
+      vx: rand(-210, 210), vy: rand(-105, -22), t: 0, life: rand(.85, 1.8), r: rand(15, 32) });
+  for (let i = 0; i < 18; i++) // terra e pedras voando da cratera
     particles.push({ kind: "pebble", x: e.x + rand(-rx * .5, rx * .5), y: e.y + rand(-8, 10),
-      vx: rand(-230, 230), vy: rand(-330, -120), t: 0, life: rand(.6, 1.2),
-      c: ["#8a5a33", "#a9743f", "#6e4525"][i % 3], r: rand(2.5, 6), rot: rand(0, 6), vr: rand(-9, 9) });
-  e.downT = Math.max(e.downT, 1.7);
-  e.stunT = Math.max(e.stunT, 1.7);
-  e.vx *= .15; e.vy *= .15;
-  if (e.id === localId || nearLocal(e.x, e.y, 640)) cam.shake = Math.max(cam.shake, 8 + e.crashPower * 3);
+      vx: rand(-260, 260), vy: rand(-370, -130), t: 0, life: rand(.6, 1.25),
+      c: ["#8a5a33", "#a9743f", "#6e4525"][i % 3], r: rand(2.5, 6.5), rot: rand(0, 6), vr: rand(-9, 9) });
+  destroyAt(e.x, e.y + 6, rx * .8, e.crashPower);
+  e.downT = Math.max(e.downT, 1.3 + e.crashPower * .32);
+  e.stunT = Math.max(e.stunT, 1.3 + e.crashPower * .32);
+  e.vx *= .12; e.vy *= .12;
+  if (e.id === localId || nearLocal(e.x, e.y, 720)) cam.shake = Math.max(cam.shake, 8 + e.crashPower * 3.2);
 }
 /* Soco simples. combo=true é o toque rápido do jogador: cooldown curto para
    encadear cliques seguidos, alternando o punho a cada golpe (punchAlt
@@ -1835,16 +1918,32 @@ function chargedPunch(e, ch) {
     if (d > 10 && (dx * e.faceX + dy * e.faceY) / d < .05) return;
     hitAny = true;
     const dmg = (15 + Math.sqrt(effPower(e)) * .52) * (.55 + ch * 1.85) * rand(.9, 1.12);
-    const kb = (620 + ch * 1550) * clamp(Math.sqrt(effPower(e) / Math.max(effPower(o), 1)), .55, 2.4);
+    const ratio = clamp(Math.sqrt(effPower(e) / Math.max(effPower(o), 1)), .5, 2.3);
     const ux = d > 4 ? dx / d : e.faceX, uy = d > 4 ? dy / d : e.faceY;
-    damage(o, dmg, e, ux * kb * .4, uy * kb * .4);
-    if (!o.dead) {
-      throwToGround(o, ux * kb * .66, uy * kb * .66, .8 + ch * 1.7);
-      o.crashT = .55 + ch * 1.0; // tempo voando/arrastando até cair na poeira
-      o.hurtPoseT = Math.max(o.hurtPoseT, .6 + ch * .9);
+    if (ch >= .32) {
+      /* Bem carregado: sai VOANDO pelo mapa, arrastando e destruindo o chão,
+         até cair numa nuvem de poeira. A DISTÂNCIA escala com o poder de
+         luta de quem bate: sem transformar o arremesso é bem menor
+         (~1.050px no máximo); SSJ1 passa de 2.200px; SSJ3/Blue com BP alto
+         mandam a pessoa a mais de 3.100px, com rastro, poeira e cratera
+         proporcionais (crashPower). A diferença de poder p/ o alvo também
+         pesa (ratio), mas quem manda é a força do atacante. */
+      damage(o, dmg, e, 0, 0);
+      if (!o.dead) {
+        const psA = powerScale(e);
+        const ratioSoft = clamp(ratio, .6, 1.7);
+        const speed = (560 + Math.pow(ch, 2.1) * 1750) * Math.pow(psA, 1.15) * ratioSoft;
+        launchBody(o, ux * speed, uy * speed,
+          .65 + ch * 1.25 + psA * .5,          // força do impacto (rastro/poeira/cratera)
+          .6 + ch * .8 + psA * .3);            // tempo voando/arrastando
+      }
+    } else { // carga curta: só empurrão forte, sem arremesso
+      const kb = (380 + ch * 720) * ratio;
+      damage(o, dmg, e, ux * kb, uy * kb);
+      o.stunT = Math.max(o.stunT, .3);
     }
     pushEvent({ k: "hit", x: o.x, y: o.y - 44 - o.z * 46, c: "#ffd54f", n: 16 + Math.round(ch * 22), snd: "hit" });
-    if (ch > .45 && !o.flying) destroyAt(o.x, o.y + 4, 34 + ch * 40, ch);
+    if (ch > .45 && !o.flying) { destroyAt(o.x, o.y + 4, 34 + ch * 40, ch); if (lakeAt(o.x, o.y + 4)) disturbWater(o.x, o.y + 6, .55 + ch * .6, Math.atan2(uy, ux)); }
     if (e.id === localId || o.id === localId) cam.shake = Math.max(cam.shake, 4 + ch * 9);
   });
   if (!hitAny) { // soco no vazio: onda de vento
@@ -1868,7 +1967,7 @@ function fireBeam(e) {
     clashes.forEach(cl => {
       if (cl.flying !== e.flying) return;
       const dx = cl.x - e.x, dy = cl.y - (e.y - 46 - e.z * 46);
-      if (Math.hypot(dx, dy) > 900) return;
+      if (Math.hypot(dx, dy) > 1020) return;
       let diff = Math.atan2(dy, dx) - angle;
       while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) < clashDiff) { clashDiff = Math.abs(diff); clashAim = Math.atan2(dy, dx); }
@@ -1880,7 +1979,7 @@ function fireBeam(e) {
       entities.forEach(o => {
         if (o === e || o.dead || !sameLayer(e, o)) return;
         const dx = o.x - e.x, dy = (o.y - 42 - o.z * 46) - (e.y - 46 - e.z * 46);
-        if (Math.hypot(dx, dy) > 780) return;
+        if (Math.hypot(dx, dy) > 900) return;
         let diff = Math.atan2(dy, dx) - angle;
         while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) < bestDiff) { bestDiff = Math.abs(diff); best = Math.atan2(dy, dx); }
@@ -1888,18 +1987,19 @@ function fireBeam(e) {
       if (best !== null) { angle = best; e.faceX = Math.cos(angle); e.faceY = Math.sin(angle); }
     }
   }
+  const ps = powerScale(e); // tamanho do poder conforme o poder de luta
   e.beam = {
-    angle, len: 26, head: 26, headSpeed: 540 + charge * 320, // a bola de energia VIAJA: dá para ver chegando
-    maxLen: 450 + charge * 580 + e.form * 26,
-    tLeft: 1.7 + charge * 2.3, charge, clashId: 0, side: 0, clashT: .5,
-    clashX: null, clashY: null, hitCd: {}, trailX: null, trailY: null
+    angle, len: 26, head: 26, headSpeed: (540 + charge * 320) * (.9 + .18 * ps), // a bola de energia VIAJA: dá para ver chegando
+    maxLen: (440 + charge * 580) * (.88 + .24 * ps),
+    tLeft: 1.7 + charge * 2.3, charge, ps, clashId: 0, side: 0, clashT: .5,
+    clashX: null, clashY: null, hitCd: {}, trailX: null, trailY: null, waterAt: -9
   };
   pushEvent({ k: "snd", snd: "beamFire", x: e.x + Math.cos(angle) * 40, y: e.y - 46 - e.z * 46, vol: .55 + charge * .85 });
   // alerta para quem está na linha de tiro: dá tempo de desviar ou responder
   entities.forEach(o => {
     if (o === e || o.dead || o.isBot || !sameLayer(e, o)) return;
     const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy);
-    if (d < 900 && d > 60 && (dx * Math.cos(angle) + dy * Math.sin(angle)) / d > .93)
+    if (d < 1020 && d > 60 && (dx * Math.cos(angle) + dy * Math.sin(angle)) / d > .93)
       pushEvent({ k: "snd", snd: "warn", forId: o.id });
   });
   if (charge > .85) pushEvent({ k: "ring", x: e.x + Math.cos(angle) * 40, y: e.y - 46 - e.z * 46 + Math.sin(angle) * 20, c: FORM_HEX[e.form] });
@@ -1937,25 +2037,58 @@ function updateBeam(e, dt) {
     b.len = b.head;
   }
   const o = beamOrigin(e), end = beamEnd(e);
+  const ps = b.ps || 1;
   // destruição do cenário: a bola e o feixe queimam/quebram o que tocam,
-  // deixando valeta permanente proporcional à espessura
+  // deixando valeta permanente proporcional à espessura (que escala com o poder)
   if (!e.flying || b.charge > .55) {
     const gy = end.y + 46 + e.z * 46; // projeção no chão
-    destroyAt(end.x, gy, 16 + b.charge * 46, b.charge);
+    destroyAt(end.x, gy, 14 + b.charge * 48 * ps, b.charge);
     if (b.trailX !== null && Math.hypot(end.x - b.trailX, gy - b.trailY) > 16) {
-      pushEvent({ k: "trail", x1: Math.round(b.trailX), y1: Math.round(b.trailY), x2: Math.round(end.x), y2: Math.round(gy), w: Math.round(9 + b.charge * 40) });
+      pushEvent({ k: "trail", x1: Math.round(b.trailX), y1: Math.round(b.trailY), x2: Math.round(end.x), y2: Math.round(gy), w: Math.round(8 + b.charge * 42 * ps) });
       b.trailX = end.x; b.trailY = gy;
     } else if (b.trailX === null) { b.trailX = end.x; b.trailY = gy; }
+  }
+  // a pressão do feixe ABRE a água por onde passa — e ela volta devagar
+  if ((!e.flying || b.charge > .35) && gameTime - (b.waterAt || -9) > .09) {
+    const liftG = 46 + e.z * 46, gy = end.y + liftG;
+    let disturbed = false;
+    if (lakeAt(end.x, gy, 10)) { disturbWater(end.x, gy, .42 + b.charge * .85 * Math.min(ps, 1.6), b.angle); disturbed = true; }
+    else { // trecho do feixe sobre o lago, mesmo com a ponta já fora dele
+      const steps = Math.min(7, Math.floor(Math.hypot(end.x - o.x, end.y - o.y) / 150));
+      for (let i = 1; i <= steps; i++) {
+        const sx = lerp(o.x, end.x, i / (steps + 1)), sy = lerp(o.y, end.y, i / (steps + 1)) + liftG;
+        if (lakeAt(sx, sy, 6)) { disturbWater(sx, sy, .34 + b.charge * .72 * Math.min(ps, 1.6), b.angle); disturbed = true; break; }
+      }
+    }
+    if (disturbed) b.waterAt = gameTime;
   }
   if (!inClash) {
     entities.forEach(v => {
       if (v === e || v.dead || v.vanish || !sameLayer(e, v)) return;
       if (v.beam && v.beam.clashId) return; // quem está em disputa só cai pela disputa
       const vy = v.y - 42 - v.z * 46;
-      if (segPointDist(v.x, vy, o.x, o.y, end.x, end.y) < 15 + b.charge * 34) { // feixe grosso acerta mais fácil
-        const dps = (13 + Math.sqrt(effPower(e)) * .38) * (.4 + Math.pow(b.charge, 1.3) * 2.5);
-        const push = (110 + b.charge * 400) * dt * 3;
-        damage(v, dps * dt, e, Math.cos(b.angle) * push, Math.sin(b.angle) * push);
+      if (segPointDist(v.x, vy, o.x, o.y, end.x, end.y) < 12 + beamWidth(b.charge, ps) * .55) { // feixe grosso acerta mais fácil
+        const dps = (13 + Math.sqrt(effPower(e)) * .38) * (.4 + Math.pow(b.charge, 1.3) * 2.1);
+        /* Energia de IMPACTO: o poder não só machuca — ele ARRASTA a pessoa
+           junto, empurrando sem parar na direção do feixe e segurando o alvo
+           no centro da onda. Carga alta arrasta rápido, destruindo o chão,
+           e quando o feixe solta, a pessoa sai arremessada (ver dragInfo). */
+        const ux = Math.cos(b.angle), uy = Math.sin(b.angle);
+        const ratio = clamp(Math.sqrt(effPower(e) / Math.max(effPower(v), 1)), .45, 2.1);
+        if (gameTime - (b.hitCd[v.id] || -9) > .45) { // impacto inicial
+          b.hitCd[v.id] = gameTime;
+          const imp = (240 + b.charge * 780) * ratio;
+          v.vx += ux * imp; v.vy += uy * imp;
+          pushEvent({ k: "ring", x: v.x, y: vy, c: (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).ring });
+          if (b.charge > .55 && (v.id === localId || e.id === localId)) cam.shake = Math.max(cam.shake, 3.5 + b.charge * 4.5);
+        }
+        const accel = (1050 + Math.pow(b.charge, 1.45) * 3900) * ratio;
+        const along = v.vx * ux + v.vy * uy, cap = (430 + b.charge * 760) * Math.min(ratio, 1.6);
+        if (along < cap) { v.vx += ux * accel * dt; v.vy += uy * accel * dt; }
+        const lat = v.vx * -uy + v.vy * ux; // centraliza o alvo na onda
+        v.vx -= -uy * lat * Math.min(1, dt * 7); v.vy -= ux * lat * Math.min(1, dt * 7);
+        v.dragInfo = { t: gameTime, charge: b.charge, angle: b.angle, ratio };
+        damage(v, dps * dt, e, 0, 0);
         const bc = BEAM_COLORS[e.beamColor] || BEAM_COLORS[0];
         if (Math.random() < .65) spawnSparks(v.x, vy, bc.mid, 2 + Math.round(b.charge * 6));
         if (gameTime - (e.beamHitSndAt || -9) > .17) {
@@ -2039,10 +2172,12 @@ function resolveClash(cl, winSide) {
     const winPower = winners.length ? Math.max(...winners.map(w => effPower(w))) : 1000;
     loser.beam = null; loser.pushing = false;
     const dd = Math.hypot(loser.x - cl.x, loser.y - cl.y) || 1;
-    const kb = 620 + winCharge * 620;
     const dmg = (46 + Math.sqrt(winPower) * .34) * (.65 + winCharge * 1.2);
-    damage(loser, dmg, winners[0] || null, (loser.x - cl.x) / dd * kb, (loser.y - cl.y) / dd * kb);
-    if (!loser.dead) throwToGround(loser, (loser.x - cl.x) / dd * kb * .55, (loser.y - cl.y) / dd * kb * .55, .9 + winCharge * .9);
+    damage(loser, dmg, winners[0] || null, 0, 0);
+    if (!loser.dead) { // engolido pelo feixe vencedor: voa pelo mapa até a poeira
+      const speed = 850 + winCharge * 1650;
+      launchBody(loser, (loser.x - cl.x) / dd * speed, (loser.y - cl.y) / dd * speed, 1 + winCharge * 1.3, .85 + winCharge * .95);
+    }
     pushEvent({ k: "boom", x: lo.x, y: lo.y, big: true, cidx: winners.length ? winners[0].beamColor : 1 });
     pushEvent({ k: "toast", forId: loser.id, msg: "Você perdeu o choque de poderes!" });
   });
@@ -2148,8 +2283,12 @@ function checkBeamClashes(dt) {
         t: 0, life: rand(.22, .4), c: "rgba(255,255,255,.75)", r: rand(20, 42) });
     }
     if (nearLocal(cl.x, cl.y, 760)) cam.shake = Math.max(cam.shake, 4.2 + cl.age * .35);
-    // chão sob o choque sendo destruído
+    // chão sob o choque sendo destruído; sobre o lago, a água abre em volta
     if (!cl.flying) destroyAt(cl.x, cl.y + 46, 54, .8);
+    if (gameTime - (cl.waterAt || -9) > .13 && lakeAt(cl.x, cl.y + 46, 16)) {
+      cl.waterAt = gameTime;
+      disturbWater(cl.x, cl.y + 46, .95, Math.atan2(anchorB.y - anchorA.y, anchorB.x - anchorA.x));
+    }
     const aDead = A.every(e => e.ki <= 0), bDead = B.every(e => e.ki <= 0);
     if (cl.t >= .94) resolveClash(cl, 0);
     else if (cl.t <= .06) resolveClash(cl, 1);
@@ -2158,24 +2297,32 @@ function checkBeamClashes(dt) {
   });
 }
 
-function collide(e) {
-  e.x = clamp(e.x, 36, WORLD.w - 36); e.y = clamp(e.y, 44, WORLD.h - 30);
-  if (!e.flying) {
-    LAKES.forEach(L => {
-      const dx = (e.x - L.x) / (L.rx - 6), dy = (e.y - L.y) / (L.ry - 6), d = dx * dx + dy * dy;
-      if (d < 1 && d > .0001) { const s = 1 / Math.sqrt(d); e.x = L.x + dx * s * (L.rx - 6); e.y = L.y + dy * s * (L.ry - 6); }
-    });
-    trees.forEach(t => {
-      if (t.dead) return;
-      const dx = e.x - t.x, dy = e.y - t.y, d = Math.hypot(dx, dy);
-      if (d < 20 && d > .1) { e.x = t.x + dx / d * 20; e.y = t.y + dy / d * 20; }
-    });
-    rocks.forEach(r => {
-      if (r.dead) return;
-      const dx = e.x - r.x, dy = e.y - r.y, rr = 34 * r.s, d = Math.hypot(dx, dy);
-      if (d < rr && d > .1) { e.x = r.x + dx / d * rr; e.y = r.y + dy / d * rr; }
-    });
-  }
+function collide(e, dt) {
+  const bx = clamp(e.x, 36, WORLD.w - 36), by = clamp(e.y, 44, WORLD.h - 30);
+  if (e.crashT > 0 && (bx !== e.x || by !== e.y) && Math.hypot(e.vx, e.vy) > 480)
+    e.crashT = Math.min(e.crashT, .04); // bateu na borda do mapa: cai ali mesmo, na poeira
+  e.x = bx; e.y = by;
+  if (e.flying || e.crashT > 0) return; // lançado voa por cima do lago e quebra o que estiver no caminho
+  LAKES.forEach(L => {
+    const dx = (e.x - L.x) / (L.rx - 6), dy = (e.y - L.y) / (L.ry - 6), d = dx * dx + dy * dy;
+    if (d < 1 && d > .0001) {
+      const s = 1 / Math.sqrt(d), tx = L.x + dx * s * (L.rx - 6), ty = L.y + dy * s * (L.ry - 6);
+      if (e.downT > 0) { // caído dentro do lago: a água empurra de volta pra margem, sem teleporte
+        const dd = Math.hypot(tx - e.x, ty - e.y) || 1, step = Math.min(dd, 300 * (dt || .016));
+        e.x += (tx - e.x) / dd * step; e.y += (ty - e.y) / dd * step;
+      } else { e.x = tx; e.y = ty; }
+    }
+  });
+  trees.forEach(t => {
+    if (t.dead) return;
+    const dx = e.x - t.x, dy = e.y - t.y, d = Math.hypot(dx, dy);
+    if (d < 20 && d > .1) { e.x = t.x + dx / d * 20; e.y = t.y + dy / d * 20; }
+  });
+  rocks.forEach(r => {
+    if (r.dead) return;
+    const dx = e.x - r.x, dy = e.y - r.y, rr = 34 * r.s, d = Math.hypot(dx, dy);
+    if (d < rr && d > .1) { e.x = r.x + dx / d * rr; e.y = r.y + dy / d * rr; }
+  });
 }
 
 function updateEntity(e, dt) {
@@ -2200,6 +2347,17 @@ function updateEntity(e, dt) {
     e.moving = false; e.speed = 0; e.chargingKi = e.powering = false; return;
   }
   e.z = clamp(e.z + ((e.flying ? 1 : 0) - e.z) * Math.min(1, dt * 5), 0, 1);
+  // o feixe soltou quem estava arrastando com carga alta: a energia de
+  // impacto arremessa a pessoa pelo mapa, arrastando até a nuvem de poeira
+  if (e.dragInfo && gameTime - e.dragInfo.t > .16) {
+    const di = e.dragInfo; e.dragInfo = null;
+    const sp = Math.hypot(e.vx, e.vy);
+    if (di.charge >= .66 && sp > 430 && e.crashT <= 0 && !e.dead) {
+      const speed = Math.min(2650, Math.max(sp * 1.35, 950 + di.charge * 1350 * di.ratio));
+      launchBody(e, Math.cos(di.angle) * speed, Math.sin(di.angle) * speed, .9 + di.charge * 1.5, .8 + di.charge * 1.05);
+      pushEvent({ k: "ring", x: e.x, y: e.y - 42 - e.z * 46, c: "#ffffff" });
+    }
+  }
 
   /* SOCO do jogador — toque vs segurar:
      · apertar NÃO começa a carregar: nos primeiros ~250ms nada de punho
@@ -2278,7 +2436,7 @@ function updateEntity(e, dt) {
   }
   if (inp.transSeq !== e.seen.transSeq) {
     e.seen.transSeq = inp.transSeq;
-    if (e.transT > 0 || e.beam || e.downT > 0) { /* já transformando / ocupado */ }
+    if (e.transT > 0 || e.beam || e.downT > 0 || e.crashT > 0) { /* já transformando / ocupado / voando */ }
     else if (e.unlocked === 0) {
       pushEvent({ k: "toast", forId: e.id, msg: "Sem forma ainda: apanhe p/ subir o poder e AUMENTE o Ki!" });
     } else {
@@ -2330,6 +2488,14 @@ function updateEntity(e, dt) {
     }
   }
 
+  // aura forte perto/sobre o lago empurra a água para fora
+  if ((e.powering || e.chargingKi || e.transT > 0 || e.chargeBeam > .55) && gameTime - (e.waterAt || -9) > .17) {
+    const L = lakeAt(e.x, e.y + 6, 78);
+    if (L) {
+      e.waterAt = gameTime;
+      disturbWater(e.x, e.y + 10, .34 + powerIntensity(e) * .26, Math.atan2(e.y - L.y, e.x - L.x));
+    }
+  }
   // forma drena Ki; sem Ki, forma cai
   if (e.form > 0) {
     e.ki -= FORM[e.form].drain * dt;
@@ -2392,20 +2558,32 @@ function updateEntity(e, dt) {
     e.running = false;
   }
   e.x += e.vx * dt; e.y += e.vy * dt;
-  // corpo arrastando pelo chão abre valeta e quebra o cenário no caminho
-  if (!e.flying && Math.hypot(e.vx, e.vy) > 340) {
-    destroyAt(e.x, e.y + 4, 30, .65);
-    if (e.dragX === undefined || Math.hypot(e.x - e.dragX, e.y - e.dragY) > 18) {
-      if (e.dragX !== undefined)
-        pushEvent({ k: "trail", x1: Math.round(e.dragX), y1: Math.round(e.dragY), x2: Math.round(e.x), y2: Math.round(e.y + 4), w: 26 });
-      e.dragX = e.x; e.dragY = e.y + 4;
+  // corpo arrastando/voando abre valeta e quebra o cenário no caminho;
+  // sobre o lago, abre a água e levanta spray em vez de poeira
+  const spdNow = Math.hypot(e.vx, e.vy);
+  if (!e.flying && spdNow > 330) {
+    if (lakeAt(e.x, e.y + 4, 4)) {
+      if (gameTime - (e.waterAt || -9) > .08) {
+        e.waterAt = gameTime;
+        disturbWater(e.x, e.y + 6, .45 + spdNow / 1500, Math.atan2(e.vy, e.vx));
+      }
+      e.dragX = undefined;
+    } else {
+      destroyAt(e.x, e.y + 4, e.crashT > 0 ? 30 + e.crashPower * 15 : 30, .65);
+      if (e.dragX === undefined || Math.hypot(e.x - e.dragX, e.y - e.dragY) > 18) {
+        if (e.dragX !== undefined)
+          pushEvent({ k: "trail", x1: Math.round(e.dragX), y1: Math.round(e.dragY), x2: Math.round(e.x), y2: Math.round(e.y + 4), w: Math.round(e.crashT > 0 ? 20 + e.crashPower * 13 : 26) });
+        e.dragX = e.x; e.dragY = e.y + 4;
+      }
+      if (Math.random() < .85)
+        particles.push({ kind: "smoke", x: e.x + rand(-16, 16), y: e.y + rand(-4, 8), vx: rand(-55, 55), vy: rand(-75, -20), t: 0, life: rand(.5, 1.15), r: rand(10, 21) });
     }
-    if (Math.random() < .8)
-      particles.push({ kind: "smoke", x: e.x + rand(-16, 16), y: e.y + rand(-4, 8), vx: rand(-50, 50), vy: rand(-70, -20), t: 0, life: rand(.5, 1.1), r: rand(10, 20) });
   } else e.dragX = undefined;
-  const damp = Math.pow(.0018, dt); e.vx *= damp; e.vy *= damp;
+  // lançado (crashT) o atrito é baixíssimo: voa pelo mapa. Normal: freia rápido.
+  const damp = e.crashT > 0 ? Math.pow(.30, dt) : Math.pow(.0018, dt);
+  e.vx *= damp; e.vy *= damp;
   e.angle = Math.atan2(e.faceY, e.faceX);
-  collide(e);
+  collide(e, dt);
   updateBeam(e, dt);
 }
 
@@ -2433,7 +2611,7 @@ function maybeStartVanish(a, b) {
     t: 0, dur: rand(3.4, 5), stepT: 0, hideT: 0,
     x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, flying: a.flying
   };
-  [a, b].forEach(e => { e.vanish = true; e.vanishHidden = true; e.chargeBeam = 0; e.punchCharge = 0; e.vx = e.vy = 0; });
+  [a, b].forEach(e => { e.vanish = true; e.vanishHidden = true; e.chargeBeam = 0; e.punchCharge = 0; e.crashT = 0; e.crashDur = 0; e.dragInfo = null; e.vx = e.vy = 0; });
   pushEvent({ k: "bigtext", x: vanish.x, y: vanish.y, txt: "LUTA INTENSA!", sub: a.name + "  ×  " + b.name, c: "#ffcc80" });
   pushEvent({ k: "feed", msg: "LUTA INTENSA: " + a.name + " x " + b.name + "!" });
   if (mode !== "guest") addFeed("LUTA INTENSA: " + a.name + " x " + b.name + "!");
@@ -2464,7 +2642,7 @@ function updateVanish(dt) {
     pushEvent({ k: "ring", x: px, y: py - 40, c: "#ffcc80" });
     const dmg = 30 + Math.sqrt(effPower(winner)) * .26;
     damage(loser, dmg, winner, Math.cos(ang) * 520, Math.sin(ang) * 520);
-    if (!loser.dead) throwToGround(loser, Math.cos(ang) * 760, Math.sin(ang) * 560, 1.55);
+    if (!loser.dead) launchBody(loser, Math.cos(ang) * 1520, Math.sin(ang) * 1520, 1.7, 1.35);
     pushEvent({ k: "feed", msg: winner.name + " venceu a luta intensa e jogou " + loser.name + " no chão!" });
     if (mode !== "guest") addFeed(winner.name + " venceu a luta intensa!");
     pushEvent({ k: "toast", forId: loser.id, msg: "Você perdeu a luta intensa!" });
@@ -2478,8 +2656,8 @@ function updateVanish(dt) {
   vanish.stepT = rand(.34, .5); vanish.hideT = .19;
   let px = vanish.x, py = vanish.y;
   for (let tries = 0; tries < 8; tries++) {
-    px = clamp(vanish.x + rand(-620, 620), 130, WORLD.w - 130);
-    py = clamp(vanish.y + rand(-440, 440), 160, WORLD.h - 130);
+    px = clamp(vanish.x + rand(-980, 980), 130, WORLD.w - 130);
+    py = clamp(vanish.y + rand(-700, 700), 160, WORLD.h - 130);
     if (!LAKES.some(L => ((px - L.x) / L.rx) ** 2 + ((py - L.y) / L.ry) ** 2 < 1)) break;
   }
   vanish.x = px; vanish.y = py;
@@ -2495,7 +2673,7 @@ function updateVanish(dt) {
     particles.push({ kind: "streak", x: px + rand(-56, 56), y: iy + rand(-40, 40),
       vx: rand(-520, 520), vy: rand(-200, 200), t: 0, life: .22, c: "rgba(255,255,255,.85)", r: rand(26, 52) });
   spawnSparks(px, iy, "#ffd54f", 8);
-  if (!vanish.flying) destroyAt(px, py + 6, 40, .5);
+  if (!vanish.flying) { destroyAt(px, py + 6, 40, .5); if (lakeAt(px, py + 6)) disturbWater(px, py + 6, .85, ang); }
   if (nearLocal(px, py, 820)) cam.shake = Math.max(cam.shake, 5);
   // quem vai perdendo apanha a cada embate (sem morrer no meio)
   const loser = entities.find(e => e.id === vanish.loserId);
@@ -2516,7 +2694,8 @@ function botThink(e, dt) {
     ai.t = rand(.25, .5);
     target = foes.sort((a, b) => dist2(e, a) - dist2(e, b))[0] || null;
     ai.targetId = target ? target.id : null;
-    ai.wantFly = target ? (Math.random() < .8 ? target.flying : e.flying) : Math.random() < .3;
+    const td = target ? Math.hypot(target.x - e.x, target.y - e.y) : 0;
+    ai.wantFly = target ? (td > 880 ? Math.random() < .85 : Math.random() < .8 ? target.flying : e.flying) : Math.random() < .3;
     if (e.unlocked > e.form && e.ki > 32 && !e.beam && Math.random() < .85) inp.transSeq++;
     if (e.bpCur < e.bpBase * .92 && Math.random() < .45) ai.powerT = rand(.8, 1.6);
   }
@@ -2562,7 +2741,7 @@ function botThink(e, dt) {
   // AJUDAR numa disputa: disparar no ponto de choque atrás de um aliado
   ai.helpCd = Math.max(0, (ai.helpCd || 0) - dt);
   if (clashes.length && e.ki > 36 && ai.helpCd <= 0 && ai.beamCd <= 0) {
-    const cl = clashes.find(c => c.flying === e.flying && Math.hypot(c.x - e.x, c.y - e.y) < 780);
+    const cl = clashes.find(c => c.flying === e.flying && Math.hypot(c.x - e.x, c.y - e.y) < 920);
     if (cl && Math.random() < dt * .55) {
       ai.aimClashId = cl.id; ai.beamHold = rand(.45, .85); ai.helpCd = rand(4, 7);
       inp.beam = true; e.aimPoint = { x: cl.x, y: cl.y };
@@ -2592,8 +2771,8 @@ function botThink(e, dt) {
 
   // CONTRA-FEIXE: se o alvo disparou em mim ou está carregando virado para mim,
   // respondo com o meu feixe — é assim que o choque de poderes acontece.
-  const targetBeamingAtMe = target.beam && sameLayer(e, target) && toMe > .5 && d < 820;
-  const targetChargingAtMe = target.chargeBeam > .12 && sameLayer(e, target) && toMe > .68 && d < 700;
+  const targetBeamingAtMe = target.beam && sameLayer(e, target) && toMe > .5 && d < 920;
+  const targetChargingAtMe = target.chargeBeam > .12 && sameLayer(e, target) && toMe > .68 && d < 800;
   if ((targetBeamingAtMe || targetChargingAtMe) && e.ki > 14) {
     // contra-feixe rápido se o outro já disparou; se ele ainda carrega, carrega junto p/ não perder feio
     ai.beamHold = targetBeamingAtMe ? rand(.3, .55) : rand(.8, 1.7);
@@ -2602,7 +2781,7 @@ function botThink(e, dt) {
   if (e.flying !== ai.wantFly && Math.random() < .07) inp.flySeq++;
   if (e.ki < 24 && d > 190) { inp.charge = true; return; }
   // feixe ofensivo com frequência (o jogador pode responder e gerar o choque)
-  if (sameLayer(e, target) && d > 185 && d < 620 && e.ki > 42 && ai.beamCd <= 0 && Math.random() < .028) {
+  if (sameLayer(e, target) && d > 185 && d < 780 && e.ki > 42 && ai.beamCd <= 0 && Math.random() < .028) {
     const r = Math.random(); // carga variada: rápido, médio ou máximo devastador
     ai.beamHold = r < .3 ? rand(.35, .7) : r < .75 ? rand(.9, 1.55) : rand(1.85, 2.3);
     inp.beam = true; inp.mx = dx / d; inp.my = dy / d; return;
@@ -2649,6 +2828,44 @@ function drawLake(L, t) {
     const x = L.x - L.rx + rng() * L.rx * 2, y = L.y - L.ry + rng() * L.ry * 2;
     if (Math.sin(t * 2.4 + i * 2.3) > .55) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }
   }
+  /* Água reagindo: onde o poder/corpo passou, a água ABRE (fundo molhado
+     exposto, espuma nas bordas, ondas se espalhando) e volta lentamente. */
+  waterFx.forEach(w => {
+    if (((w.x - L.x) / (L.rx + 80)) ** 2 + ((w.y - L.y) / (L.ry + 80)) ** 2 >= 1) return;
+    const age = w.t / w.life;
+    const env = Math.min(1, w.t * 7) * Math.pow(1 - age, 1.2); // abre rápido, fecha devagar
+    if (env <= .01) return;
+    const R = w.r * (1 - age * .6); // a abertura vai encolhendo conforme a água volta
+    ctx.save();
+    ctx.translate(w.x, w.y); ctx.rotate(w.ang);
+    // fundo exposto: areia molhada escura no meio da abertura
+    const bed = ctx.createRadialGradient(0, 0, 2, 0, 0, R * 1.85);
+    bed.addColorStop(0, "rgba(43,54,42," + .88 * env + ")");
+    bed.addColorStop(.55, "rgba(84,96,66," + .62 * env + ")");
+    bed.addColorStop(1, "rgba(110,120,80,0)");
+    ctx.fillStyle = bed;
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.85, R * .84, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(146,118,74," + .4 * env + ")";
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.15, R * .5, 0, 0, 7); ctx.fill();
+    // espuma empurrada para as bordas da abertura
+    ctx.strokeStyle = "rgba(240,252,255," + .8 * env + ")";
+    ctx.lineWidth = 3 + w.str * 4.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.82, R * .92, 0, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.82, R * .92, 0, Math.PI * .06, Math.PI * .94); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255," + .45 * env + ")"; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { // filetes de espuma dentro da abertura
+      const yy = (i - 1.5) * R * .34;
+      ctx.beginPath(); ctx.moveTo(-R * 1.2, yy); ctx.quadraticCurveTo(0, yy + R * .16, R * 1.25, yy); ctx.stroke();
+    }
+    // ondas se espalhando e enfraquecendo
+    for (let i = 0; i < 3; i++) {
+      const rr = R * (.75 + age * 2.3 + i * .6);
+      ctx.strokeStyle = "rgba(232,248,255," + (1 - age) * .42 / (i + 1) + ")";
+      ctx.lineWidth = 2.4 - i * .5;
+      ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.55, rr * .8, 0, 0, 7); ctx.stroke();
+    }
+    ctx.restore();
+  });
   ctx.restore();
 }
 function drawCrater(C, idx) {
@@ -2711,8 +2928,9 @@ function drawAuraLayer(e, x, by, t) {
   const big = e.form > 0 || e.powering;
   const ch = e.chargeBeam || 0; // aura cresce junto com a carga do poder
   const inten = powerIntensity(e); // carregar Ki / aumentar / transformar: aura explode
-  const rx = ((big ? 27 : 22) + e.form * 1.6 + ch * 13) * (1 + inten * .52);
-  const ry = ((big ? 53 : 43) + e.form * 2 + (e.form === 5 ? 6 : 0) + ch * 17) * (1 + inten * .62);
+  const psA = ch > 0 ? powerScale(e) : 1; // aura da carga também escala com o poder
+  const rx = ((big ? 27 : 22) + e.form * 1.6 + ch * 13 * psA) * (1 + inten * .52);
+  const ry = ((big ? 53 : 43) + e.form * 2 + (e.form === 5 ? 6 : 0) + ch * 17 * psA) * (1 + inten * .62);
   const cy = by - 42;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -2757,11 +2975,14 @@ function drawAuraLayer(e, x, by, t) {
    voo rápido, soco e poder — lados espelhados. Aura e anel de identificação
    são efeitos separados, desenhados atrás do sprite. */
 function drawSayan(e, t) {
-  const lift = e.z * 46;
+  // arco do arremesso: o corpo sobe voando e desce arrastando até a poeira
+  const airH = e.crashT > 0 && e.crashDur > 0
+    ? Math.sin(clamp(1 - e.crashT / e.crashDur, 0, 1) * Math.PI) : 0;
+  const lift = e.z * 46 + airH * 68;
   const x = e.x, gy = e.y;
   // sombra no chão (mostra a altura) + anel de identificação na cor escolhida
-  ctx.fillStyle = "rgba(0,0,0," + (.30 - e.z * .13) + ")";
-  ctx.beginPath(); ctx.ellipse(x, gy + 3, 17 - e.z * 4, 6 - e.z * 1.4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0," + Math.max(.08, .30 - e.z * .13 - airH * .15) + ")";
+  ctx.beginPath(); ctx.ellipse(x, gy + 3, Math.max(8, 17 - e.z * 4 - airH * 6), Math.max(3, 6 - e.z * 1.4 - airH * 2), 0, 0, 7); ctx.fill();
   if (!e.dead) {
     ctx.save();
     ctx.strokeStyle = e.cloth; ctx.globalAlpha = e.id === localId ? .95 : .65;
@@ -2901,7 +3122,7 @@ function drawSayan(e, t) {
       ? { x: e.x - e.faceX * 27, y: e.y - lift - 42 + e.faceY * 8 } // esfera no quadril, entre as mãos
       : beamOrigin(e);
     const ch = e.chargeBeam;
-    const r = 7 + ch * 27 + e.form * 1.5;
+    const r = 6 + ch * 27 * powerScale(e); // esfera máxima escala com o poder de luta
     const col = (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).rgb;
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, r * 2.2);
@@ -2946,7 +3167,7 @@ function drawSayan(e, t) {
   }
   if (e.punchCharge > 0) { // punho brilhando + barra de carga do soco
     const fx = e.x + e.faceX * 36, fy = by - 46 + e.faceY * 14;
-    const r = 6 + e.punchCharge * 17;
+    const r = 6 + e.punchCharge * 15 * Math.min(powerScale(e), 1.7);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, r * 2.1);
     g.addColorStop(0, "rgba(255,255,255,.98)");
@@ -3006,7 +3227,8 @@ function drawBeam(e, t) {
   if (!e.beam) return;
   const o = beamOrigin(e), end = beamEnd(e), c = beamColors(e);
   const charge = e.beam.charge, cidx = e.beamColor;
-  const wBase = 7 + Math.pow(charge, 1.1) * 46 + e.form * 2.2; // grosso: boa parte da altura do personagem
+  const ps = e.beam.ps || powerScale(e);
+  const wBase = beamWidth(charge, ps); // espessura máxima escala com o poder de luta
   const dx = end.x - o.x, dy = end.y - o.y, len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len, px = -uy, py = ux;
   const ang = Math.atan2(dy, dx);
@@ -3055,7 +3277,7 @@ function drawBeam(e, t) {
   // ANÉIS GRANDES viajando em sequência — a assinatura visual da referência
   {
     const spacing = 76, speed = 920;
-    const ringH = (60 + charge * 132 + e.form * 6) * (clashing ? 1.12 : 1); // até ~2,4x a altura do personagem
+    const ringH = (36 + charge * 148 * Math.min(ps, 1.6)) * (clashing ? 1.12 : 1); // anéis escalam com o poder
     for (let d = (t * speed + e.id * 47) % spacing; d < len + spacing * .4; d += spacing) {
       const fade = clamp(Math.min(d / 64 + .25, (len - d) / 56 + .3), 0, 1);
       if (fade <= .02) continue;
@@ -3083,7 +3305,7 @@ function drawBeam(e, t) {
   flare(end.x, end.y, wBase * (clashing ? 3.8 : 2.4) * (1 + Math.sin(t * 34 + e.id) * .16));
   // BOLA DE ENERGIA na ponta, liderando o feixe — dá para ver chegando
   if (!clashing) {
-    const hr = Math.max(23, wBase * 1.5) * (1 + Math.sin(t * 26 + e.id * 5) * .09);
+    const hr = Math.max(17, wBase * 1.5) * (1 + Math.sin(t * 26 + e.id * 5) * .09);
     drawFx("explosion", cidx, end.x, end.y, hr * 3.1, hr * 3.4, t * 3.1 + e.id * 2, .5);
     drawFx("sphere", cidx, end.x, end.y, hr * 2.15, hr * 2.15, -t * 3.4 + e.id, .97);
     ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.4 + charge * 2;
@@ -3094,7 +3316,7 @@ function drawBeam(e, t) {
   }
   // ponto de choque: explosão branca enorme pulsante, raios e arcos elétricos
   if (clashing) {
-    const boomR = (86 + charge * 104) * (1 + Math.sin(t * 23 + e.id * 4) * .13);
+    const boomR = (58 + charge * 108 * Math.min(ps, 1.9)) * (1 + Math.sin(t * 23 + e.id * 4) * .13);
     drawFx("explosion", cidx, end.x, end.y, boomR * 2, boomR * 2.2, t * 1.9 + e.id * 2.4, .8);
     drawFx("sphere", cidx, end.x, end.y, boomR * 1.05, boomR * 1.05, -t * 2.8 + e.id, .9);
     flare(end.x, end.y, boomR * .92);
@@ -3168,9 +3390,15 @@ function render(t) {
   });
   // partículas de fundo (fumaça/chamas da aura)
   particles.forEach(p => {
-    if (p.kind !== "smoke" && p.kind !== "flame") return;
+    if (p.kind !== "smoke" && p.kind !== "flame" && p.kind !== "foam") return;
     const a = 1 - p.t / p.life;
     if (p.kind === "smoke") { ctx.fillStyle = "rgba(210,205,195," + a * .32 + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + p.t), 0, 7); ctx.fill(); }
+    else if (p.kind === "foam") { // espuma boiando na superfície do lago
+      ctx.save(); ctx.strokeStyle = "rgba(240,252,255," + a * .65 + ")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .5, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255," + a * .22 + ")";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * .8, p.r * .4, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
     else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * .75; ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * .62, p.r * 1.5, 0, 0, 7); ctx.fill(); ctx.restore(); }
   });
   // ordenação por Y: árvores, pedras e personagens
@@ -3242,6 +3470,10 @@ function render(t) {
       ctx.fillStyle = "rgba(255,235,200,.4)";
       ctx.beginPath(); ctx.ellipse(-p.r * .3, -p.r * .3, p.r * .45, p.r * .3, 0, 0, 7); ctx.fill();
       ctx.restore();
+    } else if (p.kind === "drop") { // gotas do splash voando e caindo de volta
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.7); ctx.fillStyle = p.c;
+      ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.7, p.r * .72, 0, 0, 7); ctx.fill(); ctx.restore();
     } else if (p.kind === "bolt") {
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a;
       ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -3432,6 +3664,7 @@ function frame(ts) {
     }
     entities.forEach(e => {
       e.transT = Math.max(0, e.transT - dt); e.downT = Math.max(0, e.downT - dt);
+      e.crashT = Math.max(0, (e.crashT || 0) - dt); // arco do arremesso suave entre snapshots
       e.hurtPoseT = Math.max(0, e.hurtPoseT - dt); e.winT = Math.max(0, e.winT - dt);
       const k = 1 - Math.exp(-dt * 13);
       if (Math.hypot(e.tx - e.x, e.ty - e.y) > 340) { e.x = e.tx; e.y = e.ty; }
@@ -3462,8 +3695,8 @@ function frame(ts) {
 
   const me = localPlayer();
   if (mode === "menu") {
-    cam.x = 1200 + Math.cos(gameTime * .07) * 260;
-    cam.y = 800 + Math.sin(gameTime * .09) * 170;
+    cam.x = 2400 + Math.cos(gameTime * .07) * 540;
+    cam.y = 1600 + Math.sin(gameTime * .09) * 350;
     cam.zoom = 1;
   } else if (me) {
     const k = 1 - Math.exp(-dt * 6);
