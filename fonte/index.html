@@ -514,13 +514,16 @@ function drawSceneryCell(idx, x, y, w, h, alpha, rot) {
   ctx.restore();
   return true;
 }
-/* Padrão sem emenda: célula espelhada 2x2 (a borda casa consigo mesma) */
-function mirroredPattern(idx) {
+/* Padrão sem emenda: célula espelhada 2x2 (a borda casa consigo mesma).
+   srcCell (opcional): canvas 256 já recortado/tingido no lugar da folha. */
+function mirroredPattern(idx, srcCell) {
   const c = document.createElement("canvas"); c.width = c.height = CELL * 2;
-  const g = c.getContext("2d"), sx = (idx % 6) * CELL, sy = Math.floor(idx / 6) * CELL;
+  const g = c.getContext("2d");
+  const sx = srcCell ? 0 : (idx % 6) * CELL, sy = srcCell ? 0 : Math.floor(idx / 6) * CELL;
+  const img = srcCell || TILE_IMG.scenery;
   [[0, 0, 1, 1], [CELL, 0, -1, 1], [0, CELL, 1, -1], [CELL, CELL, -1, -1]].forEach(([dx, dy, fx, fy]) => {
     g.save(); g.translate(dx + (fx < 0 ? CELL : 0), dy + (fy < 0 ? CELL : 0)); g.scale(fx, fy);
-    g.drawImage(TILE_IMG.scenery, sx, sy, CELL, CELL, 0, 0, CELL, CELL); g.restore();
+    g.drawImage(img, sx, sy, CELL, CELL, 0, 0, CELL, CELL); g.restore();
   });
   return ctx.createPattern(c, "repeat");
 }
@@ -545,6 +548,7 @@ TILE_IMG.scenery.addEventListener("load", () => {
   dirtPattern = mirroredPattern(SC.dirt);
   burntStamp = maskedStamp(SC.burnt);
   dirtStamp = maskedStamp(SC.dirt);
+  setTimeout(() => lavaCraterAssets(), 600); // tom de lava pronto antes do evento
 });
 /* Grama procedural só como reserva enquanto a tilesheet carrega */
 const grassFallback = (() => {
@@ -688,6 +692,7 @@ function destroyAt(x, y, radius, power, onlyRocks) {
   });
 }
 function resetDestruction() {
+  craterCache.clear();
   trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
   trees.forEach(t => { t.dead = false; t.deadAt = 0; t.burning = false; t.burnStart = 0; });
   rocks.forEach(r => { r.dead = false; r.deadAt = 0; });
@@ -1082,6 +1087,12 @@ function fxSprite(kind, colorIdx) {
   }
   return FX_TINT[key];
 }
+/* Pré-aquece os tints das explosões do evento de destruição (lava/
+   espaço) fora do frame do evento, p/ ele não pagar essa conta. */
+if (TILE_IMG.power) TILE_IMG.power.addEventListener("load", () => {
+  setTimeout(() => { fxSprite("explosion", 2); }, 400);
+  setTimeout(() => { fxSprite("explosion", 6); }, 900);
+});
 function drawFx(kind, colorIdx, x, y, w, h, rot, alpha, anchorY, flipY) {
   const img = fxSprite(kind, colorIdx);
   if (!img) return false;
@@ -1173,6 +1184,7 @@ if (TILE_IMG.aura) TILE_IMG.aura.addEventListener("load", () => {
 let mode = "menu";           // menu | solo | host | guest
 let entities = [];           // jogadores + bots (autoridade) ou réplicas (guest)
 let particles = [], floaters = [], eventQueue = [], scorchMarks = [], dynCraters = [];
+const craterCache = new Map(); // sprite pronto por cratera+estágio (ver drawCrater)
 let waterFx = [], lastSplashAt = -9; // perturbações na água (abrem e voltam devagar)
 let clashes = [], vanish = null, nextClashId = 1;
 let projectiles = [], nextProjId = 1; // bolas de poder repelidas voando pelo mapa
@@ -1213,6 +1225,7 @@ let planetPendingT = 0; // contagem p/ destruição sorteada num choque
 const PLANET_CHANCE = .30; // 30% por choque FORTE (Blue+ dos dois lados), nas duas etapas
 function applyPlanetStage(stage) {
   planetStage = clamp(stage | 0, 0, 2);
+  craterCache.clear(); // crateras ganham o visual do novo estágio
   if (planetStage >= 1) { // cenário varrido: só troncos queimados e entulho
     trees.forEach(tr => { tr.dead = true; tr.burning = false; tr.deadAt = gameTime - 2; });
     rocks.forEach(r => { r.dead = true; r.deadAt = gameTime - 2; });
@@ -2289,16 +2302,19 @@ function handleEvent(ev) {
     sfx("boom", { x: cam.x, y: cam.y, vol: 1.2, delay: .12 });
     sfx("thunder", { x: cam.x, y: cam.y, vol: 1.3, delay: .25 });
     sfx("crater", { x: cam.x, y: cam.y, vol: 1.1, delay: .4 });
-    // destruição se espalhando pela tela: explosões, anéis e destroços
-    for (let i = 0; i < 30; i++) {
+    // destruição se espalhando pela tela: explosões, anéis e destroços.
+    // Contagens contidas e escalonadas no tempo p/ não travar o celular
+    // no frame do evento (antes eram 30 explosões gigantes de uma vez).
+    if (particles.length > 240) particles.splice(0, particles.length - 240);
+    for (let i = 0; i < 18; i++) {
       const ex = cam.x + rand(-780, 780), ey = cam.y + rand(-500, 500);
-      particles.push({ kind: "fxboom", x: ex, y: ey, r: rand(55, 150), vr: rand(60, 170),
-        vr2: rand(-2, 2), rot: rand(0, 6), t: -i * .045, life: rand(.7, 1.3), cidx: space ? 6 : 2 });
+      particles.push({ kind: "fxboom", x: ex, y: ey, r: rand(50, 125), vr: rand(60, 150),
+        vr2: rand(-2, 2), rot: rand(0, 6), t: -i * .06, life: rand(.7, 1.2), cidx: space ? 6 : 2 });
       if (i % 3 === 0) particles.push({ kind: "ring", x: ex, y: ey, r: 14, vr: rand(420, 760),
-        t: -i * .04, life: .8, c: space ? "#bfeaff" : "#ffab40" });
-      spawnSparks(ex, ey, space ? "#dbeafe" : "#ffb300", 7);
+        t: -i * .05, life: .8, c: space ? "#bfeaff" : "#ffab40" });
+      spawnSparks(ex, ey, space ? "#dbeafe" : "#ffb300", 5);
     }
-    for (let i = 0; i < 42 && particles.length < 500; i++)
+    for (let i = 0; i < 28 && particles.length < 420; i++)
       particles.push({ kind: "pebble", x: cam.x + rand(-760, 760), y: cam.y + rand(-480, 480),
         vx: rand(-420, 420), vy: rand(-520, -140), t: 0, life: rand(.8, 1.9),
         c: space ? ["#8d99ae", "#5c677d", "#cbd5e1"][i % 3] : ["#3a2a1a", "#ff8a3d", "#ffb300", "#241a16"][i % 4],
@@ -4841,39 +4857,84 @@ function drawLake(L, t) {
   });
   ctx.restore();
 }
-function drawCrater(C, idx) {
-  ctx.save();
-  if (planetStage === 1) ctx.filter = "brightness(.7) sepia(.55) hue-rotate(-18deg) saturate(1.55)"; // cratera no mapa de lava
+/* Cratera desenhada UMA vez num sprite em cache e só carimbada nos
+   frames seguintes. Antes, no mapa de lava, cada cratera era
+   redesenhada todo frame através de um ctx.filter (brightness/sepia/
+   hue-rotate) — esse filtro força caminho lento de rasterização no
+   celular e o jogo congelava quando o planeta era destruído. Agora o
+   tom de lava é pré-aplicado uma única vez nas células (lavaCrater)
+   e a cratera inteira (padrão rachado + tile + pedras da borda) vira
+   um drawImage por frame. */
+let lavaCrater = null; // { cell, pattern } tingidos p/ o estágio de lava
+function lavaCraterAssets() {
+  if (lavaCrater || !sceneryReady()) return lavaCrater;
+  const tintCell = idx => {
+    const c = document.createElement("canvas"); c.width = c.height = CELL;
+    const g = c.getContext("2d");
+    try { g.filter = "brightness(.7) sepia(.55) hue-rotate(-18deg) saturate(1.55)"; } catch (e) { }
+    g.drawImage(TILE_IMG.scenery, (idx % 6) * CELL, Math.floor(idx / 6) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+    return c;
+  };
+  lavaCrater = { cell: tintCell(SC.crater), pattern: mirroredPattern(SC.cracked, tintCell(SC.cracked)) };
+  return lavaCrater;
+}
+function drawCraterShape(g, C, idx, stage) {
   const rng = mulberry(700 + idx * 37);
+  const lava = stage === 1 ? lavaCraterAssets() : null;
   if (sceneryReady()) { // chão rachado ao redor + cratera enorme do tile aprovado
-    if (crackedPattern) {
-      ctx.save(); ctx.globalAlpha = .75; ctx.fillStyle = crackedPattern;
-      ctx.beginPath(); ctx.ellipse(C.x, C.y, C.rx * 1.22, C.ry * 1.24, 0, 0, 7); ctx.fill();
-      ctx.restore();
+    const pat = lava ? lava.pattern : crackedPattern;
+    if (pat) {
+      g.save(); g.globalAlpha = .75; g.fillStyle = pat;
+      g.beginPath(); g.ellipse(C.x, C.y, C.rx * 1.22, C.ry * 1.24, 0, 0, 7); g.fill();
+      g.restore();
     }
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); ctx.clip();
-    ctx.drawImage(TILE_IMG.scenery, (SC.crater % 6) * CELL, Math.floor(SC.crater / 6) * CELL,
+    g.save();
+    g.beginPath(); g.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); g.clip();
+    if (lava) g.drawImage(lava.cell, 0, 0, CELL, CELL,
+      C.x - C.rx * 1.12, C.y - C.ry * 1.28, C.rx * 2.24, C.ry * 2.56);
+    else g.drawImage(TILE_IMG.scenery, (SC.crater % 6) * CELL, Math.floor(SC.crater / 6) * CELL,
       CELL, CELL, C.x - C.rx * 1.12, C.y - C.ry * 1.28, C.rx * 2.24, C.ry * 2.56);
-    ctx.restore();
-    ctx.strokeStyle = "rgba(90,55,25,.5)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); ctx.stroke();
+    g.restore();
+    if (stage === 1) { // calor da lava sobre a cratera (barato, sem filtro)
+      g.fillStyle = "rgba(150,45,0,.16)";
+      g.beginPath(); g.ellipse(C.x, C.y, C.rx * 1.1, C.ry * 1.12, 0, 0, 7); g.fill();
+    }
+    g.strokeStyle = "rgba(90,55,25,.5)"; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); g.stroke();
   } else {
-    const grad = ctx.createRadialGradient(C.x, C.y, 20, C.x, C.y, C.rx);
-    grad.addColorStop(0, "#6e4525"); grad.addColorStop(.62, "#96683c");
-    grad.addColorStop(.9, "#b98a58"); grad.addColorStop(1, "#cfa06c");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); ctx.fill();
+    const grad = g.createRadialGradient(C.x, C.y, 20, C.x, C.y, C.rx);
+    if (stage === 1) { grad.addColorStop(0, "#3a1c0e"); grad.addColorStop(.62, "#5e2c12"); grad.addColorStop(.9, "#7a3c16"); grad.addColorStop(1, "#93501e"); }
+    else { grad.addColorStop(0, "#6e4525"); grad.addColorStop(.62, "#96683c"); grad.addColorStop(.9, "#b98a58"); grad.addColorStop(1, "#cfa06c"); }
+    g.fillStyle = grad;
+    g.beginPath(); g.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); g.fill();
   }
   for (let i = 0; i < 26; i++) { // pedras e torrões na borda
     const a = rng() * Math.PI * 2;
     const x = C.x + Math.cos(a) * C.rx * (.97 + rng() * .08), y = C.y + Math.sin(a) * C.ry * (.97 + rng() * .08);
-    ctx.fillStyle = ["#a9743f", "#8a5a33", "#c49a6b"][i % 3];
-    ctx.beginPath(); ctx.ellipse(x, y, 5 + rng() * 10, 4 + rng() * 6, a, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(255,230,190,.35)";
-    ctx.beginPath(); ctx.ellipse(x - 2, y - 2, 3 + rng() * 4, 2, a, 0, 7); ctx.fill();
+    g.fillStyle = stage === 1 ? ["#6e3a1c", "#542a12", "#8a4c22"][i % 3] : ["#a9743f", "#8a5a33", "#c49a6b"][i % 3];
+    g.beginPath(); g.ellipse(x, y, 5 + rng() * 10, 4 + rng() * 6, a, 0, 7); g.fill();
+    g.fillStyle = stage === 1 ? "rgba(255,150,70,.35)" : "rgba(255,230,190,.35)";
+    g.beginPath(); g.ellipse(x - 2, y - 2, 3 + rng() * 4, 2, a, 0, 7); g.fill();
   }
-  ctx.restore();
+}
+function drawCrater(C, idx) {
+  const stage = planetStage === 1 ? 1 : 0;
+  const key = stage + ":" + (sceneryReady() ? 1 : 0) + ":" + Math.round(C.x) + "," + Math.round(C.y) + "," + Math.round(C.rx);
+  let spr = craterCache.get(key);
+  if (!spr) {
+    const SS = 1.5; // supersample p/ não borrar no zoom/DPR do celular
+    const w = Math.ceil(C.rx * 2.56), h = Math.ceil(C.ry * 2.72);
+    const c = document.createElement("canvas");
+    c.width = Math.min(1400, Math.ceil(w * SS)); c.height = Math.min(1400, Math.ceil(h * SS));
+    const g = c.getContext("2d");
+    g.scale(c.width / w, c.height / h);
+    g.translate(w / 2 - C.x, h / 2 - C.y); // desenha em coords do mundo (fase do padrão igual)
+    drawCraterShape(g, C, idx, stage);
+    spr = { c, w, h };
+    if (craterCache.size > 48) craterCache.clear(); // teto de memória; recria sob demanda
+    craterCache.set(key, spr);
+  }
+  ctx.drawImage(spr.c, C.x - spr.w / 2, C.y - spr.h / 2, spr.w, spr.h);
 }
 
 /* ---- Personagem em camadas separadas (estilo do conceito aprovado) ----
@@ -6185,9 +6246,16 @@ function initDemo() {
   }
 }
 initDemo();
-let lastTs = performance.now();
+let lastTs = performance.now(), frameErrCount = 0;
 function frame(ts) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); // agenda antes: o loop nunca para
+  try { frameBody(ts); }
+  catch (err) { // um erro num frame não congela o jogo; registra e segue
+    lastTs = ts;
+    if (++frameErrCount <= 5) console.error("Mini Sayans: erro no frame (jogo continua):", err);
+  }
+}
+function frameBody(ts) {
   let dt = Math.min(.05, (ts - lastTs) / 1000); lastTs = ts;
   gameTime += dt;
   cam.shake = Math.max(0, cam.shake - dt * 26);
