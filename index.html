@@ -251,7 +251,7 @@
     <button id="soundBtn" aria-label="Som ligado/desligado">🔊</button>
   </div>
   <div id="feed"></div>
-  <div id="clashHint">CHOQUE DE PODERES!<br>Segure PODER p/ empurrar · CARREGAR KI empurra com tudo!</div>
+  <div id="clashHint">CHOQUE DE PODERES!<br>Segure PODER para colocar mais energia no feixe!</div>
   <div id="clashBar">
     <div id="clashTitle">⚡ CHOQUE DE PODERES ⚡</div>
     <div id="clashNames"><span class="sideA" id="clashNamesA"></span><span class="sideB" id="clashNamesB"></span></div>
@@ -278,7 +278,7 @@
     <button class="abtn" id="btnPunch" aria-label="Soco: toque rápido para soco rápido, segure para carregar o soco forte">
       <svg viewBox="0 0 24 24"><path d="M7 11V6.5A1.5 1.5 0 0 1 10 6V5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 1.5V14a7 7 0 0 1-7 7h-.6A6.4 6.4 0 0 1 6 15.6L4.2 12a1.8 1.8 0 0 1 2.8-1z"/></svg>
       SOCO<br><span style="font-size:8px;opacity:.85">toque · segure</span></button>
-    <button class="abtn" id="btnBeam" aria-label="Poder: segure para carregar, solte para disparar">
+    <button class="abtn" id="btnBeam" aria-label="Poder: segure para carregar, solte para disparar; no choque de poderes, segure para colocar mais energia no feixe">
       <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="4"/><path d="M10 9.5 22 7v3.2L11.5 12 22 13.8V17L10 14.5z"/></svg>
       PODER</button>
   </div>
@@ -320,10 +320,10 @@
       <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. A <b>cor do seu poder</b> você escolhe na tela inicial.</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
-      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, e no <b>Blue</b> ele fica <b>gigante, muito acima dos outros</b> — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — segure PODER para empurrar; quem tiver mais poder (e mais carga) vence.</p>
+      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, e no <b>Blue</b> ele fica <b>gigante, muito acima dos outros</b> — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa. E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
       <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual até 125%</b> da forma em que você está — vale para <b>qualquer forma, até a base</b> (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Enquanto o poder estiver <b>acima de 100%</b>, você fica com a <b>aura acesa</b> (na cor da forma; na base, dourada) e o HUD mostra a porcentagem. Depois ele <b>decai bem devagar</b>, então dá para aumentar, sair lutando e aproveitar o bônus por um bom tempo. Soltou, parou de aumentar.</p>
-      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000). <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki.</p>
-      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: segure <b>PODER</b> para empurrar e <b>CARREGAR KI</b> para empurrar com tudo, gastando Ki sem parar. <b>Se o Ki acabar, você perde</b> e é jogado longe, abrindo uma cratera. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
+      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000). <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — mas drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
+      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> (a força escala com o poder e com a carga inicial do feixe) ou quem <b>ficar sem Ki por último</b>. <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
       <p><b>Transformar</b> (toque rápido) leva ~2 segundos gritando, com raios, pedras levitando e flash — você fica parado e vulnerável, então escolha a hora. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b>: os dois somem e reaparecem se teleportando pelo mapa trocando golpes, até o mais fraco ser jogado no chão e abrir uma <b>cratera</b>.</p>
       <p>Para jogar com um amigo: um cria a sala e passa o <b>código de 5 letras</b>; o outro digita o código e entra. Até 4 jogadores.</p>
     </details>
@@ -341,14 +341,17 @@
 const $ = id => document.getElementById(id);
 const canvas = $("game"), ctx = canvas.getContext("2d");
 const WORLD = { w: 4800, h: 3200 }; // mapa 2x maior (cada dimensão dobrada)
+/* drain = Ki por segundo para manter a forma — metade do esgotamento
+   antigo (vale para TODOS os gastos de Ki do jogo: carregar e manter o
+   feixe, soco carregado, voar, transformar e a disputa de poderes). */
 const FORM = [
   { name: "Base",  mult: 1,   drain: 0 },
-  { name: "Fúria", mult: 1.5, drain: 2.2 },
-  { name: "SSJ1",  mult: 2.5, drain: 3.0 },
-  { name: "SSJ2",  mult: 3.5, drain: 3.8 },
-  { name: "SSJ3",  mult: 5,   drain: 5.0 },
-  { name: "God",   mult: 7,   drain: 6.0 },
-  { name: "Blue",  mult: 10,  drain: 7.5 }
+  { name: "Fúria", mult: 1.5, drain: 1.1 },
+  { name: "SSJ1",  mult: 2.5, drain: 1.5 },
+  { name: "SSJ2",  mult: 3.5, drain: 1.9 },
+  { name: "SSJ3",  mult: 5,   drain: 2.5 },
+  { name: "God",   mult: 7,   drain: 3.0 },
+  { name: "Blue",  mult: 10,  drain: 3.75 }
 ];
 const UNLOCK = [0, 1400, 2200, 3200, 4500, 6000, 8000]; // limiar de poder atual p/ desbloquear
 const FORM_HEX = ["#ffffff", "#ff5722", "#ffd94d", "#ffe14d", "#ffcf1f", "#ff3d2e", "#4dd8ff"];
@@ -1964,7 +1967,7 @@ function chargedPunch(e, ch) {
   if (e.dead || e.punchCd > 0 || e.beam || e.transT > 0 || e.vanish || e.downT > 0 || e.stunT > 0) return;
   if (!e.isBot) e.punchAlt = e.punchAlt ? 0 : 1;
   e.punchCd = .55 + ch * .35; e.punchT = e.punchDur = .3;
-  e.ki = Math.max(0, e.ki - ch * 9);
+  e.ki = Math.max(0, e.ki - ch * 4.5); // metade do esgotamento antigo
   e.vx += e.faceX * (170 + ch * 330); e.vy += e.faceY * (170 + ch * 330);
   pushEvent({ k: "snd", snd: "punchStrong", x: e.x + e.faceX * 36, y: e.y - 44 - e.z * 46, vol: .45 + ch * .8 });
   const fx = e.x + e.faceX * 40, fy = e.y - 44 - e.z * 46 + e.faceY * 18;
@@ -2084,7 +2087,7 @@ function updateBeam(e, dt) {
   const inClash = !!b.clashId;
   if (!inClash) {
     b.tLeft -= dt;
-    e.ki -= (4 + b.charge * 11) * dt; // custo de Ki proporcional à carga
+    e.ki -= (2 + b.charge * 5.5) * dt; // custo de Ki proporcional à carga (metade do esgotamento antigo)
     // mirar levemente com o joystick enquanto dispara
     const inp = e.input, m = Math.hypot(inp.mx, inp.my);
     if (m > .35) {
@@ -2179,12 +2182,19 @@ function removeFromClashes(e) {
 function clashMembers(cl, side) {
   return cl.sides[side].map(id => entities.find(x => x.id === id)).filter(x => x && !x.dead && x.beam);
 }
+/* Força de um lado da disputa: escala com o PODER DE LUTA (effPower, já
+   com multiplicador da forma e bônus acima de 100%) e com a carga inicial
+   do feixe. Segurar o botão de PODER coloca MAIS ENERGIA no feixe: a força
+   quase triplica, mas o Ki esgota bem mais rápido (ver checkBeamClashes) —
+   ganha quem colocar mais energia ou quem ficar sem Ki por último.
+   Soltar o botão economiza Ki, mas a força cai e o choque anda contra.
+   CARREGAR KI não empurra mais na disputa. */
 function clashForce(cl, side) {
   let f = 0;
   clashMembers(cl, side).forEach(e => {
     if (e.ki <= 0) { f += effPower(e) * .015; return; } // Ki acabou: força desaba
-    const push = e.input.charge ? 1.95 : e.input.beam ? 1.45 : .72; // CARREGAR KI = empurrar com tudo
-    const kiF = .45 + .55 * Math.min(1, e.ki / 45);
+    const push = e.input.beam ? 1.9 : .65; // segurar PODER = colocar energia no poder
+    const kiF = .45 + .55 * Math.min(1, e.ki / 45); // quanto mais Ki resta, mais forte
     f += effPower(e) * (.35 + Math.pow(e.beam.charge, 1.3) * 2.2) * push * kiF;
   });
   return f;
@@ -2254,10 +2264,13 @@ function resolveClash(cl, winSide) {
   pushEvent({ k: "flash", x: cl.x, y: cl.y, amt: .65, c: "255,244,200" });
   cam.shake = Math.max(cam.shake, 12);
 }
-/* Disputa de poderes dramática e longa (6-12s de tensão):
-   o ponto de choque se move devagar, aliados podem entrar ajudando,
-   segurar PODER empurra, segurar CARREGAR KI empurra com tudo gastando Ki —
-   e se o Ki acabar, a força desaba e o feixe engole aquele lado. */
+/* Disputa de poderes dramática e longa:
+   o ponto de choque se move devagar, aliados podem entrar ajudando e
+   SEGURAR O BOTÃO DE PODER coloca mais energia no feixe — força bem maior,
+   mas o Ki esgota mais rápido. Soltar economiza Ki e perde força.
+   Ganha quem colocar mais energia, quem tiver mais poder de luta ou quem
+   ficar sem Ki por último: se o Ki acabar, a força desaba e o feixe
+   engole aquele lado (sem destransformar quem perdeu). */
 function checkBeamClashes(dt) {
   // 1) novos choques e aliados entrando
   const beaming = entities.filter(e => e.beam && !e.dead && !e.vanish);
@@ -2301,11 +2314,12 @@ function checkBeamClashes(dt) {
     cl.age += dt;
     const anchorA = beamOrigin(A[0]), anchorB = beamOrigin(B[0]);
     const fa = clashForce(cl, 0), fb = clashForce(cl, 1);
-    // movimento lento e tenso; acelera com o tempo para resolver em ~6-12s
-    const escalation = 1 + cl.age * .07 + Math.max(0, cl.age - 6) * .34;
+    // movimento lento e tenso; acelera com o tempo, mas quem decide é a
+    // energia colocada (segurar PODER), o poder de luta e o Ki que resta
+    const escalation = 1 + cl.age * .05 + Math.max(0, cl.age - 8) * .22;
     cl.driftT -= dt;
-    if (cl.driftT <= 0) { cl.driftT = rand(.7, 1.3); cl.drift = rand(-.011, .011) * (1 + cl.age * .22); }
-    const sway = Math.sin(cl.age * 1.9 + cl.id * 3) * .007 * (1 + cl.age * .18);
+    if (cl.driftT <= 0) { cl.driftT = rand(.7, 1.3); cl.drift = rand(-.008, .008) * (1 + cl.age * .12); }
+    const sway = Math.sin(cl.age * 1.9 + cl.id * 3) * .005 * (1 + cl.age * .1);
     const vel = clamp(Math.log(Math.max(fa, 1) / Math.max(fb, 1)), -2.3, 2.3) * .085 * escalation;
     cl.t += (vel + sway + cl.drift) * dt;
     cl.x = lerp(anchorA.x, anchorB.x, clamp(cl.t, 0, 1));
@@ -2319,8 +2333,9 @@ function checkBeamClashes(dt) {
       const eo = beamOrigin(e);
       e.beam.len = Math.hypot(cl.x - eo.x, cl.y - eo.y);
       e.vx = e.vy = 0;
-      e.pushing = !!e.input.charge && e.ki > 0;
-      const drain = 2.4 + e.beam.charge * 2.0 + (e.input.beam ? 2.2 : 0) + (e.input.charge ? 6.5 : 0) + cl.age * .42;
+      // segurar PODER = colocar energia no feixe (empurra com tudo, gasta Ki)
+      e.pushing = !!e.input.beam && e.ki > 0;
+      const drain = 1.2 + e.beam.charge * 1.0 + (e.input.beam ? 3.4 : 0) + cl.age * .21; // metade do esgotamento antigo
       e.ki = Math.max(0, e.ki - drain * dt);
       if (e.ki <= 0 && !e.kiWarned) {
         e.kiWarned = true;
@@ -2354,7 +2369,7 @@ function checkBeamClashes(dt) {
     if (cl.t >= .94) resolveClash(cl, 0);
     else if (cl.t <= .06) resolveClash(cl, 1);
     else if (aDead && bDead) resolveClash(cl, cl.t >= .5 ? 0 : 1);
-    else if (cl.age > 15) resolveClash(cl, fa >= fb ? 0 : 1);
+    else if (cl.age > 28) resolveClash(cl, fa >= fb ? 0 : 1); // teto de segurança: normalmente o Ki decide antes
   });
 }
 
@@ -2509,8 +2524,8 @@ function updateEntity(e, dt) {
         e.transHintAt = gameTime;
         pushEvent({ k: "toast", forId: e.id, msg: "Segure TRANSFORMAR para voltar à base." });
       }
-    } else if (e.ki < 8) pushEvent({ k: "toast", forId: e.id, msg: "Ki baixo demais para transformar!" });
-    else { e.ki -= 8; doTransform(e, e.form + 1); }
+    } else if (e.ki < 4) pushEvent({ k: "toast", forId: e.id, msg: "Ki baixo demais para transformar!" });
+    else { e.ki -= 4; doTransform(e, e.form + 1); }
   };
   if (inp.transSeq !== e.seen.transSeq) {
     e.seen.transSeq = inp.transSeq;
@@ -2534,7 +2549,7 @@ function updateEntity(e, dt) {
     if (e.ki > .5) {
       if (e.chargeBeam <= 0) pushEvent({ k: "snd", snd: "beamChargeStart", x: e.x, y: e.y - 46 - e.z * 46 });
       e.chargeBeam = Math.min(1, e.chargeBeam + dt / 2.2); // ~2,2s até a carga máxima
-      e.ki = Math.max(0, e.ki - (9 + e.chargeBeam * 24) * dt); // custo cresce com a carga
+      e.ki = Math.max(0, e.ki - (4.5 + e.chargeBeam * 12) * dt); // custo cresce com a carga (metade do esgotamento antigo)
       const m = Math.hypot(inp.mx, inp.my);
       if (m > .3) { e.faceX = inp.mx / m; e.faceY = inp.my / m; }
       spawnAura(e, (BEAM_COLORS[e.beamColor] || BEAM_COLORS[0]).mid, e.chargeBeam > .65 ? 2 : 1);
@@ -2555,8 +2570,8 @@ function updateEntity(e, dt) {
         (desbloqueando formas no caminho), com o Ki
         mantido em 100% — a aura muda de verde p/ a cor da forma e o botão
         vira "AUMENTANDO!". Segurar já com o Ki cheio entra direto
-        na fase 2. (No choque de poderes, segurar CARREGAR KI empurra com
-        tudo gastando Ki — ver checkBeamClashes.) */
+        na fase 2. (No choque de poderes quem empurra é segurar PODER,
+        colocando mais energia no feixe — ver checkBeamClashes.) */
   const holdCharge = inp.charge && !e.beam && e.chargeBeam <= 0 && e.stunT <= 0 && e.transT <= 0 && e.downT <= 0;
   e.powering = holdCharge && e.ki >= e.maxKi - .5;
   e.chargingKi = holdCharge && !e.powering;
@@ -2597,11 +2612,19 @@ function updateEntity(e, dt) {
       disturbWater(e.x, e.y + 10, .34 + powerIntensity(e) * .26, Math.atan2(e.y - L.y, e.x - L.x));
     }
   }
-  // forma drena Ki; sem Ki, forma cai
+  // forma drena Ki (metade do esgotamento antigo); acabar o Ki NÃO
+  // destransforma: a pessoa continua na forma, só fica sem Ki para usar
+  // poderes até recarregar (regen passiva / CARREGAR KI enchem de novo).
+  // Só volta à base segurando TRANSFORMAR (ou ao morrer e renascer).
   if (e.form > 0) {
-    e.ki -= FORM[e.form].drain * dt;
+    e.ki = Math.max(0, e.ki - FORM[e.form].drain * dt);
     if (Math.random() < .55) spawnAura(e, FORM_HEX[e.form], 1 + (e.form >= 4 ? 1 : 0) + (isOvercharged(e) ? 1 : 0));
-    if (e.ki <= 0 && e.transT <= 0) { e.ki = 0; doTransform(e, 0); pushEvent({ k: "toast", forId: e.id, msg: "Ki acabou — forma desfeita!" }); }
+    if (e.ki <= 0 && e.transT <= 0 && !e.formKiWarned && !(e.beam && e.beam.clashId)) { // na disputa já há o aviso próprio
+      e.formKiWarned = true;
+      pushEvent({ k: "toast", forId: e.id, msg: "Ki acabou — mas você continua transformado! Segure CARREGAR KI." });
+      pushEvent({ k: "snd", snd: "kiEmpty", forId: e.id, x: e.x, y: e.y - 44 - e.z * 46 });
+    }
+    if (e.ki > 10) e.formKiWarned = false;
   }
   // acima de 100% a aura fica acesa em qualquer forma — até na base,
   // andando, voando ou lutando (só apaga quando o poder volta a 100%)
@@ -2615,7 +2638,7 @@ function updateEntity(e, dt) {
   }
   // regen passiva
   if (!e.beam && e.chargeBeam <= 0) e.ki = Math.min(e.maxKi, e.ki + (e.flying ? 1.2 : 4.5) * dt);
-  if (e.flying) e.ki = Math.max(0, e.ki - 1.6 * dt);
+  if (e.flying) e.ki = Math.max(0, e.ki - .8 * dt); // voar gasta Ki pela metade também
   if (gameTime - e.lastHurtAt > 6) e.hp = Math.min(e.maxHp, e.hp + 5 * dt);
 
   // movimento: joystick parcial = andar, joystick no talo (ou Shift) = correr;
@@ -2813,12 +2836,13 @@ function botThink(e, dt) {
   const dx = target.x - e.x, dy = target.y - e.y, d = Math.hypot(dx, dy) || 1;
   const toMe = (e.x - target.x) / d * target.faceX + (e.y - target.y) / d * target.faceY;
 
-  // durante a disputa: empurrar com PODER e, em rajadas, CARREGAR KI gastando Ki
+  // durante a disputa: segurar PODER coloca energia no feixe (gasta Ki);
+  // o bot segura em rajadas e economiza quando o Ki está baixo
   if (e.beam && e.beam.clashId) {
     ai.pushT = (ai.pushT || 0) - dt;
     if (ai.pushT <= 0) { ai.pushT = rand(.9, 1.9); ai.pushHard = Math.random() < .62; }
-    inp.beam = e.ki > 9;
-    inp.charge = ai.pushHard && e.ki > 26;
+    inp.beam = e.ki > 6 && (ai.pushHard || e.ki > 60);
+    inp.charge = false;
     inp.mx = dx / d; inp.my = dy / d; return;
   }
   if (e.beam) { inp.beam = true; inp.mx = dx / d; inp.my = dy / d; return; }
@@ -3688,13 +3712,21 @@ function updateHud() {
   $("transHoldFill").style.width = (holdProg * 100) + "%";
   $("btnTrans").classList.toggle("holding", holdProg > 0);
   $("btnFly").classList.toggle("flying", me.flying);
-  $("btnCharge").classList.toggle("powering", !!(me.powering || me.pushing));
-  $("chargeBtnLabel").textContent = me.pushing ? "EMPURRANDO!" : me.powering ? "AUMENTANDO!" : "CARREGAR KI";
+  $("btnCharge").classList.toggle("powering", !!me.powering);
+  $("chargeBtnLabel").textContent = me.powering ? "AUMENTANDO!" : "CARREGAR KI";
   $("clashHint").style.display = "none";
   updateClashBar(me);
   $("kifill").style.filter = me.chargingKi ? "brightness(1.7)" : (me.powering || me.pushing) ? "brightness(1.45) saturate(1.6)" : "";
   const cw = $("chargeWrap");
-  if (me.punchCharge > 0 && me.chargeBeam <= 0) {
+  if (me.pushing) { // na disputa, segurando PODER: colocando energia no feixe
+    cw.classList.add("on"); cw.classList.add("max");
+    $("chargeFill").style.background = "";
+    $("chargeFill").style.width = clamp(me.ki / me.maxKi * 100, 0, 100) + "%";
+    $("chargeLabel").textContent = "COLOCANDO ENERGIA NO PODER!";
+    $("btnBeam").style.filter = "brightness(1.55)";
+    $("btnPunch").style.filter = "";
+    prevChargePct = 0;
+  } else if (me.punchCharge > 0 && me.chargeBeam <= 0) {
     const pct = Math.round(me.punchCharge * 100);
     cw.classList.add("on"); cw.classList.toggle("max", me.punchCharge >= .999);
     $("chargeFill").style.width = pct + "%";
@@ -3743,7 +3775,9 @@ function updateClashBar(me) {
   $("clashFillB").style.background = "linear-gradient(270deg," + colB.mid + ",#ffffff)";
   const inIt = g.sides[0].includes(me) || g.sides[1].includes(me);
   $("clashSub").textContent = inIt
-    ? "Segure PODER p/ empurrar · CARREGAR KI empurra com tudo (gasta Ki!) · seu Ki: " + Math.floor(me.ki)
+    ? (me.pushing
+        ? "Colocando energia no feixe! Continue segurando PODER p/ empurrar · seu Ki: " + Math.floor(me.ki)
+        : "Segure PODER para colocar mais energia e empurrar (gasta Ki) · soltar economiza Ki, mas perde força · seu Ki: " + Math.floor(me.ki))
     : "Dispare no ponto de choque atrás de um aliado para ajudar!";
 }
 function drawMinimap() {
