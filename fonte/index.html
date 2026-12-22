@@ -130,6 +130,17 @@
     text-shadow:0 0 14px #4dc3ff, 0 2px 6px #000; display:none; text-align:center; width:94vw;
   }
 
+  #doomChip {
+    position:absolute; top:calc(152px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
+    display:none; background:rgba(60,6,0,.80); border:2px solid #ff5722; color:#ffe0b2; border-radius:14px;
+    padding:8px 16px; font-weight:900; font-size:clamp(14px,4.2vw,21px); letter-spacing:.04em; white-space:nowrap;
+    text-shadow:0 0 12px rgba(255,87,34,.95), 0 2px 5px #000; box-shadow:0 0 26px rgba(255,61,0,.55); z-index:8;
+    animation:doomPulse .8s infinite alternate; pointer-events:none;
+  }
+  #doomChip.on { display:block; }
+  @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.055); } }
+  @media (prefers-reduced-motion: reduce) { #doomChip { animation:none; } }
+
   /* ---------- Touch controls ---------- */
   #controls { position:fixed; inset:0; z-index:6; pointer-events:none; display:none; }
   #controls.on { display:block; }
@@ -213,7 +224,7 @@
     background:rgba(0,0,0,.45); color:#fff; font-size:17px; font-weight:700; outline:none; min-height:50px;
   }
   input[type=text]:focus { border-color:#ffd94d; }
-  #roomCodeInput { text-transform:uppercase; letter-spacing:.3em; text-align:center; }
+  #roomCodeInput, #goRoomCodeInput { text-transform:uppercase; letter-spacing:.3em; text-align:center; }
   .swatches { display:flex; gap:9px; flex-wrap:wrap; }
   .sw { width:42px; height:42px; border-radius:50%; border:3px solid rgba(255,255,255,.35); padding:0; }
   .sw.sel { border-color:#ffe27a; transform:scale(1.14); box-shadow:0 0 0 3px rgba(255,226,122,.4); }
@@ -232,8 +243,8 @@
   }
   #previewMain { width:148px; height:164px; display:block; margin:0 auto; }
   #previewForms { display:flex; justify-content:center; gap:1px; flex-wrap:wrap; }
-  #previewForms figure { margin:0; width:58px; text-align:center; }
-  #previewForms canvas { width:52px; height:68px; display:block; margin:0 auto; }
+  #previewForms figure { margin:0; width:50px; text-align:center; }
+  #previewForms canvas { width:46px; height:64px; display:block; margin:0 auto; }
   #previewForms figcaption { font-size:10.5px; font-weight:800; color:#d7efc9; line-height:1.1; }
   #previewCaption { font-size:12px; color:#cfe8cf; margin-top:5px; }
   .bigbtn {
@@ -252,6 +263,31 @@
   details { text-align:left; margin-top:16px; background:rgba(0,0,0,.3); border-radius:12px; padding:10px 14px; font-size:13.5px; line-height:1.55; color:#e4f3dc; }
   summary { font-weight:900; color:#ffe27a; cursor:pointer; min-height:36px; display:flex; align-items:center; }
   details b { color:#fff; }
+  /* ---------- Fim de jogo (planeta explodiu) ---------- */
+  #gameOver {
+    position:fixed; inset:0; z-index:12; overflow-y:auto; touch-action:pan-y;
+    display:none; align-items:flex-start; justify-content:center;
+    padding:18px 14px calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:radial-gradient(ellipse 90% 70% at 50% 30%, rgba(120,20,60,.32), rgba(2,2,14,.80) 78%);
+  }
+  #gameOver.on { display:flex; }
+  #gameOver .panel { border-color:rgba(255,138,101,.65); background:rgba(24,8,20,.93); }
+  #goTitle {
+    background:linear-gradient(180deg,#fff3e0,#ff7043 55%,#bf360c);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(60,10,0,.9)); font-size:clamp(32px,9vw,50px);
+  }
+  #goRank { margin:14px 0 4px; text-align:left; }
+  .goRow {
+    display:flex; justify-content:space-between; gap:10px; padding:7px 10px; margin-top:6px;
+    background:rgba(0,0,0,.38); border:1px solid rgba(255,255,255,.16); border-radius:10px;
+    font-size:14px; font-weight:700; color:#f3e5f5;
+  }
+  .goRow b { white-space:nowrap; }
+  #btnGoCreate { background:linear-gradient(180deg,#ffa726,#e65100); }
+  #btnGoJoin { background:linear-gradient(180deg,#42a5f5,#0d47a1); }
+  #btnGoSolo { background:linear-gradient(180deg,#66bb6a,#1b5e20); }
+  #btnGoHome { background:linear-gradient(180deg,#ab47bc,#4a148c); }
   #srcBtn {
     margin-top:14px; background:none; border:1px solid rgba(255,255,255,.4); color:#d7efc9;
     border-radius:10px; padding:10px 16px; font-weight:700; font-size:13px; min-height:42px;
@@ -275,6 +311,7 @@
     <div id="wxChip" title="Horário e clima do mapa">☀️ 08:02 · Ensolarado</div>
     <button id="soundBtn" aria-label="Som ligado/desligado">🔊</button>
   </div>
+  <div id="doomChip" role="timer" aria-label="Tempo para a explosão total do planeta"></div>
   <div id="feed"></div>
   <div id="clashHint">CHOQUE DE PODERES!<br>Segure PODER para colocar mais energia no feixe!</div>
   <div id="clashBar">
@@ -352,20 +389,41 @@
       <summary>Como jogar</summary>
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
       <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>H</b> defesa (segurar) · <b>T</b> transformar (toque rápido sobe de forma; <b>segurar</b> volta à base) · <b>F</b> voar · <b>voando, toque duas vezes numa direção</b> (WASD/setas) = voo rápido com aura.</p>
-      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro entre <b>9 estilos bem diferentes</b> — Espetado, Chama Alta com entrada em V, Curto Bagunçado com mecha na frente, Liso Repartido caindo dos lados, Selvagem volumoso, Arrepiado, Moicano, Rabo de Cavalo e Raspado (cada estilo mantém sua silhueta em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
+      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro entre <b>9 estilos bem diferentes</b> — Espetado, Chama Alta com entrada em V, Curto Bagunçado com mecha na frente, Liso Repartido caindo dos lados, Selvagem volumoso, Arrepiado, Moicano, Rabo de Cavalo e Raspado (cada estilo mantém sua silhueta em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto, roxo espetado no Ultra Ego) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
       <p><b>Defesa</b> (botão <b>DEFESA</b> ou tecla <b>H</b>, segurar): braços cruzados na frente, gastando <b>Ki em vez de HP</b> — sem Ki, não defende. <b>Soco defendido</b> não tira HP: consome Ki, gera uma <b>onda de impacto</b> e empurra os dois um pouquinho. <b>Poder defendido</b>: o feixe <b>para onde você está</b> e não avança mais, enquanto você vai sendo <b>empurrado devagar para trás</b> e o Ki esgota — se o Ki acabar, a defesa cai e você leva o ataque. Mas se o seu <b>poder total transformado</b> (contando a <b>forma atual</b> e o overcharge) for <b>pelo menos 2,25× o poder total transformado de quem disparou</b>, você <b>REPELE o poder</b>: o feixe cancela e vira uma <b>bola de energia com cauda</b> que sai voando pelo mapa e explode em outro lugar, destruindo o que estiver lá. Defendendo, você não ataca nem carrega Ki; soltar o botão sai da defesa. Os bots também defendem às vezes!</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
       <p><b>Dia, noite e clima:</b> o mapa tem <b>ciclo de dia e noite</b> — um dia completo dura uns 4 minutos (olhe o relógio no canto da tela): manhã e tarde ensolaradas com passarinhos, <b>entardecer laranja</b>, noite azulada com <b>vaga-lumes</b> (auras e poderes brilham no escuro!) e amanhecer. O <b>clima muda sozinho</b>: pode <b>nublar</b>, com sombras de nuvem passeando pelo mapa; <b>chover</b>, com respingos no chão, ondinhas nos lagos e som de chuva; na <b>chuva caem raios de vez em quando</b> e na <b>tempestade eles caem toda hora</b>, perto de você: iluminam o mapa, fazem trovão, <b>queimam o chão onde caem</b> (marca queimada e cratera pequena que ficam) e, se acertarem uma <b>árvore, ela pega fogo</b>, queima por alguns segundos e cai virando tronco queimado. No multiplayer, todo mundo vê o mesmo céu.</p>
-      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, no <b>Blue</b> ele fica <b>gigante</b>, e no <b>Blue Evolution</b> e no <b>Instinto Superior</b> ainda maior — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa — mas a <b>bola de energia viaja mais devagar</b>, dando tempo de ver chegando, desviar ou responder. Enquanto o feixe está saindo, dá para <b>mover a mira com o joystick</b>, mas o poder é <b>pesado</b>: a mira gira <b>devagar, com arrasto</b> — quanto mais carregado e forte o poder, mais lento e mais o personagem treme e recua sentindo o peso. Mire antes de soltar! E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
+      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, no <b>Blue</b> ele fica <b>gigante</b>, e no <b>Blue Evolution</b>, no <b>Instinto Superior</b> e no <b>Ultra Ego</b> ainda maior — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa — mas a <b>bola de energia viaja mais devagar</b>, dando tempo de ver chegando, desviar ou responder. Enquanto o feixe está saindo, dá para <b>mover a mira com o joystick</b>, mas o poder é <b>pesado</b>: a mira gira <b>devagar, com arrasto</b> — quanto mais carregado e forte o poder, mais lento e mais o personagem treme e recua sentindo o peso. Mire antes de soltar! E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
       <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual até 125%</b> da forma em que você está — vale para <b>qualquer forma, até a base</b> (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Enquanto o poder estiver <b>acima de 100%</b>, você fica com a <b>aura acesa</b> (na cor da forma; na base, dourada) e o HUD mostra a porcentagem. Depois ele <b>decai bem devagar</b>, então dá para aumentar, sair lutando e aproveitar o bônus por um bom tempo. Soltou, parou de aumentar.</p>
-      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>SSJ4</b> ×6 (5.300) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000) → <b>Blue Evolution</b> ×14 (10.200) → <b>Instinto Superior Incompleto</b> ×18 (13.200) → <b>Instinto Superior Completo</b> ×24 (16.800). Cada uma tem seu visual: o <b>SSJ4</b> tem cabelo preto longo e selvagem, <b>pelo vermelho</b> no tronco e nos braços, cauda vermelha e aura carmesim em chamas; o <b>Blue Evolution</b> tem cabelo e aura em <b>azul royal bem mais escuro</b> que o Blue, corpo mais musculoso e brilhos cintilando na aura; o <b>Instinto Superior Incompleto</b> mantém o cabelo preto com <b>fios prateados</b>, olhos prateados, aura prata/azul/roxa com vapor de calor; e o <b>Instinto Superior Completo</b> tem o cabelo <b>todo prateado</b> e aura prateada cheia de brilhos. <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — o <b>HP máximo cresce junto com o seu poder de luta e a forma</b>, então entre guerreiros de poder parecido a luta dura: vários socos e poderes pra derrubar, e nem um poder carregado no máximo mata um igual de vida cheia num hit só (tira uma fatia grande). Quem é muito mais forte continua batendo muito mais forte e aguentando muito mais — fraco contra Blue pra cima apanha feio. Mas forma maior drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
-      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> ou quem <b>ficar sem Ki por último</b> — e o <b>quão carregado estava o seu poder</b> ao disparar pesa muito no cálculo: soltar o feixe no máximo entra na disputa bem mais forte do que um poder quase sem carga. Enquanto isso, o <b>centro do choque vai destruindo o mapa</b>: abre uma cratera que cresce, quebra árvores e pedras e racha o chão em volta. E cuidado: em choque entre <b>guerreiros fortes (Blue pra cima dos dois lados)</b> há <b>30% de chance de o planeta não aguentar</b> a cada choque — choque de fracos nunca destrói o mapa — o mapa inteiro vira <b>pedra e lava</b>, todo mundo cai (e volta mais forte) e a luta continua no mapa destruído. Se acontecer <b>de novo</b> no mapa de lava, o <b>planeta explode</b> e a luta passa a ser no <b>espaço</b>, flutuando entre as estrelas até o fim da partida! <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
+      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>SSJ4</b> ×6 (5.300) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000) → <b>Blue Evolution</b> ×14 (10.200) → <b>Instinto Superior Incompleto</b> ×18 (13.200) → <b>Instinto Superior Completo</b> ×24 (16.800) → <b>Ultra Ego</b> ×32 (21.500). Cada uma tem seu visual: o <b>SSJ4</b> tem cabelo preto longo e selvagem, <b>pelo vermelho</b> no tronco e nos braços, cauda vermelha e aura carmesim em chamas; o <b>Blue Evolution</b> tem cabelo e aura em <b>azul royal bem mais escuro</b> que o Blue, corpo mais musculoso e brilhos cintilando na aura; o <b>Instinto Superior Incompleto</b> mantém o cabelo preto com <b>fios prateados</b>, olhos prateados, aura prata/azul/roxa com vapor de calor; o <b>Instinto Superior Completo</b> tem o cabelo <b>todo prateado</b> e aura prateada cheia de brilhos; e a forma máxima, o <b>Ultra Ego</b> (a roxa do Vegeta), tem o cabelo <b>roxo espetado para cima</b>, <b>sobrancelhas sumidas com a testa marcada</b>, <b>olhos magenta</b>, corpo mais definido e uma <b>aura roxa escura de destruição</b>, com orbes roxos se desfazendo ao redor e raios roxos estalando. <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — o <b>HP máximo cresce junto com o seu poder de luta e a forma</b>, então entre guerreiros de poder parecido a luta dura: vários socos e poderes pra derrubar, e nem um poder carregado no máximo mata um igual de vida cheia num hit só (tira uma fatia grande). Quem é muito mais forte continua batendo muito mais forte e aguentando muito mais — fraco contra Blue pra cima apanha feio. Mas forma maior drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
+      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> ou quem <b>ficar sem Ki por último</b> — e o <b>quão carregado estava o seu poder</b> ao disparar pesa muito no cálculo: soltar o feixe no máximo entra na disputa bem mais forte do que um poder quase sem carga. Enquanto isso, o <b>centro do choque vai destruindo o mapa</b>: abre uma cratera que cresce, quebra árvores e pedras e racha o chão em volta. E cuidado: em choque entre <b>guerreiros fortes (Blue pra cima dos dois lados)</b> há <b>30% de chance de o planeta não aguentar</b> a cada choque — choque de fracos nunca destrói o mapa — o mapa inteiro vira <b>pedra e lava</b>, todo mundo cai (e volta mais forte) e a luta continua no mapa destruído. Se acontecer <b>de novo</b> no mapa de lava, começa a <b>morte do planeta</b>: são <b>60 segundos</b> de destruição lenta e dramática — <b>rachaduras de lava se espalhando</b>, a <b>lava subindo</b>, <b>explosões cada vez maiores</b> pelo mapa, <b>tremores crescendo</b>, o <b>céu escurecendo</b>, pedaços do chão voando e cinzas caindo — com todo mundo <b>ainda vivo lutando ou fugindo</b> no mapa morrendo (o contador aparece no topo da tela). Quando o tempo acaba vem a <b>EXPLOSÃO TOTAL</b>: <b>todo mundo morre e o jogo termina de vez</b>, sem voltar — aparece o placar final com opção de <b>voltar ao início</b>, <b>criar uma nova sala</b>, entrar em outra sala ou jogar sozinho de novo. <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
       <p><b>Transformar</b> (toque rápido): durante <b>toda a transformação você fica invulnerável</b> — soco, poder e arremesso batem no escudo de aura e não tiram HP nem te empurram. A <b>primeira vez em cada forma</b> (para cada jogador) é <b>bem mais dramática e demora mais</b>, igual ao anime: grito longo, <b>raios de verdade caindo do céu ao redor</b> (os mesmos da tempestade, com clarão e trovão, tingidos na cor da forma e queimando o chão onde caem), chão rachando, pedras levitando e explosão de aura no pico. Nas <b>próximas vezes na mesma forma</b>, a transformação é <b>bem mais rápida</b>. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b> (disputa de socos): os dois somem e reaparecem se teleportando pelo mapa trocando golpes, e <b>cada shock do teleporte destrói o mapa</b> onde eles reaparecem — quebra árvores e pedras, queima e racha o chão. Segue a <b>mesma lógica do choque de poderes</b>: <b>segure o botão de SOCO para injetar mais Ki nos golpes</b> (força bem maior, mas o Ki esgota mais rápido; soltar economiza Ki e perde força), o <b>poder base e a forma</b> contam no cálculo, e <b>a disputa acaba quando o Ki de alguém acabar</b> — quem ficar sem Ki perde e é jogado no chão abrindo uma <b>cratera</b>, mas continua transformado.</p>
       <p><b>Boneco de treino:</b> no <b>centro do mapa</b> (na cratera grande, marcado no minimapa) fica um <b>boneco de treino</b> indestrutível. <b>Bater nele</b> — soco, soco carregado ou poder — faz você <b>ganhar poder de luta</b>, do mesmo jeito que apanhar aumenta o seu poder, mas sem perder HP. É o jeito de treinar e ficar mais forte jogando com um amigo (ou sozinho) antes de sair na porrada. O feixe para no boneco, então treine de perto ou de longe!</p>
       <p>Para jogar com um amigo: um cria a sala e passa o <b>código de 5 letras</b>; o outro digita o código e entra. Até 4 jogadores.</p>
     </details>
     <button id="srcBtn">⬇ Baixar código-fonte (.html)</button>
+  </div>
+</div>
+
+<div id="gameOver" role="dialog" aria-label="Fim de jogo: o planeta explodiu">
+  <div class="panel">
+    <h1 id="goTitle">O PLANETA EXPLODIU!</h1>
+    <p class="sub">💥 Todo mundo morreu na explosão total.<br>A luta acabou — o planeta não existe mais.</p>
+    <div id="goRank"></div>
+    <button class="bigbtn" id="btnGoCreate">🌐 Criar nova sala</button>
+    <div class="row2">
+      <div>
+        <label class="fld" for="goRoomCodeInput">CÓDIGO DA SALA</label>
+        <input type="text" id="goRoomCodeInput" maxlength="5" placeholder="ABC12" autocomplete="off" />
+      </div>
+      <div>
+        <label class="fld">&nbsp;</label>
+        <button class="bigbtn" id="btnGoJoin" style="margin-top:0">Entrar na sala</button>
+      </div>
+    </div>
+    <button class="bigbtn" id="btnGoSolo">▶ Jogar sozinho de novo</button>
+    <button class="bigbtn" id="btnGoHome">🏠 Voltar ao início</button>
   </div>
 </div>
 
@@ -385,7 +443,10 @@ const WORLD = { w: 4800, h: 3200 }; // mapa 2x maior (cada dimensão dobrada)
 /* Ordem das formas: Base -> Fúria -> SSJ1 -> SSJ2 -> SSJ3 -> SSJ4 (pelo
    vermelho, cabelo preto longo) -> God -> Blue -> Blue Evolution (azul
    royal bem mais escuro) -> Instinto Superior Incompleto (cabelo preto com
-   fios prateados) -> Instinto Superior Completo (cabelo todo prateado). */
+   fios prateados) -> Instinto Superior Completo (cabelo todo prateado) ->
+   ULTRA EGO (a roxa do Vegeta, forma máxima: cabelo roxo espetado para
+   cima, sobrancelhas sumidas com a testa marcada, olhos magenta e aura
+   roxa escura de destruição, como a de um Deus da Destruição). */
 const FORM = [
   { name: "Base",  mult: 1,   drain: 0 },
   { name: "Fúria", mult: 1.5, drain: 1.1 },
@@ -397,20 +458,21 @@ const FORM = [
   { name: "Blue",  mult: 10,  drain: 3.75 },
   { name: "Blue Evolution", mult: 14, drain: 4.6 },
   { name: "Instinto Superior Incompleto", mult: 18, drain: 5.6, short: "Instinto Incomp." },
-  { name: "Instinto Superior Completo",   mult: 24, drain: 6.8, short: "Instinto Completo" }
+  { name: "Instinto Superior Completo",   mult: 24, drain: 6.8, short: "Instinto Completo" },
+  { name: "Ultra Ego",                    mult: 32, drain: 8.2, short: "Ultra Ego" }
 ];
-const UNLOCK = [0, 1400, 2200, 3200, 4500, 5300, 6000, 8000, 10200, 13200, 16800]; // limiar de poder atual p/ desbloquear
-const FORM_HEX = ["#ffffff", "#ff5722", "#ffd94d", "#ffe14d", "#ffcf1f", "#ff2a4d", "#ff3d2e", "#4dd8ff", "#3d7bff", "#a9c3ea", "#eef4ff"];
-const FORM_AURA = [null, "255,64,32", "255,196,0", "255,205,0", "255,180,0", "220,20,60", "255,72,28", "64,190,255", "25,75,255", "140,165,235", "205,225,255"];
+const UNLOCK = [0, 1400, 2200, 3200, 4500, 5300, 6000, 8000, 10200, 13200, 16800, 21500]; // limiar de poder atual p/ desbloquear
+const FORM_HEX = ["#ffffff", "#ff5722", "#ffd94d", "#ffe14d", "#ffcf1f", "#ff2a4d", "#ff3d2e", "#4dd8ff", "#3d7bff", "#a9c3ea", "#eef4ff", "#e879f9"];
+const FORM_AURA = [null, "255,64,32", "255,196,0", "255,205,0", "255,180,0", "220,20,60", "255,72,28", "64,190,255", "25,75,255", "140,165,235", "205,225,255", "168,32,220"];
 function formShort(i) { return (FORM[i] && (FORM[i].short || FORM[i].name)) || "Base"; }
 /* cor dos raios de cada forma (SSJ4 carmesim, God laranja, Blue/Evolution
    azul, Instinto prateado; SSJ dourado) */
 function formBoltColor(i) {
-  return i >= 9 ? "#e8f2ff" : i >= 7 ? "#b3e5fc" : i === 6 ? "#ffc4a3"
+  return i >= 11 ? "#e879f9" : i >= 9 ? "#e8f2ff" : i >= 7 ? "#b3e5fc" : i === 6 ? "#ffc4a3"
     : i === 5 ? "#ffb3c1" : i === 1 ? "#ffc9a3" : "#fff9c4";
 }
 function formFlashColor(i) {
-  return i >= 9 ? "220,235,255" : i === 8 ? "120,170,255" : i === 7 ? "160,225,255"
+  return i >= 11 ? "216,120,255" : i >= 9 ? "220,235,255" : i === 8 ? "120,170,255" : i === 7 ? "160,225,255"
     : i === 6 ? "255,170,140" : i === 5 ? "255,120,140" : "255,240,180";
 }
 /* A cor escolhida na tela inicial é uma só: poder, roupa (gi/faixa
@@ -751,12 +813,12 @@ const HAIR_STYLES = [
   { name: "Raspado",         kind: "buzz",   sx: .90,  sy: .30,  sideSx: .84, sideSy: .34, dy: .015, cap: "hair", capRx: .305, capTop: .58, maneW: .72, maneH: .80 }
 ];
 function hairStyleOf(e) { return HAIR_STYLES[clamp((e && e.hairStyle) | 0, 0, HAIR_STYLES.length - 1)]; }
-const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver"];
+const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver", "ego"];
 const HAIR_RGB = { black: [30, 30, 40], gold: [255, 205, 40], red: [238, 52, 34], blue: [64, 196, 255],
-  blueevo: [28, 72, 255], silver: [228, 238, 250], uisign: [34, 36, 48] };
+  blueevo: [28, 72, 255], silver: [228, 238, 250], uisign: [34, 36, 48], ego: [148, 30, 205] }; // ego = roxo tírio do Ultra Ego
 /* Variantes de cabelo por forma (recoloridas 1x, preservando luz e
    sombra do desenho aprovado) */
-const HAIR_VARIANTS = {}; // black | gold | red | blue | blueevo | silver | uisign
+const HAIR_VARIANTS = {}; // black | gold | red | blue | blueevo | silver | uisign | ego
 const LONG_VARIANTS = {}; // juba/rabo de cavalo recoloridos sob demanda
 function colorizeSheet(img, target, silverStrands) {
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -885,6 +947,7 @@ TILE_IMG.hair.addEventListener("load", () => {
   HAIR_VARIANTS.blueevo = colorizeSheet(TILE_IMG.hair, HAIR_RGB.blueevo);
   HAIR_VARIANTS.silver = colorizeSheet(TILE_IMG.hair, HAIR_RGB.silver);
   HAIR_VARIANTS.uisign = colorizeSheet(TILE_IMG.hair, null, true);
+  HAIR_VARIANTS.ego = colorizeSheet(TILE_IMG.hair, HAIR_RGB.ego); // Ultra Ego: só a camada do cabelo muda de cor
   prepareBodySource();
   if (typeof refreshMenuPreview === "function") refreshMenuPreview();
 });
@@ -991,6 +1054,41 @@ function drawHairExtras(g, style, colorName, head, ay, D, dir, frameIdx) {
       break;
   }
 }
+/* Rosto do ULTRA EGO (referência: o Vegeta roxo): sobrancelhas SUMIDAS,
+   osso da testa saliente/marcado (igual ao SSJ3) e olhos MAGENTA com
+   pupila preta. É uma camada desenhada por cima do corpo, só nesta
+   forma; o cabelo continua sendo a camada separada de sempre. */
+function drawEgoFace(g, head, ay, D, dir) {
+  if (dir === "B") return; // de costas não aparece
+  const hw = head[2] * D, hh = head[3] * D;
+  const cx = (head[0] + head[2] / 2 - .5) * D, top = (head[1] - ay) * D;
+  const eye = (ex, ey) => {
+    g.fillStyle = "#ffffff";
+    g.beginPath(); g.ellipse(ex, ey, hw * .088, hh * .058, 0, 0, 7); g.fill();
+    g.fillStyle = "#c026d3"; // íris magenta
+    g.beginPath(); g.arc(ex, ey, hw * .054, 0, 7); g.fill();
+    g.fillStyle = "#1a051f"; // pupila
+    g.beginPath(); g.arc(ex, ey, hw * .027, 0, 7); g.fill();
+  };
+  g.save();
+  g.strokeStyle = "rgba(90,50,25,.8)"; g.lineWidth = Math.max(1, D * .008);
+  if (dir === "F") {
+    // testa marcada: faixa de pele saliente onde ficavam as sobrancelhas
+    g.fillStyle = "#eebd8f";
+    g.beginPath(); g.ellipse(cx, top + hh * .50, hw * .35, hh * .135, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "rgba(190,125,72,.85)"; // sombra sob o osso da testa
+    g.beginPath(); g.ellipse(cx, top + hh * .575, hw * .31, hh * .07, 0, 0, Math.PI); g.fill();
+    eye(cx - hw * .17, top + hh * .66);
+    eye(cx + hw * .17, top + hh * .66);
+  } else { // lado: um olho magenta + testa saliente
+    g.fillStyle = "#eebd8f";
+    g.beginPath(); g.ellipse(cx + hw * .12, top + hh * .50, hw * .25, hh * .13, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "rgba(190,125,72,.85)";
+    g.beginPath(); g.ellipse(cx + hw * .12, top + hh * .575, hw * .22, hh * .07, 0, 0, Math.PI); g.fill();
+    eye(cx + hw * .18, top + hh * .66);
+  }
+  g.restore();
+}
 /* Desenha o guerreiro em camadas: juba/rabo de cavalo atrás -> base
    da cabeça -> corpo/roupa tingida/rabo -> cabelo no estilo e na cor
    da forma. A aura é desenhada antes (drawAuraLayer) e o poder
@@ -1046,6 +1144,7 @@ function drawWarrior(e, frameIdx, form, D, g) {
     let sx = dir === "S" && style.sideSx ? style.sideSx : style.sx;
     let sy = dir === "S" && style.sideSy ? style.sideSy : style.sy;
     sy *= form === 3 ? 1.07 : form === 1 ? 1.06 : 1; // SSJ2 mais afiado; Fúria levanta um pouco
+    if (form === 11) { sy *= 1.26; sx *= .97; } // Ultra Ego: cabelo roxo espetado bem para cima (identidade do estilo fica)
     const headBot = (head[1] + head[3] - ay) * D, hhD = head[3] * D, hwD = head[2] * D;
     g.save();
     if (style.kind === "smooth" || style.kind === "pony" || style.kind === "buzz") {
@@ -1063,6 +1162,7 @@ function drawWarrior(e, frameIdx, form, D, g) {
     g.restore();
   }
   drawHairExtras(g, style, colorName, head, ay, D, dir, frameIdx);
+  if (form === 11) drawEgoFace(g, head, ay, D, dir); // sem sobrancelhas, testa marcada, olhos magenta
 }
 
 /* ---- Poder em TILESHET separada (power.webp) ----
@@ -1125,6 +1225,7 @@ const AURA_PALETTES = {
   form8:  [[0,24,170],[25,80,255],[205,232,255]],     // Blue Evolution azul escuro
   form9:  [[68,52,195],[140,165,235],[245,248,255]],  // Instinto Incompleto prata/roxo
   form10: [[100,122,195],[190,215,250],[255,255,255]],// Instinto Completo prateada
+  form11: [[52,0,105],[148,30,220],[242,205,255]],   // Ultra Ego: roxo escuro de destruição
   ki:     [[18,150,70],[110,255,170],[240,255,245]],  // enchendo o Ki (verde)
   punch:  [[230,140,0],[255,205,80],[255,250,220]]
 };
@@ -1216,13 +1317,32 @@ function updateDummy(dt) {
    inteiro vira pedra escura rachada com LAVA (lagos viram poças de
    lava, árvores/pedras destruídas), todo mundo morre e volta
    (respawn normal, com zenkai) e o jogo continua no mapa destruído.
-   2ª vez (outro choque já no mapa de lava): o PLANETA EXPLODE —
-   todos morrem e o mapa vira céu escuro com estrelas, lutando
-   flutuando no espaço (sem chão) até o fim da partida. Host decide
-   e sincroniza o estágio p/ todos (snapshot + evento). */
-let planetStage = 0; // 0 normal · 1 pedra e lava · 2 espaço
+   2ª vez (outro choque já no mapa de lava): começa a MORTE DO PLANETA
+   — uma sequência dramática de 60 SEGUNDOS com o cenário se
+   destruindo lentamente (rachaduras de lava se espalhando, explosões
+   cada vez maiores pelo mapa, tremores crescendo, céu escurecendo,
+   pedaços do chão voando, cinzas caindo e estrondos graves) enquanto
+   os jogadores ainda estão vivos lutando/fugindo. Ao fim dos 60s vem
+   a EXPLOSÃO TOTAL: TODO MUNDO MORRE E O JOGO TERMINA DE VEZ (sem
+   respawn, sem continuar no espaço) e aparece a tela de fim de jogo
+   com voltar ao início / criar nova sala / entrar em sala. O host
+   decide e sincroniza tudo (eventos + snapshot com o relógio da
+   destruição), então todos veem a mesma sequência e o mesmo fim. */
+let planetStage = 0; // 0 normal · 1 pedra e lava · 2 explodiu (fim de jogo)
 let planetPendingT = 0; // contagem p/ destruição sorteada num choque
+let planetDoom = null; // { t, blastT, crackT, boltT, rumbleT, msgStage, countStage, ashAcc } durante os 60s
+let planetOver = false; // explosão total já aconteceu: ninguém volta
+let doomCracks = []; // rachaduras de lava se espalhando: { pts, w, born }
+let gameOverShowT = 0; // contagem local p/ mostrar a tela de fim de jogo
 const PLANET_CHANCE = .30; // 30% por choque FORTE (Blue+ dos dois lados), nas duas etapas
+const DOOM_DURATION = 60; // segundos de destruição lenta até a explosão total
+function doomProgress() { return planetDoom ? clamp(planetDoom.t / DOOM_DURATION, 0, 1) : planetOver ? 1 : 0; }
+function resetPlanet() {
+  planetStage = 0; planetPendingT = 0; planetDoom = null; planetOver = false;
+  doomCracks = []; gameOverShowT = 0;
+  const dc = $("doomChip"); if (dc) { dc.classList.remove("on"); dc.textContent = ""; }
+  const go = $("gameOver"); if (go) go.classList.remove("on");
+}
 function applyPlanetStage(stage) {
   planetStage = clamp(stage | 0, 0, 2);
   craterCache.clear(); // crateras ganham o visual do novo estágio
@@ -1230,22 +1350,171 @@ function applyPlanetStage(stage) {
     trees.forEach(tr => { tr.dead = true; tr.burning = false; tr.deadAt = gameTime - 2; });
     rocks.forEach(r => { r.dead = true; r.deadAt = gameTime - 2; });
   }
-  if (planetStage >= 2) { dynCraters = []; scorchMarks = []; waterFx = []; }
+  if (planetStage >= 2) { dynCraters = []; scorchMarks = []; waterFx = []; doomCracks = []; }
 }
+/* 1ª destruição: mapa vira pedra e lava, todo mundo cai e volta. */
 function triggerPlanetDestruction() {
-  if (mode === "guest" || mode === "menu" || planetStage >= 2) return;
+  if (mode === "guest" || mode === "menu" || planetStage !== 0 || planetDoom || planetOver) return;
   planetPendingT = 0;
-  const stage = planetStage + 1;
   clashes = []; vanish = null; projectiles = [];
-  pushEvent({ k: "planet", stage, x: Math.round(cam.x), y: Math.round(cam.y) });
-  const msg = stage === 1
-    ? "🌋 O PLANETA NÃO AGUENTOU! O mapa virou pedra e lava!"
-    : "🌌 O PLANETA EXPLODIU! Agora a luta é no espaço!";
+  pushEvent({ k: "planet", stage: 1, x: Math.round(cam.x), y: Math.round(cam.y) });
+  const msg = "🌋 O PLANETA NÃO AGUENTOU! O mapa virou pedra e lava!";
   addFeed(msg); pushEvent({ k: "feed", msg });
   entities.forEach(e => { // todo mundo cai — e volta mais forte (zenkai)
     e.vanish = false; e.vanishHidden = false; e.beam = null; e.pushing = false;
     if (!e.dead) kill(e, null);
   });
+}
+/* 2ª destruição: começa a contagem de 60s da morte do planeta.
+   Ninguém morre agora — a luta continua no mapa morrendo. */
+function startPlanetDoom() {
+  if (mode === "guest" || mode === "menu" || planetStage !== 1 || planetDoom || planetOver) return;
+  planetPendingT = 0;
+  planetDoom = { t: 0, blastT: .9, crackT: .35, boltT: 5, rumbleT: 1.2,
+    msgStage: 0, countStage: 6, ashAcc: 0 };
+  pushEvent({ k: "doomstart" });
+  const msg = "🌋 O PLANETA ESTÁ MORRENDO! Explosão total em 60 segundos!";
+  addFeed(msg); pushEvent({ k: "feed", msg });
+}
+function doomAnchor() { // perto de quem está vivo, p/ a destruição ser vista
+  const alive = entities.filter(e => !e.dead);
+  return alive.length ? alive[Math.floor(Math.random() * alive.length)] : cam;
+}
+/* Roda em TODOS os clientes (visual, tremor, cinzas e contagem);
+   só o host/solo gera os eventos sincronizados (explosões,
+   rachaduras, raios, mensagens e a explosão final). Ritmos e tetos
+   de partículas contidos p/ não travar o celular durante os 60s. */
+function updatePlanetDoom(dt) {
+  if (!planetDoom) return;
+  const authority = mode !== "guest";
+  planetDoom.t += dt;
+  const t = planetDoom.t, p = clamp(t / DOOM_DURATION, 0, 1);
+  // tremor de fundo crescendo até o fim
+  cam.shake = Math.max(cam.shake, (1.1 + p * 6.2) * (.75 + .25 * Math.sin(gameTime * 11)));
+  // cinzas e brasas caindo perto da câmera (visual local, com teto)
+  planetDoom.ashAcc = (planetDoom.ashAcc || 0) + dt * (5 + p * 30);
+  while (planetDoom.ashAcc >= 1) {
+    planetDoom.ashAcc -= 1;
+    if (particles.length >= 440) break;
+    particles.push({ kind: "ash", x: cam.x + rand(-780, 780), y: cam.y + rand(-540, 280),
+      vx: rand(-32, 32) + WX.wind * 42, vy: rand(55, 150) * (.7 + p),
+      t: 0, life: rand(2.2, 4), r: rand(1.6, 3.6),
+      c: Math.random() < .3 ? "#ffb300" : "#9a8f85" });
+  }
+  if (!authority) { // convidado: o host manda a explosão final (snapshot corrige o relógio)
+    if (t > DOOM_DURATION) planetDoom.t = DOOM_DURATION;
+    return;
+  }
+  // avisos por fase da destruição
+  const msgs = [[15, "⚠️ As rachaduras estão se espalhando pelo planeta…"],
+    [30, "🌋 A lava está subindo! O chão está se partindo!"],
+    [45, "💥 O planeta está se despedaçando!"],
+    [52, "☠️ Faltam poucos segundos para a explosão total!"]];
+  while (planetDoom.msgStage < msgs.length && t >= msgs[planetDoom.msgStage][0]) {
+    const m = msgs[planetDoom.msgStage++][1];
+    addFeed(m); pushEvent({ k: "feed", msg: m });
+    pushEvent({ k: "snd", snd: "rumble", x: cam.x, y: cam.y, vol: .95 });
+  }
+  const remain = Math.ceil(DOOM_DURATION - t);
+  if (remain <= 5 && remain >= 1 && planetDoom.countStage > remain) {
+    planetDoom.countStage = remain;
+    pushEvent({ k: "bigtext", x: cam.x, y: cam.y, txt: String(remain),
+      sub: "para a explosão total do planeta!", c: "#ff7043" });
+    pushEvent({ k: "snd", snd: "warn", x: cam.x, y: cam.y, vol: 1 });
+  }
+  // explosões pelo mapa, cada vez maiores e mais frequentes
+  planetDoom.blastT -= dt;
+  if (planetDoom.blastT <= 0) {
+    planetDoom.blastT = lerp(2.1, .38, p) * rand(.7, 1.25);
+    const a = doomAnchor(), near = Math.random() < .78;
+    const x = clamp(a.x + rand(-1, 1) * (near ? rand(120, 720) : rand(0, 2200)), 70, WORLD.w - 70);
+    const y = clamp(a.y + rand(-1, 1) * (near ? rand(90, 500) : rand(0, 1500)), 70, WORLD.h - 70);
+    const r = Math.round(rand(55, 95) + p * rand(120, 230));
+    pushEvent({ k: "doomblast", x: Math.round(x), y: Math.round(y), r });
+    destroyAt(x, y, r * .72, 1); // quebra o que restou do cenário
+    if (Math.random() < .55)
+      pushEvent({ k: "crater", x: Math.round(x), y: Math.round(y), rx: Math.round(r * .8) });
+  }
+  // rachaduras de lava se espalhando pelo chão
+  planetDoom.crackT -= dt;
+  if (planetDoom.crackT <= 0) {
+    planetDoom.crackT = lerp(1.5, .45, p) * rand(.7, 1.3);
+    const a = doomAnchor();
+    let x = clamp(a.x + rand(-650, 650), 60, WORLD.w - 60);
+    let y = clamp(a.y + rand(-430, 430), 60, WORLD.h - 60);
+    let ang = rand(0, Math.PI * 2);
+    const pts = [[Math.round(x), Math.round(y)]];
+    const segs = 3 + Math.floor(rand(0, 4) + p * 3);
+    for (let i = 0; i < segs; i++) {
+      ang += rand(-.65, .65);
+      const len = rand(70, 170) * (.7 + p * .8);
+      x = clamp(x + Math.cos(ang) * len, 40, WORLD.w - 40);
+      y = clamp(y + Math.sin(ang) * len * .68, 40, WORLD.h - 40);
+      pts.push([Math.round(x), Math.round(y)]);
+    }
+    pushEvent({ k: "doomcrack", pts, w: Math.round(7 + p * 13) });
+  }
+  // raios vermelhos caindo, mais frequentes no fim
+  planetDoom.boltT -= dt;
+  if (planetDoom.boltT <= 0) {
+    planetDoom.boltT = lerp(7, 2.2, p) * rand(.7, 1.3);
+    const a = doomAnchor();
+    pushEvent({ k: "doombolt",
+      x: Math.round(clamp(a.x + rand(-620, 620), 60, WORLD.w - 60)),
+      y: Math.round(clamp(a.y + rand(-400, 400), 60, WORLD.h - 60)),
+      r: Math.round(rand(46, 74) + p * 40) });
+  }
+  // estrondos graves de fundo, cada vez mais perto um do outro
+  planetDoom.rumbleT -= dt;
+  if (planetDoom.rumbleT <= 0) {
+    planetDoom.rumbleT = lerp(4.5, 1.6, p);
+    pushEvent({ k: "snd", snd: "rumble", x: cam.x, y: cam.y, vol: .55 + p * .6 });
+  }
+  if (t >= DOOM_DURATION) finalPlanetExplosion();
+}
+/* EXPLOSÃO TOTAL (host/solo): todo mundo morre, ninguém volta,
+   o jogo termina. O visual gigante roda em todos via evento. */
+function finalPlanetExplosion() {
+  if (planetOver) return;
+  planetDoom = null; planetOver = true; planetPendingT = 0;
+  clashes = []; vanish = null; projectiles = [];
+  DUMMY.active = false;
+  entities.forEach(e => { // morte definitiva, sem zenkai e sem respawn
+    e.beam = null; e.pushing = false; e.chargeBeam = 0; e.punchCharge = 0;
+    e.guarding = false; e.transT = 0; e.vanish = false; e.vanishHidden = false;
+    e.hp = 0; e.dead = true; e.respawnT = 9999;
+  });
+  pushEvent({ k: "planetfinal", x: Math.round(cam.x), y: Math.round(cam.y) });
+  const msg = "💥 O PLANETA EXPLODIU! Todo mundo morreu — fim de jogo!";
+  addFeed(msg); pushEvent({ k: "feed", msg });
+  if (mode === "host") broadcastState(); // convidados recebem o fim na hora
+}
+/* Tela de fim de jogo: placar final + voltar ao início / nova sala. */
+function showGameOver() {
+  const rank = $("goRank");
+  if (rank) {
+    rank.innerHTML = "";
+    [...entities].sort((a, b) => b.bpBase - a.bpBase).forEach((e, i) => {
+      const row = document.createElement("div"); row.className = "goRow";
+      const left = document.createElement("span");
+      left.textContent = (i + 1) + ". " + e.name + (e.id === localId ? " (você)" : "") + (e.isBot ? " · bot" : "");
+      const right = document.createElement("b");
+      right.textContent = formShort(e.form) + " · poder " + Math.round(e.bpBase).toLocaleString("pt-BR");
+      right.style.color = FORM_HEX[e.form] || "#fff";
+      row.appendChild(left); row.appendChild(right); rank.appendChild(row);
+    });
+  }
+  const dc = $("doomChip"); if (dc) dc.classList.remove("on");
+  $("gameOver").classList.add("on");
+}
+function updateDoomChip() {
+  const dc = $("doomChip"); if (!dc) return;
+  if (planetDoom && mode !== "menu") {
+    const remain = Math.max(0, Math.ceil(DOOM_DURATION - planetDoom.t));
+    const txt = "🌋 O PLANETA EXPLODE EM 0:" + String(remain).padStart(2, "0");
+    if (dc.textContent !== txt) dc.textContent = txt;
+    dc.classList.add("on");
+  } else dc.classList.remove("on");
 }
 let flashT = 0, flashColor = "255,255,255", bigTextTimer = null;
 let localId = null, nextId = 1, roomCode = "", peer = null, conns = new Map(), hostConn = null;
@@ -1340,13 +1609,14 @@ function spawnStormBolt(x, y, opts) {
     branches.push(bp);
   }
   const trans = opts.transForm !== undefined && opts.transForm !== null;
-  const tint = trans ? FORM_HEX[clamp(opts.transForm | 0, 0, FORM.length - 1)] : null;
+  const tint = opts.color || (trans ? FORM_HEX[clamp(opts.transForm | 0, 0, FORM.length - 1)] : null);
   particles.push({ kind: "stormbolt", x, y: hitY, pts, branches, t: 0, life: .44, c: tint });
   spawnSparks(x, hitY, tint || "#dbeafe", 22);
   spawnSparks(x, hitY, "#ffffff", 10);
   particles.push({ kind: "ring", x, y: tree ? hitY + 30 : y, r: 10, vr: 460, t: 0, life: .5, c: tint || "#bfdbfe" });
   const d = Math.hypot(x - cam.x, y - cam.y);
-  if (trans) WX.flashRgb = formFlashColor(opts.transForm);
+  if (opts.flashRgb) WX.flashRgb = opts.flashRgb;
+  else if (trans) WX.flashRgb = formFlashColor(opts.transForm);
   else if (!opts.keepFlashRgb) WX.flashRgb = "219,234,254";
   WX.flash = Math.max(WX.flash, clamp((trans ? 1.3 : 1.15) - d / 1600, .3, 1));
   if (d < 680) cam.shake = Math.max(cam.shake, (trans ? 10 : 8) * (1 - d / 680));
@@ -1367,7 +1637,7 @@ function spawnStormBolt(x, y, opts) {
     scorchMarks.push({ x, y: y + 6, r: 46, t: 0, life: 10 });
     return;
   }
-  if (lakeAt(x, y, 10)) { spawnWaterFx(x, y, 1.15, rand(0, 3)); return; } // caiu no lago
+  if (planetStage === 0 && lakeAt(x, y, 10)) { spawnWaterFx(x, y, 1.15, rand(0, 3)); return; } // caiu no lago
   // chão atingido: cratera pequena + terra queimada PERMANENTES
   const r = opts.r || rand(48, 66);
   dynCraters.push({ x, y, rx: r, ry: r * .62, t: 0, life: 99999 });
@@ -1508,7 +1778,7 @@ function updateWxChip() {
   const icon = WX.kind === "storm" ? "⛈️" : WX.kind === "rain" ? "🌧️" : WX.kind === "cloudy" ? "☁️"
     : L.night > .6 ? "🌙" : L.dusk > .45 ? "🌇" : "☀️";
   const label = WX.kind === "sun" && L.night > .6 ? "Noite limpa" : WX_LABEL[WX.kind];
-  const txt = planetStage === 2 ? "🌌 Espaço · planeta destruído"
+  const txt = planetStage === 2 ? "🌌 O planeta explodiu · fim de jogo"
     : icon + " " + hh + ":" + mm + " · " + label + (planetStage === 1 ? " · 🌋 lava" : "");
   if (txt !== wxChipCache) { wxChipCache = txt; $("wxChip").textContent = txt; }
 }
@@ -1570,12 +1840,12 @@ function overAuraHex(e) { return e.form > 0 ? FORM_HEX[e.form] : "#fff59d"; }
    SSJ4 ~1,8x; God ~2,0x; e o Blue ~2,55x (feixe de ~122px, quase 6x o da
    base). Acima do Blue a curva continua, mas com retorno decrescente para
    não estourar a tela: Blue Evolution ~2,9x, Instinto Incompleto ~3,3x e
-   Instinto Completo ~3,7x — cada forma nova se destaca da anterior.
+   Instinto Completo ~3,7x e Ultra Ego ~4,1x — cada forma nova se destaca da anterior.
    Dá para ver a força da pessoa no tamanho da esfera, da espessura do
    feixe, dos anéis e da bola de energia. */
 function powerScale(e) {
   const raw = .34 * Math.pow(Math.max(effPower(e), 1) / 620, .42);
-  return clamp(raw <= 2.55 ? raw : 2.55 + (raw - 2.55) * .45, .30, 3.9);
+  return clamp(raw <= 2.55 ? raw : 2.55 + (raw - 2.55) * .45, .30, 4.15);
 }
 function beamWidth(charge, ps) { return 5 + Math.pow(charge, 1.1) * 46 * (ps || 1); }
 function localPlayer() { return entities.find(e => e.id === localId) || null; }
@@ -1750,6 +2020,11 @@ function sfx(name, opts) {
       N(.5, .5, { f0: 2200, f1: 300 }); T(140, 42, .5, "sine", .5);
       T(620, 1500, .42, "sawtooth", .12); break;
     case "boom": N(.65, .58, { f0: 400, f1: 80 }); T(92, 29, .68, "sine", .55); break;
+    case "rumble": { // estrondo grave e longo do planeta se partindo
+      const rd = opts.delay || 0;
+      N(1.7, .5, { f0: 180, f1: 42, delay: rd });
+      T(58, 25, 1.7, "sine", .58, { delay: rd });
+      N(.8, .2, { filter: "bandpass", f0: 320, f1: 90, q: .7, delay: rd + .15 }); break; }
     case "crater": // queda: estrondo + poeira assentando
       N(1.15, .42, { f0: 320, f1: 70 }); T(68, 25, 1.05, "sine", .55);
       N(.9, .16, { filter: "bandpass", f0: 500, f1: 160, q: .6, delay: .12 }); break;
@@ -1962,7 +2237,7 @@ function toast(msg) {
    desenhadas com o mesmo drawWarrior do jogo: estilo, cor da roupa
    e cor de cada forma exatamente como vão ficar na partida. */
 const hairBtnCanvases = [], previewFormCanvases = [];
-const PREVIEW_FORMS = [[0, "Base"], [2, "SSJ1"], [4, "SSJ3"], [7, "Blue"], [10, "Instinto"]];
+const PREVIEW_FORMS = [[0, "Base"], [2, "SSJ1"], [4, "SSJ3"], [7, "Blue"], [10, "Instinto"], [11, "Ultra Ego"]];
 function drawPreview(canvas, styleIdx, form, D, cx, cy) {
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
@@ -2079,6 +2354,7 @@ function enterGame() {
   $("toast").classList.remove("show"); clearTimeout(toastTimer);
   flashT = 0;
   $("menu").classList.add("hidden");
+  $("gameOver").classList.remove("on");
   $("hud").classList.add("on"); $("controls").classList.add("on");
   ensureAudio();
 }
@@ -2091,7 +2367,7 @@ function updateRoomChip() {
 
 /* ---------------- Início de partida ---------------- */
 function startSolo() {
-  mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetWeather(); resetDummy(true); planetStage = 0; planetPendingT = 0; nextId = 1;
+  mode = "solo"; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetWeather(); resetDummy(true); resetPlanet(); nextId = 1;
   const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
   const botBp = [1700, 2800, 1300], botBeam = [1, 3, 5], botHair = [1, 3, 4]; // Chama Alta, Liso Repartido e Selvagem
@@ -2103,7 +2379,7 @@ function startSolo() {
   toast("Treine no boneco (centro), apanhe, fique forte, transforme-se!");
 }
 function startHost(code) {
-  mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetWeather(); resetDummy(true); planetStage = 0; planetPendingT = 0; nextId = 1;
+  mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetWeather(); resetDummy(true); resetPlanet(); nextId = 1;
   const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
   enterGame(); updateRoomChip(); sfx("join");
@@ -2112,7 +2388,7 @@ function startHost(code) {
   toast("Sala " + code + " — aguardando amigo…");
 }
 function startGuest(code) {
-  mode = "guest"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetDummy(true); planetStage = 0; planetPendingT = 0;
+  mode = "guest"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetDummy(true); resetPlanet();
   enterGame(); updateRoomChip(); sfx("join");
   addFeed("Conectado à sala " + code + "!");
   addFeed("🥋 Boneco de treino no centro do mapa: bata nele p/ ganhar poder!");
@@ -2127,6 +2403,41 @@ function genCode() {
 }
 function peerReady() { return typeof Peer !== "undefined"; }
 $("btnSolo").addEventListener("click", () => { ensureAudio(); sfx("click"); startSolo(); });
+/* Sair da partida (fim de jogo): desconecta da sala e volta ao menu,
+   mantendo nome, cabelo e cor escolhidos. */
+function disconnectPeer() {
+  try { conns.forEach((id, conn) => conn.close()); } catch (e) { }
+  conns.clear();
+  try { if (hostConn) hostConn.close(); } catch (e) { }
+  hostConn = null;
+  try { if (peer) peer.destroy(); } catch (e) { }
+  peer = null;
+}
+function backToMenu() {
+  disconnectPeer();
+  mode = "menu"; localId = null; roomCode = "";
+  $("gameOver").classList.remove("on");
+  $("hud").classList.remove("on"); $("controls").classList.remove("on");
+  $("menu").classList.remove("hidden");
+  setStatus("");
+  resetDestruction(); resetWeather(); initDemo(); refreshMenuPreview();
+}
+$("btnGoHome").addEventListener("click", () => { ensureAudio(); sfx("click"); backToMenu(); });
+$("btnGoSolo").addEventListener("click", () => { ensureAudio(); sfx("click"); disconnectPeer(); startSolo(); });
+$("btnGoCreate").addEventListener("click", () => {
+  ensureAudio(); sfx("click");
+  backToMenu(); // nome/cabelo/cor ficam; se falhar, o aviso aparece no menu
+  if (!peerReady()) { setStatus("Multiplayer indisponível agora (PeerJS não carregou). Jogue sozinho contra os bots!", true); return; }
+  setStatus("Criando sala…"); $("btnCreate").disabled = true;
+  createRoom(0);
+});
+$("btnGoJoin").addEventListener("click", () => {
+  ensureAudio(); sfx("click");
+  const code = $("goRoomCodeInput").value.trim().toUpperCase();
+  backToMenu();
+  $("roomCodeInput").value = code;
+  $("btnJoin").click(); // mesmo fluxo de entrar do menu (valida o código)
+});
 $("btnCreate").addEventListener("click", () => {
   ensureAudio(); sfx("click");
   if (!peerReady()) { setStatus("Multiplayer indisponível agora (PeerJS não carregou). Jogue sozinho contra os bots!", true); return; }
@@ -2194,7 +2505,10 @@ $("btnJoin").addEventListener("click", () => {
       else if (msg.type === "full") fail("Essa sala já está cheia (4 jogadores).");
     });
     hostConn.on("close", () => {
-      if (mode === "guest") { toast("Conexão com a sala caiu."); addFeed("Você foi desconectado."); setTimeout(() => location.reload(), 2600); }
+      if (mode === "guest" && planetOver) { // fim de jogo: fica na tela de opções
+        toast("O host saiu da sala."); addFeed("O host saiu — crie uma nova sala ou volte ao início.");
+        hostConn = null;
+      } else if (mode === "guest") { toast("Conexão com a sala caiu."); addFeed("Você foi desconectado."); setTimeout(() => location.reload(), 2600); }
       else fail("Não consegui entrar. Confira o código e se seu amigo criou a sala.");
     });
     hostConn.on("error", () => fail("Erro de conexão. Confira o código e tente de novo."));
@@ -2237,7 +2551,8 @@ function broadcastState() {
     projs: projectiles.map(pr => ({ id: pr.id, x: Math.round(pr.x), y: Math.round(pr.y), vx: Math.round(pr.vx), vy: Math.round(pr.vy),
       cidx: pr.cidx, r: Math.round(pr.r), flying: pr.flying })), // bolas repelidas voando
     dummy: { a: +DUMMY.ang.toFixed(3), v: +DUMMY.vel.toFixed(3), h: DUMMY.hits }, // balanço do boneco
-    planet: planetStage }; // 0 normal · 1 lava · 2 espaço
+    planet: planetStage, // 0 normal · 1 lava · 2 explodiu (fim de jogo)
+    doom: planetOver ? -1 : planetDoom ? +planetDoom.t.toFixed(1) : null };
   eventQueue = [];
   conns.forEach((id, conn) => { if (conn.open) conn.send(msg); });
 }
@@ -2267,12 +2582,22 @@ function applySnapshot(msg) {
   });
   entities = entities.filter(e => seen.has(e.id));
   if (msg.dummy) { // boneco de treino: host manda o balanço, guest acompanha
-    DUMMY.active = true;
+    DUMMY.active = !planetOver;
     DUMMY.ang = lerp(DUMMY.ang, clamp(msg.dummy.a || 0, -.55, .55), .65);
     DUMMY.vel = msg.dummy.v || 0; DUMMY.hits = msg.dummy.h || 0;
   }
   if (msg.planet !== undefined && clamp(msg.planet | 0, 0, 2) !== planetStage)
     applyPlanetStage(msg.planet); // entrou no meio / perdeu o evento: acompanha o host
+  if (msg.doom !== undefined) { // relógio da morte do planeta (60s) e o fim
+    if (msg.doom === -1) {
+      if (!planetOver) { planetDoom = null; planetOver = true; applyPlanetStage(2);
+        if (gameOverShowT <= 0) gameOverShowT = 1.2; }
+    } else if (msg.doom !== null && msg.doom >= 0 && !planetOver) {
+      if (!planetDoom) planetDoom = { t: msg.doom, blastT: 1, crackT: 1, boltT: 5,
+        rumbleT: 1, msgStage: 0, countStage: 6, ashAcc: 0 };
+      else if (Math.abs(planetDoom.t - msg.doom) > 1.6) planetDoom.t = msg.doom;
+    }
+  }
   vanish = msg.vanish ? { aId: msg.vanish.a, bId: msg.vanish.b, x: msg.vanish.x, y: msg.vanish.y, balance: msg.vanish.bal || 0 } : null;
   if (msg.projs) projectiles = msg.projs.map(pr => ({ id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy,
     cidx: pr.cidx || 0, r: pr.r || 26, flying: !!pr.flying, t: 0, life: 9, visual: true }));
@@ -2327,36 +2652,110 @@ function handleEvent(ev) {
     sfx("dummyHit", { x: DUMMY.x, y: DUMMY.y - 60, vol: clamp(.45 + (ev.p || 2) * .14, .45, 1.15), rate: rand(.9, 1.12) });
     if (nearLocal(DUMMY.x, DUMMY.y, 560)) cam.shake = Math.max(cam.shake, 1.6 + (ev.p || 2) * .8);
   }
-  else if (ev.k === "planet") { // DESTRUIÇÃO DO PLANETA (lava -> espaço)
-    applyPlanetStage(ev.stage);
-    const space = planetStage >= 2;
-    flashT = 1; flashColor = space ? "210,230,255" : "255,190,120";
+  else if (ev.k === "planet") { // 1ª DESTRUIÇÃO: mapa vira pedra e lava
+    applyPlanetStage(1);
+    flashT = 1; flashColor = "255,190,120";
     cam.shake = Math.max(cam.shake, 30);
-    showBigText(space ? "O PLANETA EXPLODIU!" : "O PLANETA NÃO AGUENTOU!",
-      space ? "Agora a luta é no espaço — flutuando entre as estrelas!"
-            : "O mapa virou pedra e lava — todo mundo caiu e volta mais forte!",
-      space ? "#bfeaff" : "#ffb74d");
+    showBigText("O PLANETA NÃO AGUENTOU!",
+      "O mapa virou pedra e lava — todo mundo caiu e volta mais forte!", "#ffb74d");
     sfx("clashEnd", { x: cam.x, y: cam.y, vol: 1.25 });
     sfx("boom", { x: cam.x, y: cam.y, vol: 1.2, delay: .12 });
     sfx("thunder", { x: cam.x, y: cam.y, vol: 1.3, delay: .25 });
     sfx("crater", { x: cam.x, y: cam.y, vol: 1.1, delay: .4 });
-    // destruição se espalhando pela tela: explosões, anéis e destroços.
-    // Contagens contidas e escalonadas no tempo p/ não travar o celular
-    // no frame do evento (antes eram 30 explosões gigantes de uma vez).
+    // destruição se espalhando pela tela: explosões, anéis e destroços,
+    // contidos e escalonados p/ não travar o celular no frame do evento
     if (particles.length > 240) particles.splice(0, particles.length - 240);
     for (let i = 0; i < 18; i++) {
       const ex = cam.x + rand(-780, 780), ey = cam.y + rand(-500, 500);
       particles.push({ kind: "fxboom", x: ex, y: ey, r: rand(50, 125), vr: rand(60, 150),
-        vr2: rand(-2, 2), rot: rand(0, 6), t: -i * .06, life: rand(.7, 1.2), cidx: space ? 6 : 2 });
+        vr2: rand(-2, 2), rot: rand(0, 6), t: -i * .06, life: rand(.7, 1.2), cidx: 2 });
       if (i % 3 === 0) particles.push({ kind: "ring", x: ex, y: ey, r: 14, vr: rand(420, 760),
-        t: -i * .05, life: .8, c: space ? "#bfeaff" : "#ffab40" });
-      spawnSparks(ex, ey, space ? "#dbeafe" : "#ffb300", 5);
+        t: -i * .05, life: .8, c: "#ffab40" });
+      spawnSparks(ex, ey, "#ffb300", 5);
     }
     for (let i = 0; i < 28 && particles.length < 420; i++)
       particles.push({ kind: "pebble", x: cam.x + rand(-760, 760), y: cam.y + rand(-480, 480),
         vx: rand(-420, 420), vy: rand(-520, -140), t: 0, life: rand(.8, 1.9),
-        c: space ? ["#8d99ae", "#5c677d", "#cbd5e1"][i % 3] : ["#3a2a1a", "#ff8a3d", "#ffb300", "#241a16"][i % 4],
+        c: ["#3a2a1a", "#ff8a3d", "#ffb300", "#241a16"][i % 4],
         r: rand(3, 8), rot: rand(0, 6), vr: rand(-11, 11) });
+  }
+  else if (ev.k === "doomstart") { // começa a morte do planeta (60s)
+    if (!planetDoom && !planetOver)
+      planetDoom = { t: 0, blastT: 1, crackT: 1, boltT: 5, rumbleT: 1,
+        msgStage: 0, countStage: 6, ashAcc: 0 };
+    flashT = Math.max(flashT, .8); flashColor = "255,140,80";
+    cam.shake = Math.max(cam.shake, 16);
+    showBigText("O PLANETA ESTÁ MORRENDO!",
+      "Explosão total em 60 segundos — lutem até o fim!", "#ff7043");
+    sfx("rumble", { x: cam.x, y: cam.y, vol: 1.2 });
+    sfx("thunder", { x: cam.x, y: cam.y, vol: 1.25, delay: .15 });
+    sfx("boom", { x: cam.x, y: cam.y, vol: 1.1, delay: .3 });
+    particles.push({ kind: "ring", x: cam.x, y: cam.y, r: 20, vr: 900, t: 0, life: .9, c: "#ff7043" });
+    updateDoomChip();
+  }
+  else if (ev.k === "doomblast") { // explosão da destruição lenta (cresce com o tempo)
+    const r = ev.r || 80;
+    if (particles.length < 440)
+      particles.push({ kind: "fxboom", x: ev.x, y: ev.y, r, vr: rand(50, 110),
+        vr2: rand(-2, 2), rot: rand(0, 6), t: 0, life: rand(.75, 1.25), cidx: 2 });
+    particles.push({ kind: "ring", x: ev.x, y: ev.y, r: 14, vr: 380 + r * 2.2, t: 0, life: .8, c: "#ffab40" });
+    spawnSparks(ev.x, ev.y, "#ffb300", Math.min(16, 5 + Math.round(r / 16)));
+    for (let i = 0; i < 10 + r / 16 && particles.length < 450; i++) // pedaços do chão voando
+      particles.push({ kind: "pebble", x: ev.x + rand(-r * .5, r * .5), y: ev.y + rand(-r * .3, r * .3),
+        vx: rand(-380, 380), vy: rand(-560, -160), t: 0, life: rand(.8, 1.8),
+        c: ["#3a2a1a", "#241a16", "#ff8a3d", "#ffb300", "#5c4633"][i % 5],
+        r: rand(3.5, 6 + r / 22), rot: rand(0, 6), vr: rand(-11, 11) });
+    for (let i = 0; i < 4 && particles.length < 450; i++)
+      particles.push({ kind: "smoke", x: ev.x + rand(-r * .4, r * .4), y: ev.y + rand(-14, 10),
+        vx: rand(-46, 46), vy: rand(-105, -45), t: 0, life: rand(.9, 1.7), r: rand(13, 13 + r / 7) });
+    sfx("boom", { x: ev.x, y: ev.y, vol: clamp(.55 + r / 320, .55, 1.25) });
+    if (r > 150) sfx("crater", { x: ev.x, y: ev.y, vol: .9, delay: .08 });
+    if (nearLocal(ev.x, ev.y, 900)) cam.shake = Math.max(cam.shake, 4 + r / 16);
+  }
+  else if (ev.k === "doomcrack") { // rachadura de lava nova no chão
+    if (Array.isArray(ev.pts) && ev.pts.length > 1) {
+      doomCracks.push({ pts: ev.pts, w: ev.w || 9, born: gameTime });
+      if (doomCracks.length > 90) doomCracks.shift(); // teto p/ o celular
+      const p0 = ev.pts[0];
+      if (nearLocal(p0[0], p0[1], 780)) {
+        sfx("crackle", { x: p0[0], y: p0[1], vol: .8 });
+        cam.shake = Math.max(cam.shake, 3.2);
+      }
+    }
+  }
+  else if (ev.k === "doombolt") { // raio vermelho da destruição
+    spawnStormBolt(ev.x, ev.y, { r: ev.r, color: "#ff7043", flashRgb: "255,170,120" });
+  }
+  else if (ev.k === "planetfinal") { // EXPLOSÃO TOTAL: todo mundo morre, fim de jogo
+    planetDoom = null; planetOver = true;
+    applyPlanetStage(2); // fundo: só o espaço com destroços do planeta
+    DUMMY.active = false;
+    entities.forEach(e => { e.hp = 0; e.dead = true; e.respawnT = 9999; e.beam = null; e.guarding = false; });
+    flashT = 2.4; flashColor = "255,244,220"; // clarão enorme, demora a sair
+    cam.shake = Math.max(cam.shake, 44);
+    showBigText("O PLANETA EXPLODIU!", "Todo mundo morreu. Fim de jogo.", "#ffab91");
+    sfx("clashEnd", { x: cam.x, y: cam.y, vol: 1.4 });
+    sfx("boom", { x: cam.x, y: cam.y, vol: 1.4, delay: .1 });
+    sfx("rumble", { x: cam.x, y: cam.y, vol: 1.4, delay: .25 });
+    sfx("thunder", { x: cam.x, y: cam.y, vol: 1.4, delay: .45 });
+    sfx("crater", { x: cam.x, y: cam.y, vol: 1.2, delay: .7 });
+    if (particles.length > 200) particles.splice(0, particles.length - 200);
+    for (let i = 0; i < 26; i++) { // explosões gigantes escalonadas pela tela
+      const ex = cam.x + rand(-900, 900), ey = cam.y + rand(-560, 560);
+      particles.push({ kind: "fxboom", x: ex, y: ey, r: rand(90, 230), vr: rand(60, 160),
+        vr2: rand(-2, 2), rot: rand(0, 6), t: -i * .07, life: rand(.9, 1.6), cidx: 2 });
+      if (i % 3 === 0) particles.push({ kind: "ring", x: ex, y: ey, r: 16, vr: rand(560, 980),
+        t: -i * .06, life: 1, c: "#ffe0b2" });
+      spawnSparks(ex, ey, "#ffd54f", 6);
+    }
+    particles.push({ kind: "ring", x: cam.x, y: cam.y, r: 30, vr: 1500, t: 0, life: 1.5, c: "#ffffff" });
+    for (let i = 0; i < 40 && particles.length < 440; i++) // destroços do planeta voando
+      particles.push({ kind: "pebble", x: cam.x + rand(-860, 860), y: cam.y + rand(-520, 520),
+        vx: rand(-560, 560), vy: rand(-640, -140), t: 0, life: rand(1, 2.4),
+        c: ["#8d99ae", "#5c677d", "#ff8a3d", "#3a2a1a", "#cbd5e1"][i % 5],
+        r: rand(3.5, 11), rot: rand(0, 6), vr: rand(-11, 11) });
+    gameOverShowT = 3.4; // segura o espetáculo, depois mostra as opções
+    updateDoomChip();
   }
   else if (ev.k === "water") { spawnWaterFx(ev.x, ev.y, ev.str || .5, ev.ang || 0); }
   else if (ev.k === "shock") { // onda de impacto da defesa
@@ -2861,7 +3260,7 @@ function checkUnlock(e) {
 /* Transformação: durante TODA a sequência o personagem fica INVULNERÁVEL
    (damage/launchBody/deflectHit cuidam disso). A PRIMEIRA vez de cada
    jogador em cada forma é dramática igual ao anime: demora bem mais
-   (~2,8s na Fúria até ~5s no Instinto Superior Completo), com vários raios caindo, chão
+   (~2,8s na Fúria até ~5,2s no Ultra Ego, com raios roxos), com vários raios caindo, chão
    rachando/destruindo, pedras levitando, flashes em etapas e a explosão
    de aura no pico — quando o cabelo muda. Nas próximas vezes na mesma
    forma é bem mais rápido (~1,0-1,4s). Voltar à base é instantâneo. */
@@ -2970,6 +3369,10 @@ function updateTransform(e, dt) {
     pushEvent({ k: "ring", x: e.x, y: e.y - 42 - e.z * 46, c: FORM_HEX[target] });
     if (first) pushEvent({ k: "ring", x: e.x, y: e.y + 4, c: "#ffffff" });
     pushEvent({ k: "hit", x: e.x, y: e.y - 44 - e.z * 46, c: FORM_HEX[target], n: (first ? 48 : 24) + target * (first ? 14 : 9), snd: "transform" });
+    if (target === 11) { // Ultra Ego: explosão roxa de destruição no pico
+      pushEvent({ k: "boom", x: e.x, y: e.y - 44 - e.z * 46, big: true, cidx: 3 });
+      pushEvent({ k: "ring", x: e.x, y: e.y - 44 - e.z * 46, c: "#e879f9" });
+    }
     pushEvent({ k: "snd", snd: "thunder", x: e.x, y: e.y - 44 - e.z * 46, vol: first ? 1.25 : .9 });
     if (first) for (let i = 0; i < 7 + target; i++) // explosão de raios no pico
       pushEvent({ k: "bolt", x: Math.round(e.x + rand(-190, 190)), y: Math.round(e.y + rand(-22, 36)), c: formBoltColor(target) });
@@ -3694,10 +4097,11 @@ function startClash(a, b) {
   if (mode !== "guest") addFeed("CHOQUE DE PODERES: " + a.name + " x " + b.name + "!");
   cam.shake = Math.max(cam.shake, 10);
   /* 30% de destruir o planeta — SÓ em choque entre FORTES: os dois
-     lados em Blue ou acima (Blue, Evolution, Instinto) ou com poder
-     de luta equivalente. Choque de fracos NUNCA destrói o mapa. */
+     lados em Blue ou acima (Blue, Evolution, Instinto, Ultra Ego) ou
+     com poder de luta equivalente. Choque de fracos NUNCA destrói o
+     mapa; durante os 60s da morte do planeta não sorteia de novo. */
   const strongSide = e => e.form >= 7 || effPower(e) >= 65000;
-  if (mode !== "menu" && mode !== "guest" && planetStage < 2 &&
+  if (mode !== "menu" && mode !== "guest" && planetStage < 2 && !planetDoom && !planetOver &&
       strongSide(a) && strongSide(b) &&
       planetPendingT <= 0 && Math.random() < PLANET_CHANCE) {
     planetPendingT = rand(1.5, 2.6);
@@ -3916,7 +4320,8 @@ function updateEntity(e, dt) {
     e.seen.punchSeq = e.input.punchSeq; e.seen.punchRelSeq = e.input.punchRelSeq;
     e.seen.dashSeq = e.input.dashSeq; e.dashT = 0;
     e.punchCharge = 0; e.punchHoldT = 0; e.punchQueued = 0; e.guarding = false;
-    e.respawnT -= dt; if (e.respawnT <= 0) respawn(e); return;
+    if (!planetOver) { e.respawnT -= dt; if (e.respawnT <= 0) respawn(e); } // explosão total: ninguém volta
+    return;
   }
   const inp = e.input;
   e.punchCd = Math.max(0, e.punchCd - dt);
@@ -4645,11 +5050,20 @@ function hexA(hex, a) {
    halos de aura/feixe furando a escuridão, vaga-lumes, chuva e clarão. */
 function drawAtmosphere(scale, shX, shY) {
   const L = wxLight();
-  const inSpace = planetStage === 2; // no espaço não há céu, clima nem dia/noite
-  const sunGlow = inSpace ? 0 : L.sun * .085 * clamp(1 - WX.cloud, 0, 1);
+  const inSpace = planetStage === 2; // planeta explodiu: só o espaço atrás da tela de fim
+  const doomP = doomProgress();
+  const sunGlow = inSpace ? 0 : L.sun * .085 * clamp(1 - WX.cloud, 0, 1) * (1 - doomP);
   if (planetStage === 1) { // calor da lava tingindo o ar
-    ctx.fillStyle = "rgba(255,90,20," + (.06 + Math.sin(gameTime * 1.7) * .018) + ")";
+    ctx.fillStyle = "rgba(255,90,20," + (.06 + doomP * .08 + Math.sin(gameTime * 1.7) * .018) + ")";
     ctx.fillRect(0, 0, W, H);
+  }
+  if (planetStage === 1 && doomP > 0) { // morte do planeta: céu escurecendo, lava brilhando de baixo
+    ctx.fillStyle = "rgba(12,4,24," + (doomP * .52) + ")";
+    ctx.fillRect(0, 0, W, H);
+    const dg = ctx.createLinearGradient(0, H, 0, H * .32);
+    dg.addColorStop(0, "rgba(255,61,0," + (.10 + doomP * .30 + Math.sin(gameTime * 2.4) * .03) + ")");
+    dg.addColorStop(1, "rgba(255,61,0,0)");
+    ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
   }
   if (sunGlow > .008) { ctx.fillStyle = "rgba(255,238,180," + sunGlow + ")"; ctx.fillRect(0, 0, W, H); }
   if (!inSpace && L.dusk > .03) {
@@ -4663,7 +5077,7 @@ function drawAtmosphere(scale, shX, shY) {
   const gray = inSpace ? 0 : WX.cloud * .06 + WX.rain * .09 + WX.storm * .09;
   if (gray > .01) { ctx.fillStyle = "rgba(72,86,108," + gray + ")"; ctx.fillRect(0, 0, W, H); }
   if (!inSpace && L.night > .01) { ctx.fillStyle = "rgba(7,12,42," + L.night * .54 + ")"; ctx.fillRect(0, 0, W, H); }
-  const darkBoost = inSpace ? 1 : L.night * .85 + L.dusk * .35 + WX.storm * .30;
+  const darkBoost = inSpace ? 1 : L.night * .85 + L.dusk * .35 + WX.storm * .30 + doomP * .8;
   if (darkBoost > .04) {
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const halo = (wx, wy, r, hex, a) => {
@@ -5013,7 +5427,7 @@ function drawAuraLayer(e, x, by, t) {
   const { key, alpha, inten, effForm } = st;
   const ch = e.chargeBeam || 0; // aura cresce junto com a carga do poder
   const psA = ch > 0 ? Math.min(powerScale(e), 2.2) : 1;
-  const dens = effForm === 8 ? 1.12 : effForm === 5 ? 1.06 : effForm === 10 ? 1.08 : 1;
+  const dens = effForm === 11 ? 1.15 : effForm === 8 ? 1.12 : effForm === 5 ? 1.06 : effForm === 10 ? 1.08 : 1;
   let w = (94 + effForm * 2.4 + ch * 30 * psA) * (1 + inten * .36) * dens;
   let h = (150 + effForm * 3.6 + ch * 38 * psA) * (1 + inten * .44) * dens;
   const cy = by - 40; // centro do corpo: chama fecha nos pés e sobe acima da cabeça
@@ -5062,7 +5476,7 @@ function drawAuraLayer(e, x, by, t) {
     ctx.save(); ctx.globalAlpha = a;
     if (effForm >= 8 && i % 2 === 0) { // estrela de 4 pontas: Evolution e Instinto
       const r = 2.4 + (Math.sin(seed * 5.7) * .5 + .5) * 3.4;
-      ctx.fillStyle = effForm >= 9 && i % 4 === 0 ? "#c9b8ff" : "#ffffff";
+      ctx.fillStyle = effForm === 11 ? "#e879f9" : effForm >= 9 && i % 4 === 0 ? "#c9b8ff" : "#ffffff";
       ctx.beginPath();
       ctx.moveTo(sx, sy - r * 1.7); ctx.quadraticCurveTo(sx, sy, sx + r * 1.7, sy);
       ctx.quadraticCurveTo(sx, sy, sx, sy + r * 1.7); ctx.quadraticCurveTo(sx, sy, sx - r * 1.7, sy);
@@ -5085,17 +5499,41 @@ function drawAuraLayer(e, x, by, t) {
     ctx.beginPath(); ctx.ellipse(sx, sy, 9 + cyc * 15, 15 + cyc * 22, 0, 0, 7); ctx.fill();
     ctx.restore();
   }
+  if (effForm === 11) for (let i = 0; i < 9; i++) { // partículas de DESTRUIÇÃO: orbes roxos escuros subindo e se desfazendo
+    const seed = i * 67.3 + e.id * 31.9;
+    const cyc = (t * (.30 + (Math.sin(seed) * .5 + .5) * .3) + seed * .41) % 1;
+    const sx = x + Math.sin(seed * 1.93) * w * .46 * (1 - cyc * .4) + Math.sin(t * 2.4 + seed) * 5;
+    const sy = cy + h * (.22 - cyc * 1.05);
+    const r = 3 + (Math.sin(seed * 4.1) * .5 + .5) * 5.5;
+    ctx.save();
+    ctx.globalAlpha = Math.sin(cyc * Math.PI) * alpha;
+    if (i % 3 === 0) { // fragmento se desintegrando (quadradinho girando)
+      ctx.translate(sx, sy); ctx.rotate(t * 2.2 + seed);
+      ctx.fillStyle = "#7e22ce"; ctx.fillRect(-r * .7, -r * .7, r * 1.4, r * 1.4);
+      ctx.fillStyle = "#e879f9"; ctx.fillRect(-r * .32, -r * .32, r * .64, r * .64);
+    } else { // orbe de energia da destruição: núcleo escuro, borda magenta
+      const og = ctx.createRadialGradient(sx, sy, .5, sx, sy, r * 1.7);
+      og.addColorStop(0, "rgba(30,0,55,.95)");
+      og.addColorStop(.55, "rgba(126,34,206,.9)");
+      og.addColorStop(.82, "rgba(232,121,249,.85)");
+      og.addColorStop(1, "rgba(232,121,249,0)");
+      ctx.fillStyle = og;
+      ctx.beginPath(); ctx.arc(sx, sy, r * 1.7, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
   // raios elétricos estalando ao redor: SSJ2 é o clássico (muitos e
   // longos), SSJ3/Blue/Evolution têm alguns; SSJ4 troca pela chama
   // carmesim e o Instinto pelos brilhos. Transformando/disputando,
   // qualquer forma solta raios.
-  const boltN = effForm === 5 || effForm >= 9 ? (e.transT > 0 ? 4 : 0)
+  const boltN = effForm === 11 ? (e.transT > 0 ? 7 : 4)
+    : effForm === 5 || effForm >= 9 ? (e.transT > 0 ? 4 : 0)
     : effForm === 3 ? 7 : effForm === 4 ? 5 : (effForm === 7 || effForm === 8) ? 4
     : (e.transT > 0 || e.pushing || (e.powering && effForm >= 2)) ? 4 : 0;
   if (boltN) {
-    ctx.strokeStyle = effForm >= 7 ? "rgba(190,240,255,.95)" : "rgba(255,248,180,.95)";
+    ctx.strokeStyle = effForm === 11 ? "rgba(232,121,249,.95)" : effForm >= 7 ? "rgba(190,240,255,.95)" : "rgba(255,248,180,.95)";
     ctx.lineWidth = 1.7 + inten * .7; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.shadowColor = effForm >= 7 ? "#7dd3fc" : "#fde047"; ctx.shadowBlur = 7;
+    ctx.shadowColor = effForm === 11 ? "#c026d3" : effForm >= 7 ? "#7dd3fc" : "#fde047"; ctx.shadowBlur = 7;
     for (let i = 0; i < boltN + Math.round(inten * 2); i++) {
       const seed = Math.floor(t * 12) * 31 + i * 57 + e.id * 101;
       const a0 = (Math.sin(seed) * .5 + .5) * Math.PI * 2;
@@ -5194,7 +5632,7 @@ function drawSayan(e, t) {
     ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x, gy - 30, 16 + Math.sin(t * 5) * 2, 0, 7); ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.font = "800 13px Trebuchet MS, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(Math.ceil(e.respawnT), x, gy - 25);
+    if (!planetOver) ctx.fillText(Math.ceil(e.respawnT), x, gy - 25);
     drawNameplate(e, x, gy - 62);
     ctx.restore(); return;
   }
@@ -5299,7 +5737,7 @@ function drawSayan(e, t) {
   {
     // SSJ4 e Blue Evolution são mais musculosos: só mais LARGOS — a altura
     // do corpo é a mesma em qualquer forma/estado (sem pulo de tamanho).
-    const bulkW = drawForm === 5 ? 1.06 : drawForm === 8 ? 1.09 : 1;
+    const bulkW = drawForm === 11 ? 1.10 : drawForm === 5 ? 1.06 : drawForm === 8 ? 1.09 : 1; // Ultra Ego: músculos mais definidos
     const D = 118; // célula da tilesheet desenhada (guerreiro ~92px)
     ctx.save();
     ctx.translate(x + e.faceX * lunge + (jitter ? rand(-jitter, jitter) : 0), by + 3);
@@ -5756,12 +6194,14 @@ function render(t) {
     ctx.fillStyle = lavaPattern;
     ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
     const cellP = 540; // poças de lava menores (grade determinística, pulsando)
+    const doomP = doomProgress(); // nos 60s finais a lava sobe: poças maiores e mais delas
     for (let gx = Math.floor(vx0 / cellP); gx <= Math.floor(vx1 / cellP); gx++)
       for (let gy = Math.floor(vy0 / cellP); gy <= Math.floor(vy1 / cellP); gy++) {
         const rng = mulberry((gx * 2246822519 ^ gy * 3266489917) | 0);
-        if (rng() < .42) continue;
+        if (rng() < .42 - doomP * .26) continue;
         const px = gx * cellP + rng() * cellP, py = gy * cellP + rng() * cellP;
-        const pr = 34 + rng() * 78, pulse = .85 + Math.sin(t * 2.1 + rng() * 6.28) * .15;
+        const pr = (34 + rng() * 78) * (1 + doomP * 1.6),
+          pulse = .85 + Math.sin(t * (2.1 + doomP * 2.4) + rng() * 6.28) * .15;
         const g = ctx.createRadialGradient(px, py, 2, px, py, pr);
         g.addColorStop(0, "rgba(255,224,130," + .95 * pulse + ")");
         g.addColorStop(.45, "rgba(255,122,0," + .92 * pulse + ")");
@@ -5801,6 +6241,19 @@ function render(t) {
   }
   if (planetStage === 1) LAKES.forEach(L => { if (inView(L.x, L.y, L.rx)) drawLavaLake(L, t); });
   else if (planetStage === 0) LAKES.forEach(L => { if (inView(L.x, L.y, L.rx)) drawLake(L, t); });
+  if (planetStage === 1 && doomCracks.length) { // rachaduras de lava se espalhando (morte do planeta)
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    doomCracks.forEach((c, i) => {
+      if (!c.pts.some(([px, py]) => inView(px, py, 240))) return;
+      const glow = .75 + .25 * Math.sin(t * 3.2 + i * 1.7);
+      const path = () => { ctx.beginPath();
+        c.pts.forEach(([px, py], k) => k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); };
+      ctx.strokeStyle = "rgba(20,8,4,.92)"; ctx.lineWidth = c.w * 2.1; path(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,87,34," + (.55 * glow) + ")"; ctx.lineWidth = c.w * 1.15; path(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,213,79," + (.85 * glow) + ")"; ctx.lineWidth = Math.max(1.6, c.w * .42); path(); ctx.stroke();
+    });
+    ctx.restore();
+  }
   if (planetStage < 2) scorchMarks.forEach(mk => {
     if (!inView(mk.x, mk.y, mk.r)) return;
     if (burntStamp) { // chão queimado com brasas (tile aprovado)
@@ -6014,6 +6467,10 @@ function render(t) {
       ctx.shadowBlur = 0; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
       ctx.beginPath(); p.pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
       ctx.restore();
+    } else if (p.kind === "ash") { // cinza e brasa caindo na morte do planeta
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.8); ctx.fillStyle = p.c;
+      if (p.c === "#ffb300") { ctx.globalCompositeOperation = "lighter"; ctx.shadowColor = "#ff8a3d"; ctx.shadowBlur = 7; }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.restore();
     } else if (p.kind === "ripple") { // respingo da chuva no chão / lago
       ctx.save(); ctx.globalAlpha = a * .55; ctx.strokeStyle = "#dff2ff"; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .42, 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -6071,7 +6528,7 @@ function render(t) {
   const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.max(W, H) * .78);
   vg.addColorStop(0, "rgba(0,0,0,0)");
   vg.addColorStop(1, planetStage === 2 ? "rgba(2,4,18,.5)"
-    : planetStage === 1 ? "rgba(40,8,0,.46)"
+    : planetStage === 1 ? "rgba(40,8,0," + (.46 + doomProgress() * .26) + ")"
     : "rgba(0,20,5," + (.34 + wxLight().night * .22 + WX.storm * .12) + ")");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   // flash de transformação / choque
@@ -6117,7 +6574,7 @@ function updateHud() {
   const me = localPlayer(); if (!me) return;
   updateWxChip(); // relógio + clima no canto da tela
   $("pnameTxt").textContent = me.name;
-  $("pform").textContent = me.dead ? "Caído…"
+  $("pform").textContent = me.dead ? (planetOver ? "Morreu na explosão 💥" : "Caído…")
     : me.transT > 0 ? "Transformando p/ " + formShort(me.transTarget) + " · INVULNERÁVEL" + (me.transFirst ? " ★" : "")
     : formShort(me.form) + (me.form > 0 ? " ×" + FORM[me.form].mult.toLocaleString("pt-BR") : "") + (me.dashT > 0 ? " · VOO RÁPIDO!" : me.flying ? " · voando" : "");
   $("pform").style.color = me.transT > 0 ? FORM_HEX[me.transTarget] : me.form > 0 ? FORM_HEX[me.form] : "#ffd94d";
@@ -6134,7 +6591,7 @@ function updateHud() {
     $("nextForm").textContent = me.bpBase * OVERCHARGE_MAX < need
       ? "Próxima forma (" + FORM[me.unlocked + 1].name + " ×" + FORM[me.unlocked + 1].mult.toLocaleString("pt-BR") + "): apanhe ou treine no boneco (centro) p/ base " + need.toLocaleString("pt-BR")
       : "Segure CARREGAR KI até " + need.toLocaleString("pt-BR") + " p/ desbloquear " + FORM[me.unlocked + 1].name + "!";
-  } else $("nextForm").textContent = "Todas as formas desbloqueadas — até o Instinto Superior Completo ×24!";
+  } else $("nextForm").textContent = "Todas as formas desbloqueadas — até o ULTRA EGO ×32!";
   $("btnTrans").classList.toggle("locked", me.unlocked === 0);
   $("btnGuard").classList.toggle("guarding", !!me.guarding);
   $("btnGuard").classList.toggle("locked", me.ki <= 0); // sem Ki não defende
@@ -6258,6 +6715,12 @@ function drawMinimap() {
     mmGray = planetStage === 0 ? WX.rain * .18 + WX.storm * .14 : 0;
   if (mmNight > .02) { g.fillStyle = "rgba(7,12,42," + mmNight * .5 + ")"; g.fillRect(0, 0, mm.width, mm.height); }
   if (mmGray > .02) { g.fillStyle = "rgba(72,86,108," + mmGray + ")"; g.fillRect(0, 0, mm.width, mm.height); }
+  if (doomCracks.length) { // rachaduras de lava se espalhando pelo minimapa
+    g.strokeStyle = "rgba(255,122,0,.9)"; g.lineWidth = 1.6; g.lineCap = "round";
+    doomCracks.forEach(c => { g.beginPath();
+      c.pts.forEach(([px, py], k) => k ? g.lineTo(px * sx, py * sy) : g.moveTo(px * sx, py * sy));
+      g.stroke(); });
+  }
   trees.forEach(tr => { // árvore pegando fogo pisca no minimapa
     if (!tr.burning || tr.dead) return;
     g.fillStyle = Math.sin(gameTime * 9) > 0 ? "#ff9800" : "#ff5722";
@@ -6278,8 +6741,8 @@ function drawMinimap() {
 
 /* ---------------- Loop principal ---------------- */
 function initDemo() {
-  entities = []; nextId = 1; resetDummy(false); planetStage = 0; planetPendingT = 0; // menu: sem boneco, só a demo
-  const demoBp = [6500, 11000, 14000, 18000], demoForm = [5, 8, 9, 10]; // SSJ4, Blue Evolution, Instinto Incompleto e Completo
+  entities = []; nextId = 1; resetDummy(false); resetPlanet(); // menu: sem boneco, só a demo
+  const demoBp = [6500, 11000, 18000, 23000], demoForm = [5, 8, 10, 11]; // SSJ4, Blue Evolution, Instinto Completo e Ultra Ego
   for (let i = 0; i < 4; i++) {
     const e = makeEntity(BOT_NAMES[i], true, demoBp[i], [0, 1, 3, 6][i], [4, 1, 3, 2][i]);
     e.unlocked = FORM.length - 1; e.form = demoForm[i]; syncMaxHp(e, true); e.ki = 100;
@@ -6336,9 +6799,12 @@ function frameBody(ts) {
     if (planetPendingT > 0 && mode !== "menu") { // destruição sorteada no choque
       planetPendingT -= dt;
       cam.shake = Math.max(cam.shake, 7 + (2.6 - planetPendingT) * 5); // tremor crescendo
-      if (planetPendingT <= 0 && clashes.length) triggerPlanetDestruction();
-      else if (planetPendingT <= 0) planetPendingT = 0; // choque acabou antes: planeta se salvou
+      if (planetPendingT <= 0 && clashes.length) {
+        if (planetStage === 0) triggerPlanetDestruction(); // 1ª: pedra e lava
+        else startPlanetDoom(); // 2ª: 60s de destruição lenta + explosão total
+      } else if (planetPendingT <= 0) planetPendingT = 0; // choque acabou antes: planeta se salvou
     }
+    updatePlanetDoom(dt); // host/solo gera os eventos da destruição
     entities.forEach(e => { spawnBeamFx(e, dt); spawnPowerFx(e, dt); });
     updateProjectiles(dt); // bolas repelidas (host/solo decide a explosão)
     if (mode === "host") {
@@ -6346,7 +6812,12 @@ function frameBody(ts) {
       if (snapTimer <= 0) { snapTimer = 1 / 18; broadcastState(); }
     } else eventQueue = [];
   }
-  if (mode === "guest") updateProjectiles(dt); // só anima; posição/explosão vêm do host
+  if (mode === "guest") { updateProjectiles(dt); updatePlanetDoom(dt); } // visual/contagem locais; eventos vêm do host
+  if (gameOverShowT > 0) { // explosão total: segura o espetáculo e mostra as opções
+    gameOverShowT -= dt;
+    if (gameOverShowT <= 0 && planetOver) showGameOver();
+  }
+  updateDoomChip();
   if (mode === "menu") entities.forEach(e => spawnPowerFx(e, dt));
   updateDummy(dt); // balanço do boneco de treino (guest acompanha o host)
   updateWeather(dt); // dia/noite + clima rodam em todos os modos (menu incluso)
