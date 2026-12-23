@@ -1,0 +1,12 @@
+# Godot 4
+.godot/
+build/
+*.apk
+*.aab
+# Keystores e segredos
+*.keystore
+*.jks
+*.p12
+.env
+# Exportações
+*.zip

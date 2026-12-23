@@ -1,0 +1,30 @@
+; Mini Sayans — versão Godot (GDScript), paralela à versão HTML
+config_version=5
+
+[application]
+config/name="Mini Sayans"
+config/description="Mini jogo top-down de guerreiros Sayans: treine, transforme-se e lute."
+run/main_scene="res://scenes/boot.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.03, 0.05, 0.13, 1)
+boot_splash/image="res://splash.png"
+boot_splash/show_image=true
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="landscape"
+
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.03, 0.05, 0.13, 1)
