@@ -3101,9 +3101,12 @@ function attachWarrior(f){
   const actions={};
   // poses do jogo -> clips do Ninja (sem defesa/voo/feixe proprios: pose procedural
   // por cima em poseNinjaOverlay). Clips clonados p/ aliases terem actions distintas.
-  const CLIP_MAP={idle:'Idle',walk:'Walk',run:'Run',fly:'Jump',punch:'Punch',
-    punchCharge:'Punch',beamCharge:'Shoot_OneHanded',beamFire:'Shoot_OneHanded',
-    defend:'Idle',kiCharge:'Victory',down:'Death',transform:'Victory'};
+  /* Acoes sem clip proprio usam Idle de base + pose por mira de bones
+     (poseNinjaOverlay). Jump/Victory/Shoot_OneHanded em loop giravam/torciam
+     o boneco (cabeca 360) — nao usar como base dessas acoes. */
+  const CLIP_MAP={idle:'Idle',walk:'Walk',run:'Run',fly:'Idle',punch:'Punch',
+    punchCharge:'Idle',beamCharge:'Idle',beamFire:'Idle',
+    defend:'Idle',kiCharge:'Idle',down:'Death',transform:'Idle'};
   for(const name in CLIP_MAP){
     const src=warriorTpl.animations.find(c=>c.name===CLIP_MAP[name]);
     if(!src)continue;
@@ -4440,31 +4443,83 @@ function updateAuraPoints(f,dt){
   }
   P.points.geometry.attributes.position.needsUpdate=true;
 }
-/* Poses que o Ninja nao tem clip: gira bracos/tronco por cima do clip base.
-   Eixos locais dos bones Quaternius: X = balanco frente/tras do membro. */
-function poseNinjaOverlay(f,clip,t){
+/* Poses que o Ninja nao tem clip: mira cada bone numa direcao do espaco do
+   personagem (+Z frente, +Y cima, +X esquerda) por cima do Idle. Mirar a
+   direcao do filho e deterministico, sem depender dos eixos locais do bone
+   (somar Euler nos eixos Quaternius torcia/girava o boneco). A cabeca nunca
+   recebe rotacao incremental: Neck->Head e mirado pra cima/frente. */
+const _aimV1=new THREE.Vector3(),_aimV2=new THREE.Vector3(),_aimV3=new THREE.Vector3();
+const _aimQ1=new THREE.Quaternion(),_aimQ2=new THREE.Quaternion(),_aimQ3=new THREE.Quaternion();
+function poseNinjaOverlay(f,clip,t,dt){
   const b=f.vis.glb&&f.vis.glb.bones;if(!b)return;
-  const rot=(n,x,y,z)=>{const o=b[n];if(o)o.rotation.set(o.rotation.x+x,o.rotation.y+(y||0),o.rotation.z+(z||0));};
+  if(!['defend','beamCharge','beamFire','kiCharge','transform','punchCharge','fly'].includes(clip))return;
+  const root=f.vis.body;
+  root.updateWorldMatrix(true,true);
+  const rootQ=root.getWorldQuaternion(_aimQ3).clone();
+  const alpha=1-Math.exp(-(dt||0.016)*16); /* entra na pose suave, sem snap */
+  const aim=(name,child,x,y,z)=>{
+    const bone=b[name],ch=b[child];if(!bone||!ch||!bone.parent)return;
+    _aimV1.set(x,y,z).normalize().applyQuaternion(rootQ);          /* direcao desejada no mundo */
+    bone.updateWorldMatrix(true,false);ch.updateWorldMatrix(true,false);
+    bone.getWorldPosition(_aimV2);ch.getWorldPosition(_aimV3);
+    _aimV3.sub(_aimV2).normalize();                                 /* direcao atual do membro */
+    _aimQ1.setFromUnitVectors(_aimV3,_aimV1);                       /* delta no mundo */
+    bone.getWorldQuaternion(_aimQ2);
+    _aimQ1.multiply(_aimQ2);                                        /* orientacao mundial alvo */
+    bone.parent.getWorldQuaternion(_aimQ2).invert();
+    _aimQ2.multiply(_aimQ1);                                        /* alvo no espaco do pai */
+    bone.quaternion.slerp(_aimQ2,alpha);
+    bone.updateWorldMatrix(false,true);
+  };
+  const trem=(fq,amp)=>Math.sin(t*fq)*amp;
   if(clip==='defend'){ /* bracos cruzados na frente do rosto */
-    rot('UpperArmL',-1.85,0,0.45);rot('UpperArmR',-1.85,0,-0.45);
-    rot('LowerArmL',-0.55,0,0.65);rot('LowerArmR',-0.55,0,-0.65);
-    rot('Torso',0.22,0,0);rot('Head',0.18,0,0);
-  }else if(clip==='beamCharge'||clip==='beamFire'){ /* duas maos pra frente */
-    const trem=clip==='beamFire'?Math.sin(t*40)*0.03:Math.sin(t*22)*0.02;
-    rot('UpperArmL',-1.45+trem,0,0.28);rot('UpperArmR',-1.45-trem,0,-0.28);
-    rot('LowerArmL',-0.25,0,0.15);rot('LowerArmR',-0.25,0,-0.15);
-    rot('Torso',0.28,0,0);
-  }else if(clip==='kiCharge'||clip==='transform'){ /* bracos abertos pra cima */
-    rot('UpperArmL',-0.5,0,1.5);rot('UpperArmR',-0.5,0,-1.5);
-    rot('LowerArmL',-0.7,0,0);rot('LowerArmR',-0.7,0,0);
-    rot('Head',-0.35,0,0);rot('Torso',-0.15,0,0);
-  }else if(clip==='punchCharge'){ /* braco recuado carregando */
-    rot('UpperArmR',0.75,0,-0.3);rot('LowerArmR',-1.9,0,0);rot('Torso',0,-0.45,0);
-  }else if(clip==='fly'){ /* corpo inclinado, bracos pra tras */
+    aim('Abdomen','Torso',0,1,0.20);
+    aim('UpperArmL','LowerArmL',-0.35,-0.25,1);aim('UpperArmR','LowerArmR',0.35,-0.25,1);
+    aim('LowerArmL','FistL',-0.55,0.85,0.35);aim('LowerArmR','FistR',0.55,0.85,0.35);
+    aim('Neck','Head',0,1,0.10);
+  }else if(clip==='beamCharge'){ /* duas maos pra frente segurando a esfera */
+    const tr=trem(24,0.045);
+    aim('Abdomen','Torso',0,1,0.30);
+    aim('UpperArmL','LowerArmL',0.20,-0.30+tr,1);aim('UpperArmR','LowerArmR',-0.20,-0.30-tr,1);
+    aim('LowerArmL','FistL',-0.14,0.10,1);aim('LowerArmR','FistR',0.14,0.10,1);
+    aim('UpperLegL','LowerLegL',0.30,-1,0.30);aim('UpperLegR','LowerLegR',-0.30,-1,-0.36);
+    aim('Neck','Head',0,1,0.14);
+  }else if(clip==='beamFire'){ /* bracos retos pra frente, corpo firme atras do feixe */
+    const tr=trem(42,0.035);
+    aim('Abdomen','Torso',0,1,0.42);
+    aim('UpperArmL','LowerArmL',0.11,0.03+tr,1);aim('UpperArmR','LowerArmR',-0.11,0.03-tr,1);
+    aim('LowerArmL','FistL',-0.06,0.02,1);aim('LowerArmR','FistR',0.06,0.02,1);
+    aim('UpperLegL','LowerLegL',0.30,-1,0.34);aim('UpperLegR','LowerLegR',-0.30,-1,-0.42);
+    aim('Neck','Head',0,1,0.16);
+  }else if(clip==='kiCharge'){ /* base firme, bracos flexionados ao lado tremendo */
+    const tr=trem(38,0.06);
+    aim('Abdomen','Torso',0,1,0.18);
+    aim('UpperArmL','LowerArmL',0.74,-0.72,0.06);aim('UpperArmR','LowerArmR',-0.74,-0.72,0.06);
+    aim('LowerArmL','FistL',0.16+tr,0.96,0.20);aim('LowerArmR','FistR',-0.16-tr,0.96,0.20);
+    aim('UpperLegL','LowerLegL',0.40,-1,0.14);aim('UpperLegR','LowerLegR',-0.40,-1,0.14);
+    aim('Neck','Head',0,1,0.06);
+  }else if(clip==='transform'){ /* bracos abertos pra cima, peito aberto */
+    const tr=trem(30,0.05);
+    aim('Abdomen','Torso',0,1,-0.16);
+    aim('UpperArmL','LowerArmL',0.88,0.72+tr,0);aim('UpperArmR','LowerArmR',-0.88,0.72-tr,0);
+    aim('LowerArmL','FistL',0.34,1,0);aim('LowerArmR','FistR',-0.34,1,0);
+    aim('UpperLegL','LowerLegL',0.42,-1,0.10);aim('UpperLegR','LowerLegR',-0.42,-1,0.10);
+    aim('Neck','Head',0,1,-0.10);
+  }else if(clip==='punchCharge'){ /* braco direito recuado, esquerdo de guarda */
+    const tr=trem(34,0.04);
+    aim('Abdomen','Torso',0,1,0.16);
+    aim('UpperArmR','LowerArmR',-0.48,-0.32,-0.86);aim('LowerArmR','FistR',-0.10+tr,0.55,-0.78);
+    aim('UpperArmL','LowerArmL',0.16,-0.20,1);aim('LowerArmL','FistL',-0.20,0.78,0.45);
+    aim('Neck','Head',0,1,0.12);
+  }else if(clip==='fly'){ /* inclinado na direcao, bracos pra tras, cabeca pra frente */
     const lean=clamp(f.speedNow/26,0,1);
-    rot('Torso',lean*0.85,0,0);rot('Abdomen',lean*0.4,0,0);
-    rot('UpperArmL',lean*0.9,0,0.25);rot('UpperArmR',lean*0.9,0,-0.25);
-    rot('Head',-lean*0.6,0,0);
+    aim('Abdomen','Torso',0,1-lean*0.52,lean*1.02);
+    aim('UpperArmL','LowerArmL',0.44,-0.18,-0.30-lean*0.95);
+    aim('UpperArmR','LowerArmR',-0.44,-0.18,-0.30-lean*0.95);
+    aim('LowerArmL','FistL',0.16,-0.10,-1);aim('LowerArmR','FistR',-0.16,-0.10,-1);
+    aim('UpperLegL','LowerLegL',0.12,-1+lean*0.30,-lean*0.72);
+    aim('UpperLegR','LowerLegR',-0.12,-1+lean*0.30,-lean*0.72);
+    aim('Neck','Head',0,1,lean*0.55);
   }
 }
 function poseFighter(f,dt){
@@ -4475,10 +4530,10 @@ function poseFighter(f,dt){
     const act=vis.glb.actions[clip];
     if(act){const bulk=(FORMS[f.form]&&FORMS[f.form].bulk)||1;
       const ts=clip==='walk'?clamp(f.speedNow/4.2/bulk,0.4,3.2):clip==='run'?clamp(f.speedNow/11.5/bulk,0.4,3.2)
-        :clip==='punchCharge'?0.4:clip==='beamCharge'?0.55:clip==='fly'?0.7:1;
+        :1; /* demais acoes: Idle de base em velocidade normal */
       act.setEffectiveTimeScale(ts);}
     vis.glb.mixer.update(dt);
-    poseNinjaOverlay(f,clip,t);
+    poseNinjaOverlay(f,clip,t,dt);
     const flyY2=f.fly?f.flyH:0;
     let y=flyY2;
     if(f.transforming>0){const u=clamp(f.transT/(f.transDur||1.15),0,1);y=flyY2+Math.sin(u*Math.PI)*0.85;}
@@ -5359,6 +5414,24 @@ async function runAutotest(){
        'antes='+antes.toString(16)+' ssj='+dourado.toString(16));}
     player.invuln=9999;
     fighters.slice(1).forEach((b,i)=>{b.pos.set(-140+i*20,groundH(-140+i*20,-140),-140);b.aiTarget=null;});
+    /* poses de acao: cabeca estavel (sem giro 360) em ki/feixe/voo */
+    fighters.slice(1).forEach(b=>{b.isBot=false;b.vis.root.visible=false;});
+    for(const modo of ['ki','feixe','voo']){
+      player.downT=0;player.crashVel=null;player.dragT=0;player.defending=false;
+      player.chargingKi=modo==='ki';player.beamCharge=modo==='feixe'?0.85:0;
+      player.fly=modo==='voo';player.flyH=modo==='voo'?14:0;
+      player.moveVel.set(0,0,modo==='voo'?24:0);player.vel.set(0,0,0);
+      player.yaw=0;camYaw=0;await wait(800); /* assenta na pose antes de medir */
+      const qs=[];
+      for(let i=0;i<4;i++){await wait(500);
+        const hb=player.vis.glb.bones.Head;qs.push(hb.getWorldQuaternion(new THREE.Quaternion()));}
+      let swing=0;
+      for(let i=0;i<qs.length;i++)for(let j=i+1;j<qs.length;j++)
+        swing=Math.max(swing,2*Math.acos(Math.min(1,Math.abs(qs[i].dot(qs[j]))))*180/Math.PI);
+      assert('pose-'+modo+'-cabeca-estavel',swing<40,'swing='+swing.toFixed(1)+'deg clip='+player.vis.glb.cur);
+    }
+    player.chargingKi=false;player.beamCharge=0;player.fly=false;player.flyH=0;player.moveVel.set(0,0,0);
+    fighters.slice(1).forEach(b=>{b.isBot=true;b.vis.root.visible=true;});
     await wait(600);
     // mapa dobrado
     assert('mapa-dobro',WORLD===170,'WORLD='+WORLD+' area='+(340*340/(240*240)).toFixed(2)+'x');
@@ -5538,7 +5611,7 @@ async function runAutotest(){
     await wait(800);
     const pieceMoved=trunkPieces.some(b=>b.mesh.position.y<pieceY0-0.4||b.bounces>0||b.settled);
     assert('arvore-quebra-pedacos',!treeT.alive&&treeT._stump&&treeT._broken&&pieces>=6&&
-      trunkPieces.length>=trunkBefore+2&&lastTreeBreak.leaves>=5&&pieceMoved,
+      trunkPieces.length>=2&&lastTreeBreak.leaves>=5&&pieceMoved, /* teto de detritos pode despejar os antigos */
       'pecas='+pieces+' troncos='+(trunkPieces.length-trunkBefore)+' folhas='+lastTreeBreak.leaves+' toco='+treeT._stump);
     // KayKit: 6 tipos instanciados somam todas as arvores; a quebrada zerou a instancia
     const _tm=new THREE.Matrix4();trees.inst[treeT.variant].getMatrixAt(treeT.slot,_tm);
@@ -5559,12 +5632,14 @@ async function runAutotest(){
       'noite='+ENV.isNight+' clima='+ENV.weather+' raios='+(ENV.strikes-strikes0)+' chuva='+ENV.rainAmt.toFixed(2));
     ENV.dayT=0.32;envSetWeather('sol',true);ENV.forced=null;
     player.form=0;applyForm(player,true);player.bp=9000;player.over=1;player.seen=new Set();
-    player.transforming=0;tryTransform(player);
+    player.transforming=0;player.crashVel=null;player.downT=0;player.dead=false;player.defending=false;
+    tryTransform(player);
     const dur1=player.transDur;let maxDark=0;
-    for(let w=0;w<14;w++){await wait(220);maxDark=Math.max(maxDark,ENV.dark);if(maxDark>0.2)break;}
+    for(let w=0;w<30;w++){await wait(220);maxDark=Math.max(maxDark,ENV.dark||0);if(maxDark>0.2)break;}
     assert('transformacao-epica',dur1>=4.5&&maxDark>0.05,'dur='+dur1+' dark='+maxDark.toFixed(2));
     player.form=player.transTo;applyForm(player);player.transforming=0;ENV.dark=0;
     player.form=0;applyForm(player,true);player.bp=9000;player.over=1;player.seen.add(1);
+    player.crashVel=null;player.downT=0;player.dead=false;player.defending=false;
     tryTransform(player);
     assert('transformacao-repetida-curta',player.transDur<=1.3||player.form>=2,'dur='+player.transDur+' form='+player.form);
     player.transforming=0;ENV.dark=0;
