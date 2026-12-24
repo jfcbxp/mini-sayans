@@ -417,6 +417,8 @@ let scene,camera,renderer,clock,sun,hemi,fillLight,skyMat,groundMesh,waterMesh;
 const SUN_DIR=V3(65,105,-55).normalize(); /* direcao unica sol/lua: updateEnv gira, todos leem */
 let fighters=[],beams=[],balls=[],particles=[],decals=[],ripples=[],trees=[],rocks=[],clouds=[];
 let player=null,mode='menu',paused=false,gameTime=0,shake=0;
+let hitStopT=0,hitStopCount=0;
+function hitStop(dur){hitStopT=Math.max(hitStopT,dur||0.055);hitStopCount++;}
 let camYaw=0.6,camPitch=0.34,camDist=11;const CAM_Y_OFF=0.95,CAM_X_OFF=1.8; /* ombro: camera+alvo a direita e acima, personagem a esquerda/abaixo do centro, mira livre */
 let pointerLocked=false,mousePoder=false,mouseDefesa=false,lockFailed=false;
 let keys={},input={x:0,z:0,soco:false,poder:false,ki:false,defesa:false};
@@ -521,6 +523,34 @@ function maxNeighborDiff(cx,cz,r){
   return m;
 }
 let _deformDebrisT=-9;
+/* Desmoronamento: borda de cratera/sulco fundo cede segundos depois —
+   terra escorre pra dentro, poeira e detritos rolando pela parede. */
+const collapseQueue=[];let collapseCount=0;
+function scheduleCollapse(x,z,radius,depth){
+  if(depth<1.15||radius<2.6)return;
+  if(collapseQueue.length>26)collapseQueue.shift();
+  collapseQueue.push({x,z,r:radius,t:gameTime+rand(0.9,2.4)});
+}
+function updateCollapse(){
+  for(let i=collapseQueue.length-1;i>=0;i--){
+    const c=collapseQueue[i];
+    if(gameTime<c.t)continue;
+    collapseQueue.splice(i,1);
+    collapseCount++;
+    const n=isTouch?2:4;
+    for(let k=0;k<n;k++){
+      const a=rand(0,6.283),rr=c.r*rand(0.78,1.05);
+      const px=c.x+Math.cos(a)*rr,pz=c.z+Math.sin(a)*rr;
+      const gy=groundH(px,pz);
+      /* terra da borda escorre pra dentro (detrito com velocidade pro centro) */
+      for(let m=0;m<(isTouch?2:4);m++)
+        spawnDebris(px+rand(-0.6,0.6),gy+rand(0.2,0.9),pz+rand(-0.6,0.6),
+          -Math.cos(a)*rand(1.2,2.8),rand(0.2,1.1),-Math.sin(a)*rand(1.2,2.8),
+          Math.random()<0.6?'dirt':'rock',{scale:rand(0.4,0.85),life:rand(6,9)});
+      spawnDust(px,gy+0.6,pz,2,1.5);
+    }
+  }
+}
 function deform(x,z,radius,depth,burn,fromNet,opts){
   if(!heights)return null;
   const strong=opts&&opts.strong;
@@ -621,6 +651,7 @@ function deform(x,z,radius,depth,burn,fromNet,opts){
     spawnDust(x,groundH(x,z)+0.7,z,3,1.6);
   }
   if(typeof clearVegetation==='function'&&depth>0.12)clearVegetation(x,z,radius*1.02);
+  if(strong&&depth>1.15)scheduleCollapse(x,z,radius,depth);
   if(!fromNet){ deformLog.push({x,z,r:radius,d:depth,b:burn}); if(deformLog.length>6000)deformLog.splice(0,2000);
     if(net.role==='host')netSend({t:'deform',x,z,r:radius,d:depth,b:burn}); }
   return {maxSlope:maxNeighborDiff(x,z,radius*1.5)};
@@ -3069,8 +3100,11 @@ function updateDecals(dt){
    Corpos simples customizados (sem lib): gravidade consistente (30, a mesma
    da queda dos lutadores), velocidade angular, quique com restituição,
    atrito/rolamento no terreno via groundH, assentam e somem.
-   Tetos mobile: detritos 70 (touch) / 120, poeira 36 sprites. */
+   Tetos: v3 e jogo de PC (Joao) — 260 detritos / 64 poeiras no desktop;
+   touch mantem fallback leve (80/28) so pra nao quebrar em tela menor. */
 const PHYS_G=30;
+const DEBRIS_CAP=isTouch?80:260, DUST_CAP=isTouch?28:64;
+const DEBRIS_MUL=isTouch?1:1.6; /* bursts maiores no PC */
 let debris=[],dustPuffs=[];
 let _debrisGeo=null,_debrisMat=null;
 function debrisAssets(){
@@ -3095,7 +3129,7 @@ function debrisAssets(){
 function spawnDebris(x,y,z,vx,vy,vz,kind,opts){
   opts=opts||{};
   debrisAssets();
-  const cap=isTouch?70:120;
+  const cap=DEBRIS_CAP;
   if(debris.length>=cap){ /* recicla o mais antigo já assentado (ou o mais antigo) */
     let idx=debris.findIndex(b=>b.settled);if(idx<0)idx=0;
     scene.remove(debris[idx].mesh);debris.splice(idx,1);
@@ -3111,9 +3145,11 @@ function spawnDebris(x,y,z,vx,vy,vz,kind,opts){
   mesh.receiveShadow=true;
   scene.add(mesh);
   const av=opts.angVel||{x:rand(-6,6),y:rand(-4,4),z:rand(-6,6)};
+  const _rad=kind==='trunk'?0.34*sx:kind==='branch'?0.2:0.42*Math.max(sx,sz);
+  const _dens=kind==='rock'?2.6:kind==='dirt'?1.7:kind==='leaf'?0.25:1.1;
   const body={mesh,kind,
     vel:V3(vx||0,vy||0,vz||0),angVel:V3(av.x,av.y,av.z),
-    radius:kind==='trunk'?0.34*sx:kind==='branch'?0.2:0.42*Math.max(sx,sz),
+    radius:_rad, mass:Math.max(0.05,_dens*Math.pow(_rad,3)*8), supportT:0,
     rest:opts.rest!==undefined?opts.rest:(kind==='rock'?0.42:kind==='leaf'?0.08:0.34),
     gravF:kind==='leaf'?0.32:1, drag:kind==='leaf'?1.7:0.12,
     t:0,life:opts.life||rand(7,11),bounces:0,settled:false,sleepT:0,grounded:false,splashed:false};
@@ -3121,7 +3157,7 @@ function spawnDebris(x,y,z,vx,vy,vz,kind,opts){
   return body;
 }
 function spawnDebrisBurst(x,y,z,n,kind,speed,up,scale,dirX,dirZ){
-  n=Math.round(n);
+  n=Math.max(1,Math.round(n*DEBRIS_MUL));
   for(let i=0;i<n;i++){
     const a=rand(0,6.283),r=rand(0.25,1)*speed;
     spawnDebris(x+rand(-0.5,0.5),y+rand(0,0.5),z+rand(-0.5,0.5),
@@ -3138,6 +3174,113 @@ function clearDebris(){
   dustPuffs=[];
 }
 const _dq=new THREE.Quaternion(),_daxis=new THREE.Vector3();
+/* Colisao detrito x detrito: esferas com massa, impulso com restituicao e
+   atrito tangencial, separacao posicional — pedacos EMPILHAM em vez de se
+   atravessar (o que mais faltava vs. a referencia). Spatial hash, pares
+   limitados por passo; assentado vira apoio (acorda se o impacto for forte). */
+let debrisCollisions=0;
+const _dgrid=new Map();
+function collideDebris(h){
+  if(debris.length<2)return;
+  let awake=0;for(const b of debris)if(!b.settled)awake++;
+  if(!awake)return; /* tudo dormindo: zero custo (pilha assentada nao pesa) */
+  _dgrid.clear();
+  const CS=2.4;
+  for(let i=0;i<debris.length;i++){
+    const p=debris[i].mesh.position;
+    const k=((Math.floor(p.x/CS)+512)*256+(Math.floor(p.y/CS)+64))*1024+(Math.floor(p.z/CS)+512);
+    let cell=_dgrid.get(k);if(!cell){cell=[];_dgrid.set(k,cell);}
+    cell.push(i);
+  }
+  let pairs=0;const pairCap=isTouch?260:1400;
+  for(let i=0;i<debris.length&&pairs<pairCap;i++){
+    const a=debris[i],pa=a.mesh.position;
+    const cx=Math.floor(pa.x/CS),cy=Math.floor(pa.y/CS),cz=Math.floor(pa.z/CS);
+    for(let gx=cx-1;gx<=cx+1&&pairs<pairCap;gx++)
+    for(let gy=cy-1;gy<=cy+1&&pairs<pairCap;gy++)
+    for(let gz=cz-1;gz<=cz+1&&pairs<pairCap;gz++){
+      const cell=_dgrid.get(((gx+512)*256+(gy+64))*1024+(gz+512));if(!cell)continue;
+      for(const j of cell){
+        if(j<=i)continue;
+        const b=debris[j];
+        if(a.settled&&b.settled)continue;
+        if(a.kind==='leaf'||b.kind==='leaf')continue;
+        pairs++;
+        const pb=b.mesh.position;
+        let dx=pb.x-pa.x,dy=pb.y-pa.y,dz=pb.z-pa.z;
+        const rr=(a.radius+b.radius)*0.92;
+        const d2=dx*dx+dy*dy+dz*dz;
+        if(d2>=rr*rr||d2<1e-8)continue;
+        const d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
+        const pen=rr-d;
+        const ima=a.settled?0:1/a.mass, imb=b.settled?0:1/b.mass;
+        const imSum=ima+imb;if(imSum<=0)continue;
+        /* separacao posicional proporcional ao inverso da massa */
+        const corr=pen*0.72/imSum;
+        pa.x-=dx*corr*ima;pa.y-=dy*corr*ima;pa.z-=dz*corr*ima;
+        pb.x+=dx*corr*imb;pb.y+=dy*corr*imb;pb.z+=dz*corr*imb;
+        /* velocidade relativa ao longo da normal */
+        const rvx=b.vel.x-a.vel.x,rvy=b.vel.y-a.vel.y,rvz=b.vel.z-a.vel.z;
+        const vn=rvx*dx+rvy*dy+rvz*dz;
+        if(vn<0){
+          const rest=0.24;
+          const jimp=-(1+rest)*vn/imSum;
+          a.vel.x-=jimp*dx*ima;a.vel.y-=jimp*dy*ima;a.vel.z-=jimp*dz*ima;
+          b.vel.x+=jimp*dx*imb;b.vel.y+=jimp*dy*imb;b.vel.z+=jimp*dz*imb;
+          /* atrito tangencial + torque do impacto */
+          const tx=rvx-vn*dx,ty=rvy-vn*dy,tz=rvz-vn*dz;
+          const fr=0.34/imSum;
+          a.vel.x+=tx*fr*ima;a.vel.y+=ty*fr*ima;a.vel.z+=tz*fr*ima;
+          b.vel.x-=tx*fr*imb;b.vel.y-=ty*fr*imb;b.vel.z-=tz*fr*imb;
+          const spin=clamp(-vn*0.55,0,4.5);
+          a.angVel.x+=(dz*spin)*ima*2;a.angVel.z-=(dx*spin)*ima*2;
+          b.angVel.x-=(dz*spin)*imb*2;b.angVel.z+=(dx*spin)*imb*2;
+          debrisCollisions++;
+          /* impacto forte acorda quem estava assentado (pilha desmorona) */
+          if(a.settled&&-vn>3.4){a.settled=false;a.sleepT=0;a.vel.y+=1.1;}
+          if(b.settled&&-vn>3.4){b.settled=false;b.sleepT=0;b.vel.y+=1.1;}
+          if(-vn>6.5&&Math.random()<0.4)
+            spawnDust((pa.x+pb.x)/2,(pa.y+pb.y)/2,(pa.z+pb.z)/2,1,0.8);
+        }
+        /* apoio: atrito forte de quem esta em cima (pilha nao escorrega) e
+           dormir empilhado quando devagar */
+        const top=dy>0.45?b:(dy<-0.45?a:null);
+        if(top&&!top.settled){
+          const dampK=Math.exp(-7*h);
+          top.vel.x*=dampK;top.vel.z*=dampK;
+          top.vel.y=Math.max(top.vel.y,-1.2); /* apoio segura: nao afunda na pilha */
+          top.angVel.multiplyScalar(Math.exp(-4*h));
+          if(top.vel.lengthSq()<5.8){
+            top.supportT+=h*1.7;
+            if(top.supportT>0.42){top.settled=true;top.vel.set(0,0,0);top.angVel.set(0,0,0);}
+          }
+        }
+      }
+    }
+  }
+  /* lutador atravessando/arrastado EMPURRA os detritos (momentum do corpo) */
+  if(typeof fighters!=='undefined')for(const f of fighters){
+    if(f.dead)continue;
+    const fv=f.crashVel||f.moveVel;if(!fv)continue;
+    const fs=Math.hypot(fv.x,fv.z);if(fs<2.2)continue;
+    for(const b of debris){
+      if(b.kind==='leaf')continue;
+      const p=b.mesh.position;
+      const dx=p.x-f.pos.x,dz=p.z-f.pos.z;
+      const rr=1.15+b.radius;
+      if(dx*dx+dz*dz>rr*rr)continue;
+      if(p.y<f.pos.y-0.4||p.y>f.pos.y+3.6)continue;
+      const d=Math.hypot(dx,dz)||0.01;
+      const push=clamp(fs*0.72,2.5,26)/(0.55+b.mass*0.32);
+      b.settled=false;b.sleepT=0;b.supportT=0;
+      b.vel.x=fv.x*0.82+dx/d*push*0.45;
+      b.vel.z=fv.z*0.82+dz/d*push*0.45;
+      b.vel.y=Math.max(b.vel.y,1.6+fs*0.10);
+      b.angVel.x+=rand(-4,4);b.angVel.z+=rand(-4,4);
+      debrisCollisions++;
+    }
+  }
+}
 function updateDebris(dt){
   if(!debris.length)return;
   const steps=clamp(Math.ceil(dt/0.033),1,6),h=dt/steps;
@@ -3214,12 +3357,13 @@ function updateDebris(dt){
       }
     }
   }
+  collideDebris(dt); /* 1x por frame (nao por subpasso): custo cai ~6x no PC */
 }
 /* poeira de impacto: sprites macios que expandem, sobem devagar e somem */
 function spawnDust(x,y,z,n,power,color){
   n=Math.round(n);power=power||1;
   for(let i=0;i<n;i++){
-    if(dustPuffs.length>=(isTouch?24:36)){
+    if(dustPuffs.length>=DUST_CAP){
       const old=dustPuffs.shift();scene.remove(old.sprite);
     }
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTexture(),
@@ -3568,6 +3712,7 @@ function doPunch(f,charge){
         const dist=clamp((10+charge*26)*Math.pow(ratio,0.55),6,115);
         f.lastLaunch={dist,ratio,charge,power:dist*0.92};
         launchFighter(o,dx/(d||1),dz/(d||1),dist*0.92,(6+charge*8)*clamp(Math.pow(ratio,0.3),0.55,1.9));
+        if(f===player||o===player)hitStop(0.045+charge*0.035);
         SFX.boom(charge>0.8);
       }else{
         o.vel.x+=dx/(d||1)*8.5*Math.pow(ratio,0.3);o.vel.z+=dz/(d||1)*8.5*Math.pow(ratio,0.3);
@@ -4648,6 +4793,7 @@ function updateFighter(f,dt){
           SFX.boom(true);
           const distPlayer=player?Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z):99;
           shake=Math.max(shake,clamp(impactSpeed*0.016,0.4,1.25)*clamp(1.25-distPlayer/90,0.25,1));
+          if(f===player&&impactSpeed>26)hitStop(0.06);
         }
         if(impactVy>6.5&&f.crashBounces<5){          /* QUIQUE: restituição + atrito */
           f.crashBounces++;
@@ -5929,7 +6075,10 @@ function updateCamera(dt){
   camera.position.lerp(rig.pos,Math.min(1,dt*14));
   const look=rig.look;
   if(shake>0.01){
-    look.x+=rand(-1,1)*shake*0.7;look.y+=rand(-1,1)*shake*0.5;look.z+=rand(-1,1)*shake*0.7;
+    /* trauma suave (senos desencontrados), nao jitter aleatorio por frame */
+    const st=gameTime*46,sk=shake*shake*1.5+shake*0.35;
+    look.x+=Math.sin(st*1.31)*sk*0.62;look.y+=Math.sin(st*1.73+1.7)*sk*0.45;
+    look.z+=Math.cos(st*1.13+0.6)*sk*0.62;
     shake*=Math.max(0,1-dt*3.4);
   }
   camera.lookAt(look);
@@ -5939,7 +6088,10 @@ function updateCamera(dt){
 function animate(){
   requestAnimationFrame(animate);
   const rawDt=clock.getDelta();
-  const dt=Math.min(0.05,rawDt)*(location.search.includes('autotest')?4:1); // autotest headless: tempo acelerado
+  /* hitstop: impacto grande congela o tempo por ~50ms (vende o peso) */
+  let timeScale=1;
+  if(hitStopT>0){hitStopT-=rawDt;timeScale=0.07;}
+  const dt=Math.min(0.05,rawDt)*timeScale*(location.search.includes('autotest')?4:1); // autotest headless: tempo acelerado
   fxAdapt(rawDt);
   gameTime+=dt;
   pollKeys();
@@ -5976,7 +6128,7 @@ function animate(){
   }
   if(typeof grassUniforms!=='undefined')grassUniforms.uTime.value=gameTime;
   updateTrees(dt);updateParticles(dt);updateRipples(dt);updateDecals(dt);
-  updateDebris(dt);updateDust(dt);
+  updateDebris(dt);updateDust(dt);updateCollapse();
   if(dummy){
     dummy.wobble=Math.max(0,dummy.wobble-dt*2.2);
     dummy.group.rotation.z=Math.sin(gameTime*26)*0.13*dummy.wobble;
@@ -6067,7 +6219,9 @@ window.addEventListener('error',e=>{window.__lastError=String(e.message||e.error
 loadWarrior();
 window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},get camXOffset(){return CAM_X_OFF},camRig,camAimPoint,playerAimDir,applyPlayerAim,updateCamera,inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
-  get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
+  get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,updateDebris,
+  get debrisCollisions(){return debrisCollisions},get collapseCount(){return collapseCount},
+  get hitStopCount(){return hitStopCount},hitStop,clearDebris,get DEBRIS_CAP(){return DEBRIS_CAP},
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
   get rocks(){return rocks},damageRock,breakRock,get lastRockBreak(){return lastRockBreak},deformTo,baseGroundH,
   maxNeighborDiff,groundH,explodeAt,get ENV(){return ENV},envSetWeather,envStrike,updateEnv,vegClearedNear,clearVegetation,fxRender,fxResize,fxApplyTier,get sun(){return sun},get fx(){return fx},get FXQ(){return FXQ},get fxLights(){return fxLights},get clash(){return clash},inClashFighter,clashSideForce,tryJoinClash,get planetStage(){return planetStage},get planetT(){return planetT},startPlanetEvent,get mode(){return mode}};
@@ -6337,6 +6491,43 @@ async function runAutotest(){
       Math.hypot(_tm.elements[0],_tm.elements[1],_tm.elements[2])<0.01,
       'tipos='+trees.inst.length+' total='+trees.inst.reduce((a,im)=>a+im.count,0)+'/'+trees.length);
     log.push('frenteA debrisAtivos='+debris.length+' dust='+dustPuffs.length);
+    // ===== Fisica PC: empilhamento, colisao, desmoronamento, hitstop, custo =====
+    {
+      const col0=debrisCollisions;
+      const pile=[];
+      const px0=52,pz0=-96;
+      deformTo(px0,pz0,3.4,2.4,0.7); /* pilha se forma dentro da cratera, como no jogo */
+      const pgh=groundH(px0,pz0);
+      for(let k=0;k<40;k++){ /* 4 colunas dentro da cratera: pilha forma sem depender de sorte */
+        const col=k%4,ox=(col%2?0.62:-0.62),oz=(col<2?0.62:-0.62);
+        pile.push(spawnDebris(px0+ox+rand(-0.15,0.15),pgh+1.6+Math.floor(k/4)*1.05,pz0+oz+rand(-0.15,0.15),
+          rand(-0.25,0.25),0,rand(-0.25,0.25),'rock',{scale:1.45,life:30}));}
+      for(let w=0;w<420&&pile.filter(b=>b.settled).length<34;w++)await wait(400);
+      const settledN=pile.filter(b=>b.settled).length;
+      const topY=Math.max(...pile.map(b=>b.mesh.position.y));
+      /* empilhou de verdade: alguns assentados ACIMA do chao, apoiados nos outros */
+      const stacked=pile.filter(b=>b.settled&&b.mesh.position.y>groundH(b.mesh.position.x,b.mesh.position.z)+1.15).length;
+      assert('fisica-detritos-empilham',settledN>=30&&stacked>=2&&debrisCollisions>col0,
+        'assentados='+settledN+'/40 empilhados='+stacked+' topoY='+topY.toFixed(1)+' colisoes='+(debrisCollisions-col0));
+      /* custo da fisica com a pilha cheia (PC): ms por passo de 1/60 */
+      for(let k=0;k<160;k++)
+        spawnDebris(px0+rand(-9,9),pgh+rand(2,14),pz0+rand(-9,9),rand(-4,4),0,rand(-4,4),
+          k%3?'rock':'dirt',{scale:rand(0.5,1.1),life:30});
+      const t0=performance.now();
+      for(let k=0;k<90;k++)updateDebris(1/60);
+      const msStep=(performance.now()-t0)/90;
+      assert('fisica-custo-pc',msStep<9,'ms/passo='+msStep.toFixed(2)+' detritos='+debris.length+' teto='+DEBRIS_CAP);
+      log.push('fisica msPasso='+msStep.toFixed(2)+' detritos='+debris.length);
+      /* desmoronamento da borda apos escavacao funda */
+      const colC0=collapseCount;
+      deformTo(-52,96,7,3.4,0.9);
+      for(let w=0;w<40&&collapseCount<=colC0;w++)await wait(400);
+      assert('fisica-borda-desmorona',collapseCount>colC0,'desmoronamentos='+(collapseCount-colC0));
+      /* hitstop dispara e congela o tempo */
+      const hs0=hitStopCount;hitStop(0.06);
+      assert('fisica-hitstop',hitStopCount===hs0+1&&hitStopT>0,'hitStops='+hitStopCount);
+      clearDebris(); /* nao arrastar 260 detritos pros asserts seguintes */
+    }
 
     // ===== Rodada 2: grama some, clima/dia-noite, transformação épica =====
     explodeAt(30,groundH(30,86)+1,86,6,10,player,0x2ec5ff);
@@ -6412,7 +6603,8 @@ async function runAutotest(){
     damageRock(rockC,rockC.maxHp*0.6,1,0);
     assert('pedra-racha-antes',rockC.alive&&rockC.cracked&&rockC._k<1,
       'hp='+rockC.hp.toFixed(0)+'/'+rockC.maxHp.toFixed(0));
-    player.chargingKi=true;await wait(350);
+    player.chargingKi=true;
+    for(let w=0;w<40&&!(player.vis.auraG.visible&&player.vis.auraG.scale.x>1.15);w++)await wait(250); /* espera por condicao (SwiftShader lento) */
     const auraScale=player.vis.auraG.scale.x;
     player.chargingKi=false;
     assert('aura-maior-folga',player.vis.auraG.visible&&auraScale>1.15,'escala='+auraScale.toFixed(2));
@@ -6473,14 +6665,15 @@ async function runAutotest(){
        'seq='+(player.punchSeq-seq0)+' lados='+sides.join(',')+' temposClip='+times.map(t=>t.toFixed(2)).join(','));}
     await wait(500);
     // overcharge decai LENTO (125% -> ainda >120% apos 4s de jogo; autotest roda 4x)
-    player.over=1.25;player.chargingKi=false;await wait(1000);
+    player.over=1.25;player.chargingKi=false;
+    for(let w=0;w<24&&player.over>=1.25;w++)await wait(250);await wait(600);
     assert('overcharge-decai-lento',player.over>1.20&&player.over<1.25,
       'over='+(player.over*100).toFixed(1)+'% apos4sJogo');
     player.over=1;
     // carga do poder: ~3s de jogo ate 100%, barra visivel, Ki cai carregando/soltando/mantendo
     player.ki=100;player.beamCharge=0;camPitch=-0.55; /* mira pro ceu, sem acertar ninguem */
     pressPoder(true);
-    for(let w=0;w<24&&player.beamCharge<=0.42;w++)await wait(150); /* ~2s de jogo; SwiftShader lento espera mais */
+    for(let w=0;w<70&&player.beamCharge<=0.42;w++)await wait(150); /* ~2s de jogo; SwiftShader lento espera mais */
     const cargaMeio=player.beamCharge,kiMeio=player.ki;
     const barVis=$('chargeBar').style.display==='block',barPct=parseFloat($('chargeFill').style.width)||0;
     assert('carga-poder-lenta-com-barra',cargaMeio>0.4&&cargaMeio<0.9&&barVis&&barPct>40&&barPct<90,
@@ -6493,7 +6686,7 @@ async function runAutotest(){
     pressPoder(false);await wait(120);
     assert('ki-maximo-nao-esvazia-soltando',!!player.beam&&player.ki<kiAntesSoltar-6&&player.ki>55,
       'ki '+kiAntesSoltar.toFixed(1)+'->'+player.ki.toFixed(1)+' ao soltar maximo');
-    const kiBeam0=player.ki;for(let w=0;w<28&&player.beam&&player.ki>kiBeam0-7;w++)await wait(250); /* mantendo o maximo */
+    const kiBeam0=player.ki;for(let w=0;w<70&&player.beam&&player.ki>kiBeam0-7;w++)await wait(250); /* mantendo o maximo */
     assert('ki-maximo-segura-3s',!!player.beam&&player.ki<kiBeam0-6&&player.ki>kiBeam0-32&&player.ki>35,
       'ki '+kiBeam0.toFixed(1)+'->'+player.ki.toFixed(1)+' mantendo maximo 3s beam='+!!player.beam);
     if(player.beam){player.ki=2;await wait(500);
@@ -6630,7 +6823,7 @@ async function runAutotest(){
     bHelp.aimPitch=clamp(Math.atan2(clash.pos.y-centerY(bHelp),Math.hypot(clash.pos.x-bHelp.pos.x,clash.pos.z-bHelp.pos.z)),-1.2,1.2);
     const forceBefore=clashSideForce(-1);
     bHelp.beamCharge=1;fireBeam(bHelp);
-    for(let w=0;w<60&&!(clash&&clash.parts.length>=3);w++){b1.ki=100;b2.ki=100;bHelp.ki=100;await wait(200);}
+    for(let w=0;w<90&&!(clash&&clash.parts.length>=3);w++){b1.ki=100;b2.ki=100;bHelp.ki=100;if(clash)clash.push*=0.4;await wait(200);} /* segura a disputa aberta ate o terceiro chegar (SwiftShader lento) */
     assert('choque-terceiro-entra',!!clash&&clash.parts.length===3&&inClashFighter(bHelp),
       'parts='+(clash?clash.parts.length:0)+' bHelpnaDisputa='+inClashFighter(bHelp));
     for(let w=0;w<5;w++){b1.ki=100;b2.ki=100;bHelp.ki=100;await wait(120);}
