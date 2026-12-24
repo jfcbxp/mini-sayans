@@ -71,6 +71,12 @@
   #clashTrack{height:16px;border:2px solid #fff;border-radius:99px;overflow:hidden;display:flex;background:rgba(0,0,0,.5)}
   #clashL{background:linear-gradient(90deg,#37b6ff,#b6f2ff);height:100%}
   #clashR{background:linear-gradient(90deg,#ffb6d9,#ff4b8a);height:100%;flex:1}
+  #chargeBar{position:absolute;left:50%;top:57%;transform:translateX(-50%);width:min(300px,62vw);display:none;text-align:center}
+  #chargeBar .lbl2{font-weight:900;font-size:13px;letter-spacing:2px;text-shadow:0 2px 6px #000}
+  #chargeTrack{height:18px;border:2.5px solid #fff;border-radius:99px;overflow:hidden;background:rgba(0,0,0,.55);box-shadow:0 4px 16px rgba(0,0,0,.5)}
+  #chargeFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ffb02e,#ffe45c,#fff6c9)}
+  #chargeBar.max .lbl2{color:#ffe45c;animation:chargePulse .3s infinite alternate}
+  @keyframes chargePulse{from{transform:scale(1)}to{transform:scale(1.14)}}
   #planetTimer{position:absolute;left:0;right:0;top:6%;text-align:center;font-size:clamp(18px,4.5vw,30px);font-weight:900;color:#ff6b4a;text-shadow:0 2px 10px #000;display:none}
   /* touch controls */
   #joy{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:128px;height:128px;border-radius:50%;border:2.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:auto;touch-action:none}
@@ -156,6 +162,7 @@
   <div id="cross"></div>
   <div id="lockHint" class="hidden">🖱️ Clique no jogo pra travar o mouse — mexer o mouse gira a câmera · 1 SOCO / 2 PODER, clique esquerdo usa a selecionada · direito DEFESA · ESC solta</div>
   <div id="planetTimer"></div>
+  <div id="chargeBar"><div class="lbl2" id="chargeLbl">CARREGANDO PODER… 0%</div><div id="chargeTrack"><div id="chargeFill"></div></div></div>
   <div id="clashBar"><div id="clashNames"><span id="clashNameL"></span><span id="clashNameR"></span></div><div id="clashTrack"><div id="clashL"></div><div id="clashR"></div></div></div>
   <div id="banner"></div><div id="subBanner"></div>
   <div id="joy"><div id="joyKnob"></div></div>
@@ -3249,7 +3256,7 @@ function launchFighter(f,dirX,dirZ,power,up){
               y:up!==undefined?up:power*0.34};
   f.moveVel.set(0,0,0);f.vel.set(0,0,0);f.vy=0;
   f.yaw=Math.atan2(dirX,dirZ);f.rollA=0;f.crashBounces=0;f.crashHitT=0;f.crashSplashed=false;
-  f.downT=0;f.state='crash';f.defending=false;f.beamCharge=0;f.chargingKi=false;
+  f.downT=0;f.state='crash';f.defending=false;f.beamCharge=0;f.chargingKi=false;f.crashCraterDone=false;
   if(f.beam)endBeam(f.beam,true);
   f.fly=false;f.flyH=0;f.flyVy=0;f.landing=false;
   spawnDust(f.pos.x,f.pos.y+0.5,f.pos.z,3,1.5);
@@ -3268,9 +3275,20 @@ function aimDir(f){
   return V3(Math.sin(f.yaw)*cp,Math.sin(f.aimPitch||0),Math.cos(f.yaw)*cp).normalize();
 }
 /* ---- soco ---- */
+const BEAM_CHARGE_TIME=3.0; /* 0->100% em ~3s (antes: dobro de incremento = ~0,8s) */
+const OVER_DECAY=0.006;
+const PUNCH_CHARGE_TIME=1.8; /* soco carregado: barra 0->100% em ~1,8s segurando */     /* 125%->100% em ~42s (antes 0,045/s = ~5,5s) */
 function doPunch(f,charge){
   if(f.dead||f.downT>0||f.crashVel||f.transforming>0||f.defending)return;
-  f.punchT=0.34;f.punchSide=(f.punchSide||0)^1;
+  f.punchT=0.34;f.punchSide=(f.punchSide||0)^1;f.punchSeq=(f.punchSeq||0)+1;
+  /* combo: cada soco REINICIA a animacao (playClip ignorava cur==='punch',
+     entao socos seguidos nao animavam de novo) */
+  if(f.vis.glb&&f.vis.glb.actions.punch){
+    const g=f.vis.glb,a=g.actions.punch,prev=g.cur?g.actions[g.cur]:null;
+    a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.enabled=true;a.setEffectiveWeight(1);
+    if(prev&&prev!==a)a.crossFadeFrom(prev,0.05,false);
+    a.play();g.cur='punch';
+  }
   SFX.punch();
   const fx=Math.sin(f.yaw),fz=Math.cos(f.yaw);
   const reach=3.1+charge*1.4;
@@ -3302,8 +3320,11 @@ function doPunch(f,charge){
     spawnParticles(o.pos.x,o.pos.y+2.3,o.pos.z,charge>0.3?30:14,0xffe45c,5,0.55,0.17);
     if(!blocked&&o.hp>0){
       if(charge>=0.3){
-        const dist=clamp(16+charge*30*Math.pow(ratio,0.4)*(0.7+FORMS[f.form].mult*0.09),14,86);
-        launchFighter(o,dx/(d||1),dz/(d||1),dist*0.92,7+charge*9);
+        /* longe proporcional a carga E a diferenca de poder TOTAL transformado:
+           igual ~36, 8x mais forte ~110, 8x mais fraco ~11 (quase nao move) */
+        const dist=clamp((10+charge*26)*Math.pow(ratio,0.55),6,115);
+        f.lastLaunch={dist,ratio,charge,power:dist*0.92};
+        launchFighter(o,dx/(d||1),dz/(d||1),dist*0.92,(6+charge*8)*clamp(Math.pow(ratio,0.3),0.55,1.9));
         SFX.boom(charge>0.8);
       }else{
         o.vel.x+=dx/(d||1)*8.5*Math.pow(ratio,0.3);o.vel.z+=dz/(d||1)*8.5*Math.pow(ratio,0.3);
@@ -3422,6 +3443,7 @@ function beamOrigin(f){
 function fireBeam(f){
   const charge=clamp(f.beamCharge,0.08,1);
   if(f.ki<6)return;
+  f.ki=Math.max(0,f.ki-(6+14*charge)); /* custo de soltar o poder, visivel na barra */
   if(f===player){f.yaw=camYaw;f.aimPitch=camAimPitch();}
   else if(f.isBot&&f.aiTarget&&!f.aiTarget.dead){
     const t=f.aiTarget,dx=t.pos.x-f.pos.x,dz=t.pos.z-f.pos.z;
@@ -3528,7 +3550,7 @@ function updateBeams(dt){
     if(clash&&(clash.a===b||clash.b===b)){
       // cabeça travada no ponto de choque
       b.headPos.copy(clash.pos);
-      f.ki=Math.max(0,f.ki-(holding?11:4.5)*dt);
+      f.ki=Math.max(0,f.ki-(holding?(14+10*b.charge):(7+6*b.charge))*dt);
       if(f.ki<=0){loseClash(b);}
     }else{
       // mira livre lenta e pesada depois de disparado (yaw + pitch, 3D de verdade)
@@ -3567,11 +3589,12 @@ function updateBeams(dt){
       }else{
         b.headPos.copy(b.origin).addScaledVector(b.dir,b.maxLen);
       }
-      f.ki=Math.max(0,f.ki-(2.2+b.charge*3.4)*dt);
+      f.ki=Math.max(0,f.ki-(6+8*b.charge)*dt); /* manter o feixe drena de verdade */
+      b.kiFactor=clamp(f.ki/25,0.35,1); /* Ki baixo = feixe enfraquece */
       beamHitCheck(b,dt);
     }
     // visual em camadas com flicker de energia
-    const flick=1+Math.sin(gameTime*31+b.charge*9)*0.07+Math.sin(gameTime*47)*0.05;
+    const flick=(1+Math.sin(gameTime*31+b.charge*9)*0.07+Math.sin(gameTime*47)*0.05)*(b.kiFactor===undefined?1:b.kiFactor);
     orientCylinder(b.core,b.origin,b.headPos,b.thick*0.42*flick);
     orientCylinder(b.inner,b.origin,b.headPos,b.thick*0.68*flick);
     orientCylinder(b.glow,b.origin,b.headPos,b.thick*1.18*flick);
@@ -3641,7 +3664,7 @@ function updateBeams(dt){
         damageRock(r,(150+b.charge*340)*0.4,b.dir.x,b.dir.z); /* feixe estilhaça pedra rápido */
       if(dummy&&Math.hypot(dummy.x-hx,dummy.z-hz)<2){dummy.wobble=1;gainPower(f,3.2);}
     }
-    if(b.t>b.life||f.ki<=0&&b.t>0.7||f.dead){
+    if(b.t>b.life||f.ki<=0&&b.t>0.25||f.dead){ /* sem Ki o feixe apaga */
       if(b.hit&&b.hit.hp>0&&b.charge>=0.3&&!b.hit.defending&&!b.hit.crashVel){
         const rr=effPower(f)/Math.max(1,effPower(b.hit));
         launchFighter(b.hit,b.dir.x,b.dir.z,
@@ -3684,7 +3707,7 @@ function beamHitCheck(b,dt){
     }
     // acerto: dano contínuo (feixe é a arma mais devastadora), arrasta a vítima
     const ratio=effPower(f)/Math.max(1,effPower(o));
-    const dps=maxHp(o)*(0.045+b.charge*0.11)*Math.pow(ratio,0.55); // ~62% em 4s entre iguais no máximo
+    const dps=maxHp(o)*(0.045+b.charge*0.11)*Math.pow(ratio,0.55)*(b.kiFactor===undefined?1:b.kiFactor); // ~62% em 4s entre iguais no máximo
     damage(o,dps*dt,f);
     b.hit=o;
     if(o.hp>0){
@@ -4130,8 +4153,8 @@ function updateFighter(f,dt){
   f.punchT=Math.max(0,f.punchT-dt);
   updateTransform(f,dt);
   // Ki: regen passiva, overcharge decai até 100%
-  if(!f.chargingKi)f.ki=clamp(f.ki+(f.fly?1.2:4.5)*dt,0,100);
-  if(f.over>1&&!f.chargingKi)f.over=Math.max(1,f.over-0.0045*dt*10);
+  if(!f.chargingKi&&!f.beam&&!(f.beamCharge>0))f.ki=clamp(f.ki+(f.fly?1.2:4.5)*dt,0,100); /* sem regen escondendo o custo do poder */
+  if(f.over>1&&!f.chargingKi)f.over=Math.max(1,f.over-OVER_DECAY*dt); /* decai LENTO ate 100%, nunca abaixo */
   if(f.chargingKi&&f.transforming<=0&&!f.crashVel){
     if(f.ki<99.5)f.ki=clamp(f.ki+34*dt,0,100);
     else{
@@ -4175,6 +4198,23 @@ function updateFighter(f,dt){
       if(f.pos.y<=gh){
         f.pos.y=gh;
         const impactVy=-cv.y,impact=Math.hypot(cv.x,cv.z);
+        const impactSpeed=Math.hypot(impact,Math.max(0,impactVy));
+        if(!f.crashCraterDone&&impactSpeed>26){ /* IMPACTO FORTE: cratera grande estilo anime */
+          f.crashCraterDone=true;
+          const craterR=clamp(3+impactSpeed*0.11,4.5,13);
+          const craterD=clamp(0.8+impactSpeed*0.045,1.4,5.2);
+          const dug=deformTo(f.pos.x,f.pos.z,craterR,craterD,0.9); /* permanente, grama some, host sincroniza */
+          f.lastCrater={r:craterR,depth:dug,impact:impactSpeed,x:f.pos.x,z:f.pos.z};
+          spawnDust(f.pos.x,gh+1.2,f.pos.z,Math.min(16,6+impactSpeed*0.16),2.6+impactSpeed*0.05); /* nuvem de poeira */
+          spawnParticles(f.pos.x,gh+0.8,f.pos.z,Math.round(30+impactSpeed*0.9),0x8a5f36,7+impactSpeed*0.12,1.2,0.26,6);
+          spawnParticles(f.pos.x,gh+0.6,f.pos.z,Math.round(14+impactSpeed*0.4),0x6e4a26,5,1.4,0.3,7);
+          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(16,6+impactSpeed*0.16),'dirt',6+impactSpeed*0.14,8+impactSpeed*0.1,0.95,cv.x/(impact||1),cv.z/(impact||1));
+          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(10,3+impactSpeed*0.1),'rock',7+impactSpeed*0.12,9,0.7,cv.x/(impact||1),cv.z/(impact||1));
+          waterReact(f.pos.x,f.pos.z,impactSpeed*0.05);
+          SFX.boom(true);
+          const distPlayer=player?Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z):99;
+          shake=Math.max(shake,clamp(impactSpeed*0.014,0.35,1.15)*clamp(1.25-distPlayer/90,0.25,1));
+        }
         if(impactVy>6.5&&f.crashBounces<5){          /* QUIQUE: restituição + atrito */
           f.crashBounces++;
           cv.y=impactVy*0.38;cv.x*=0.79;cv.z*=0.79;
@@ -4452,11 +4492,11 @@ const _aimV1=new THREE.Vector3(),_aimV2=new THREE.Vector3(),_aimV3=new THREE.Vec
 const _aimQ1=new THREE.Quaternion(),_aimQ2=new THREE.Quaternion(),_aimQ3=new THREE.Quaternion();
 function poseNinjaOverlay(f,clip,t,dt){
   const b=f.vis.glb&&f.vis.glb.bones;if(!b)return;
-  if(!['defend','beamCharge','beamFire','kiCharge','transform','punchCharge','fly'].includes(clip))return;
+  if(!['defend','beamCharge','beamFire','kiCharge','transform','punchCharge','fly','punch'].includes(clip))return;
   const root=f.vis.body;
   root.updateWorldMatrix(true,true);
   const rootQ=root.getWorldQuaternion(_aimQ3).clone();
-  const alpha=1-Math.exp(-(dt||0.016)*16); /* entra na pose suave, sem snap */
+  const alpha=1-Math.exp(-(dt||0.016)*(clip==='punch'?42:16)); /* entra na pose suave, sem snap; soco e rapido */
   const aim=(name,child,x,y,z)=>{
     const bone=b[name],ch=b[child];if(!bone||!ch||!bone.parent)return;
     _aimV1.set(x,y,z).normalize().applyQuaternion(rootQ);          /* direcao desejada no mundo */
@@ -4511,6 +4551,19 @@ function poseNinjaOverlay(f,clip,t,dt){
     aim('UpperArmR','LowerArmR',-0.48,-0.32,-0.86);aim('LowerArmR','FistR',-0.10+tr,0.55,-0.78);
     aim('UpperArmL','LowerArmL',0.16,-0.20,1);aim('LowerArmL','FistL',-0.20,0.78,0.45);
     aim('Neck','Head',0,1,0.12);
+  }else if(clip==='punch'){ /* combo: braco alterna a cada soco, extensao rapida */
+    const u=clamp(1-(f.punchT||0)/0.34,0,1),ext=Math.sin(u*Math.PI);
+    const fwd=0.25+ext*1.15,up=0.55-ext*0.45;
+    aim('Abdomen','Torso',0,1,0.16+ext*0.24);
+    if(f.punchSide){ /* direito soca, esquerdo guarda */
+      aim('UpperArmR','LowerArmR',-0.18,up-0.55,fwd);aim('LowerArmR','FistR',0.05,0.12,fwd);
+      aim('UpperArmL','LowerArmL',0.30,-0.35,0.55);aim('LowerArmL','FistL',-0.25,0.85,0.40);
+    }else{ /* esquerdo soca, direito guarda */
+      aim('UpperArmL','LowerArmL',0.18,up-0.55,fwd);aim('LowerArmL','FistL',-0.05,0.12,fwd);
+      aim('UpperArmR','LowerArmR',-0.30,-0.35,0.55);aim('LowerArmR','FistR',0.25,0.85,0.40);
+    }
+    aim('UpperLegL','LowerLegL',0.26,-1,0.30);aim('UpperLegR','LowerLegR',-0.26,-1,-0.30);
+    aim('Neck','Head',0,1,0.14);
   }else if(clip==='fly'){ /* inclinado na direcao, bracos pra tras, cabeca pra frente */
     const lean=clamp(f.speedNow/26,0,1);
     aim('Abdomen','Torso',0,1-lean*0.52,lean*1.02);
@@ -4530,6 +4583,7 @@ function poseFighter(f,dt){
     const act=vis.glb.actions[clip];
     if(act){const bulk=(FORMS[f.form]&&FORMS[f.form].bulk)||1;
       const ts=clip==='walk'?clamp(f.speedNow/4.2/bulk,0.4,3.2):clip==='run'?clamp(f.speedNow/11.5/bulk,0.4,3.2)
+        :clip==='punch'?clamp(act.getClip().duration/0.34,0.6,4)
         :1; /* demais acoes: Idle de base em velocidade normal */
       act.setEffectiveTimeScale(ts);}
     vis.glb.mixer.update(dt);
@@ -4677,7 +4731,7 @@ function updateBot(f,dt){
       act.run=d>26;
       if(d>13&&d<58&&f.ki>34&&Math.random()<0.42){
         // carrega e solta poder
-        f.aiBeamPlan=rand(0.35,1.5);
+        f.aiBeamPlan=rand(0.8,3.0); /* segundos segurando a carga */
       }
     }
     // treinar no boneco às vezes
@@ -4698,8 +4752,7 @@ function updateBot(f,dt){
     act.soco=false;
   }
   if(f.aiBeamPlan!==undefined&&f.aiBeamPlan>0){
-    f.aiBeamPlan-=dt;
-    f.beamCharge=clamp(f.beamCharge+dt*0.62,0,1);
+    f.aiBeamPlan-=dt; /* a carga em si sobe no loop principal, com custo de Ki */
     const t=f.aiTarget;
     if(t&&!t.dead)f.yaw=Math.atan2(t.pos.x-f.pos.x,t.pos.z-f.pos.z);
     if(f.aiBeamPlan<=0&&!f.beam&&f.ki>10)fireBeam(f);
@@ -4735,6 +4788,19 @@ function floatText(t){subBanner(t,'#b6f2ff',900);}
 function flash(op){
   const f=$('flash');f.style.transition='none';f.style.opacity=op;
   requestAnimationFrame(()=>{f.style.transition='opacity .55s';f.style.opacity=0;});
+}
+function updateChargeBar(){
+  const bar=$('chargeBar');if(!bar)return;
+  const punchOn=!!(player&&player.punchCharge>0&&mode==='playing');
+  const on=!!(player&&((player.beamCharge>0&&!player.beam)||punchOn)&&mode==='playing');
+  bar.style.display=on?'block':'none';
+  if(!on)return;
+  const pct=Math.round(clamp(punchOn?player.punchCharge:player.beamCharge,0,1)*100);
+  $('chargeFill').style.width=pct+'%';
+  $('chargeFill').style.background='linear-gradient(90deg,#'+new THREE.Color(COLORS[player.colorIdx]).getHexString()+',#ffe45c,#fff6c9)';
+  $('chargeLbl').textContent=pct>=100?(punchOn?'SOCO MÁXIMO!':'PODER MÁXIMO!')
+    :(punchOn?'CARREGANDO SOCO… ':'CARREGANDO PODER… ')+pct+'%';
+  bar.classList.toggle('max',pct>=100);
 }
 function updateHud(){
   if(!player)return;
@@ -4881,11 +4947,12 @@ function pressMouseSkill(down){
 function pressSoco(down){
   if(mode!=='playing'||!player||player.dead)return;
   input.soco=down;
-  if(down){socoDownAt=performance.now();
+  if(down){socoDownAt=performance.now();player.punchCharge=0;
     if(net.role==='guest')netSend({t:'act',a:'soco',down:true});
     return;}
   const held=(performance.now()-socoDownAt)/1000;
-  const charge=held<0.22?0:clamp((held-0.22)/0.85,0.3,1);
+  const charge=held<0.22?0:clamp(Math.max(0.3,held/PUNCH_CHARGE_TIME),0.3,1);
+  player.punchCharge=0;
   if(net.role==='guest'){netSend({t:'act',a:'soco',down:false,charge});doPunch(player,charge);return;}
   doPunch(player,charge);
 }
@@ -4938,8 +5005,11 @@ function pollKeys(){
   if(keys['d']||keys['arrowright'])x+=1;
   if(x||z){input.x=x;input.z=z;pollKeys.kb=true;}
   else if(!isTouch&&pollKeys.kb){input.x=0;input.z=0;pollKeys.kb=false;}
+  if(player&&input.soco&&mode==='playing'){
+    const held=(performance.now()-socoDownAt)/1000;
+    player.punchCharge=held<0.22?0:clamp(held/PUNCH_CHARGE_TIME,0,1);
+  }
   if(player&&player.beamCharge>0&&input.poder&&!player.beam){
-    player.beamCharge=clamp(player.beamCharge+0.016*0.62,0,1);
     // virar mirando com o poder carregando é lento/pesado (yaw e pitch)
     let diff=((camYaw-player.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
     const maxTurn=(0.85-0.55*player.beamCharge)*0.016;
@@ -5294,13 +5364,17 @@ function animate(){
       if(f.isBot&&net.role!=='guest')updateBot(f,dt);
       if(f.beamCharge>0&&!f.beam){
         const holding=f===player?input.poder:(f.isBot?f.aiBeamPlan>0:f.remoteHold);
-        if(holding)f.beamCharge=clamp(f.beamCharge+dt*0.62,0,1);
+        if(holding&&f.ki>0.5){ /* carregar consome Ki e demora ~3s ate o maximo */
+          f.ki=Math.max(0,f.ki-(3+6*f.beamCharge)*dt);
+          f.beamCharge=clamp(f.beamCharge+dt/BEAM_CHARGE_TIME,0,1);
+        }
       }
       updateFighter(f,dt);
     }
     updateBeams(dt);updateBalls(dt);updateIntense(dt);updatePlanet(dt);updateCinematic(dt);updateEnv(dt);
     netTick(dt);
     if(player&&gameTime-(animate._hudT||0)>0.12){animate._hudT=gameTime;updateHud();} /* HUD ~8x/s, não a cada frame */
+    updateChargeBar();
   }else if(mode==='menu'&&previewFighter){
     previewFighter.animT+=dt;
     previewFighter.speedNow=0;
@@ -5397,7 +5471,7 @@ window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
   get rocks(){return rocks},damageRock,breakRock,get lastRockBreak(){return lastRockBreak},deformTo,baseGroundH,
-  maxNeighborDiff,groundH,explodeAt,get ENV(){return ENV},envSetWeather,envStrike,updateEnv,vegClearedNear,clearVegetation,fxRender,fxResize,fxApplyTier,get sun(){return sun},get fx(){return fx},get FXQ(){return FXQ},get fxLights(){return fxLights},get clash(){return clash}};
+  maxNeighborDiff,groundH,explodeAt,get ENV(){return ENV},envSetWeather,envStrike,updateEnv,vegClearedNear,clearVegetation,fxRender,fxResize,fxApplyTier,get sun(){return sun},get fx(){return fx},get FXQ(){return FXQ},get fxLights(){return fxLights},get clash(){return clash},get planetStage(){return planetStage},get planetT(){return planetT},startPlanetEvent,get mode(){return mode}};
 boot();
 /* ================= Autotest (verificação) ================= */
 async function runAutotest(){
@@ -5481,10 +5555,13 @@ async function runAutotest(){
     const atk=fighters[2];atk.pos.set(-14,groundH(-14,10),10);atk.fly=false;atk.flyH=0;
     atk.yaw=Math.atan2(24,0);atk.aimPitch=0;atk.ki=100;atk.form=0;atk.bp=1000;atk.over=1;
     bot.pos.set(10,groundH(10,10),10);bot.defending=true;bot.ki=100;bot.bp=3000; // 3x
+    bot.isBot=false;atk.isBot=false;atk.aiTarget=null;bot.vel.set(0,0,0);bot.moveVel.set(0,0,0);
+    atk.vel.set(0,0,0);atk.moveVel.set(0,0,0); /* sem IA soltando a defesa/mudando a mira no teste */
     const balls0=balls.length;
-    atk.beamCharge=0.8;fireBeam(atk);await wait(4000);
-    assert('repelida-bola-cauda',balls.length>balls0||deformLog.length>0,'balls='+balls.length);
-    bot.defending=false;bot.bp=1200;
+    atk.beamCharge=0.8;fireBeam(atk);
+    let sawBall=false;for(let w=0;w<30&&!sawBall;w++){await wait(200);sawBall=balls.length>balls0;}
+    assert('repelida-bola-cauda',sawBall,'balls='+balls.length+' defensor3x');
+    bot.defending=false;bot.bp=1200;bot.isBot=true;atk.isBot=true;
     // combate intenso: 4 socos seguidos garantem; segurar SOCO injeta Ki; perdedor arremessado
     const b3=fighters[3];b3.pos.set(player.pos.x+2.2,groundH(player.pos.x+2.2,player.pos.z),player.pos.z);
     b3.fly=false;b3.flyH=0;b3.hp=1;b3.ki=100;b3.defending=false;b3.bp=1000;b3.form=0;b3.over=1;
@@ -5628,7 +5705,7 @@ async function runAutotest(){
     ENV.forced=true;ENV.dayT=0.75;envSetWeather('tempestade',true);
     const strikes0=ENV.strikes;envStrike();
     await wait(700);
-    assert('noite-e-tempestade',ENV.isNight&&ENV.weather==='tempestade'&&ENV.strikes>strikes0&&ENV.rainAmt>0.1,
+    assert('noite-e-tempestade',ENV.isNight&&ENV.weather==='tempestade'&&ENV.strikes>strikes0&&ENV.rainAmt>0.1&&ENV.rainPts&&ENV.rainPts.visible,
       'noite='+ENV.isNight+' clima='+ENV.weather+' raios='+(ENV.strikes-strikes0)+' chuva='+ENV.rainAmt.toFixed(2));
     ENV.dayT=0.32;envSetWeather('sol',true);ENV.forced=null;
     player.form=0;applyForm(player,true);player.bp=9000;player.over=1;player.seen=new Set();
@@ -5703,6 +5780,83 @@ async function runAutotest(){
       'velArrasto='+maxDrag.toFixed(1)+' deslocou='+maxDisp.toFixed(1)+' queda='+sawDown);
     if(player.beam)endBeam(player.beam,true);
     camPitch=0.3;
+    // ===== Combo de socos + Ki do poder + carga lenta com barra (2026-12-24) =====
+    fighters.slice(1).forEach((b,i)=>{b.pos.set(-150+i*15,groundH(-150+i*15,-150),-150);b.aiTarget=null;if(b.beam)endBeam(b.beam,true);b.defending=false;});
+    player.pos.set(0,groundH(0,30),30);player.fly=false;player.flyH=0;player.downT=0;player.crashVel=null;
+    player.defending=false;player.chargingKi=false;player.beamCharge=0;player.transforming=0;player.dead=false;
+    player.vel.set(0,0,0);player.moveVel.set(0,0,0);camYaw=0;camPitch=0.3;player.yaw=0;
+    {const seq0=player.punchSeq||0,sides=[],times=[];
+     for(let k=0;k<4;k++){doPunch(player,0);sides.push(player.punchSide);
+       times.push(player.vis.glb.actions.punch.time);await wait(45);}
+     assert('combo-socos-reinicia-alterna',(player.punchSeq||0)===seq0+4&&
+       sides[0]!==sides[1]&&sides[1]!==sides[2]&&sides[2]!==sides[3]&&
+       player.vis.glb.cur==='punch'&&times.every(t=>t<0.05), /* clip reinicia do zero a cada soco */
+       'seq='+(player.punchSeq-seq0)+' lados='+sides.join(',')+' temposClip='+times.map(t=>t.toFixed(2)).join(','));}
+    await wait(500);
+    // overcharge decai LENTO (125% -> ainda >120% apos 4s de jogo; autotest roda 4x)
+    player.over=1.25;player.chargingKi=false;await wait(1000);
+    assert('overcharge-decai-lento',player.over>1.20&&player.over<1.25,
+      'over='+(player.over*100).toFixed(1)+'% apos4sJogo');
+    player.over=1;
+    // carga do poder: ~3s de jogo ate 100%, barra visivel, Ki cai carregando/soltando/mantendo
+    player.ki=100;player.beamCharge=0;camPitch=-0.55; /* mira pro ceu, sem acertar ninguem */
+    pressPoder(true);
+    await wait(500); /* 2s de jogo */
+    const cargaMeio=player.beamCharge,kiMeio=player.ki;
+    const barVis=$('chargeBar').style.display==='block',barPct=parseFloat($('chargeFill').style.width)||0;
+    assert('carga-poder-lenta-com-barra',cargaMeio>0.4&&cargaMeio<0.9&&barVis&&barPct>40&&barPct<90,
+      'carga2s='+(cargaMeio*100).toFixed(0)+'% barra='+barPct+'% ki='+kiMeio.toFixed(0));
+    assert('ki-consome-carregando',kiMeio<94,'ki 100->'+kiMeio.toFixed(1)+' carregando');
+    let esperaFull=0;while(player.beamCharge<1&&esperaFull<20){await wait(150);esperaFull++;}
+    assert('carga-chega-100',player.beamCharge>=1&&$('chargeLbl').textContent.includes('MÁXIMO'),
+      'carga='+(player.beamCharge*100).toFixed(0)+'% lbl='+$('chargeLbl').textContent);
+    const kiAntesSoltar=player.ki;
+    pressPoder(false);await wait(120);
+    assert('ki-consome-soltando',!!player.beam&&player.ki<kiAntesSoltar-10,
+      'ki '+kiAntesSoltar.toFixed(1)+'->'+player.ki.toFixed(1)+' ao soltar');
+    const kiBeam0=player.ki;await wait(600); /* 2,4s de jogo mantendo */
+    assert('ki-consome-mantendo-feixe',player.ki<kiBeam0-8||!player.beam,
+      'ki '+kiBeam0.toFixed(1)+'->'+player.ki.toFixed(1)+' mantendo beam='+!!player.beam);
+    if(player.beam){player.ki=2;await wait(500);
+      assert('feixe-apaga-sem-ki',!player.beam||(player.beam.kiFactor!==undefined&&player.beam.kiFactor<0.6),
+        'beam='+!!player.beam+' kiFactor='+(player.beam?player.beam.kiFactor:'-'));}
+    if(player.beam)endBeam(player.beam,true);
+    player.ki=100;camPitch=0.3;
+    // ===== Soco carregado: barra + arremesso por diferenca de poder + cratera =====
+    {const alvo=fighters[1];alvo.isBot=false;alvo.defending=false;alvo.fly=false;alvo.flyH=0;
+     alvo.hp=1;alvo.form=0;alvo.over=1;alvo.dead=false;alvo.vis.root.visible=true;
+     player.form=0;applyForm(player,true);player.over=1;player.dead=false;
+     const medirArremesso=async(bpAtk,bpAlvo)=>{
+       player.bp=bpAtk;alvo.bp=bpAlvo;alvo.hp=1;alvo.downT=0;alvo.crashVel=null;alvo.defending=false;
+       alvo.pos.set(2.2,groundH(2.2,30),30);alvo.vel.set(0,0,0);alvo.moveVel.set(0,0,0);
+       player.pos.set(0,groundH(0,30),30);player.yaw=Math.PI/2;player.vel.set(0,0,0);player.moveVel.set(0,0,0);
+       doPunch(player,1);
+       const info=player.lastLaunch?{...player.lastLaunch}:null;
+       let disp=0;for(let w=0;w<26&&(alvo.crashVel||w<4);w++){await wait(300);
+         disp=Math.max(disp,Math.hypot(alvo.pos.x-2.2,alvo.pos.z-30));}
+       return {info,disp,crater:alvo.lastCrater||null,down:alvo.downT>0||!alvo.crashVel};
+     };
+     const igual=await medirArremesso(1000,1000);
+     const forte=await medirArremesso(8000,1000);
+     const fraco=await medirArremesso(1000,8000);
+     assert('soco-arremesso-diferenca-poder',
+       forte.info.dist>igual.info.dist*2.2&&igual.info.dist>fraco.info.dist*2.2&&
+       forte.disp>igual.disp&&igual.disp>fraco.disp,
+       'dist fraco='+fraco.info.dist.toFixed(0)+' igual='+igual.info.dist.toFixed(0)+' forte='+forte.info.dist.toFixed(0)+
+       ' deslocou fraco='+fraco.disp.toFixed(0)+' igual='+igual.disp.toFixed(0)+' forte='+forte.disp.toFixed(0));
+     assert('cratera-impacto-forte',!!forte.crater&&forte.crater.r>=7&&forte.crater.depth>2,
+       'cratera='+(forte.crater?('r='+forte.crater.r.toFixed(1)+' prof='+forte.crater.depth.toFixed(2)+' impacto='+forte.crater.impact.toFixed(0)):'nenhuma')+
+       ' gramaRemovida='+(forte.crater?vegClearedNear(forte.crater.x,forte.crater.z,forte.crater.r):0));
+     alvo.isBot=true;player.bp=1000;}
+    // barra do soco carregado segurando de verdade
+    player.pos.set(0,groundH(0,30),30);player.downT=0;player.crashVel=null;player.punchCharge=0;
+    pressSoco(true);await wait(900);
+    const punchBarPct=parseFloat($('chargeFill').style.width)||0;
+    assert('barra-soco-carregado',player.punchCharge>0.3&&player.punchCharge<0.85&&
+      $('chargeBar').style.display==='block'&&punchBarPct>30&&$('chargeLbl').textContent.includes('SOCO'),
+      'carga='+(player.punchCharge*100).toFixed(0)+'% barra='+punchBarPct+'% lbl='+$('chargeLbl').textContent);
+    pressSoco(false);await wait(300);
+    assert('barra-soco-solta',player.punchCharge===0&&player.punchT>=0,'punchCharge='+player.punchCharge);
     // transformação + choque (regressão)
     player.bp=9000;tryTransform(player);await wait(4500);
     log.push('form='+FORMS[player.form].name);
@@ -5714,6 +5868,26 @@ async function runAutotest(){
     b1.beamCharge=1;fireBeam(b1);b2.beamCharge=1;fireBeam(b2);
     await wait(5000);
     log.push('clash='+(clash?'ativo':'resolvido/nenhum'));
+    // ===== Planeta: 1a vez lava+renasce mais forte, 2a vez 60s e fim de jogo =====
+    if(clash){endBeam(clash.a,true);endBeam(clash.b,true);clash=null;}
+    fighters.forEach(f=>{f.dead=false;f.hp=1;f.vis.root.visible=true;if(f.beam)endBeam(f.beam,true);});
+    const bpAntesPlaneta=player.bp;
+    if(planetStage===0){
+      startPlanetEvent();
+      assert('planeta-primeira-lava',planetStage===1&&player.dead,'stage='+planetStage+' playerMorto='+player.dead);
+      for(let w=0;w<16&&player.dead;w++)await wait(300);
+      assert('planeta-renasce-mais-forte',!player.dead&&player.bp>bpAntesPlaneta,
+        'bp '+Math.round(bpAntesPlaneta)+'->'+Math.round(player.bp));
+    }
+    if(planetStage===1){
+      startPlanetEvent();
+      assert('planeta-segunda-60s',planetStage===2&&planetT>55&&planetT<=60,
+        'stage='+planetStage+' planetT='+planetT.toFixed(1));
+      planetT=0.15; /* acelera o fim p/ provar a explosao final sem esperar 60s */
+      for(let w=0;w<24&&mode!=='ended';w++)await wait(400);
+      assert('planeta-explosao-final-fim',mode==='ended'&&fighters.every(f=>f.dead),
+        'mode='+mode+' todosMortos='+fighters.every(f=>f.dead));
+    }
     window.__autotest={ok:true,log};
     console.log('[autotest] OK '+log.join(' | '));
   }catch(err){
