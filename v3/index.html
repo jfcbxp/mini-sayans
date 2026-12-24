@@ -417,7 +417,7 @@ let scene,camera,renderer,clock,sun,hemi,fillLight,skyMat,groundMesh,waterMesh;
 const SUN_DIR=V3(65,105,-55).normalize(); /* direcao unica sol/lua: updateEnv gira, todos leem */
 let fighters=[],beams=[],balls=[],particles=[],decals=[],ripples=[],trees=[],rocks=[],clouds=[];
 let player=null,mode='menu',paused=false,gameTime=0,shake=0;
-let camYaw=0.6,camPitch=0.34,camDist=11;const CAM_Y_OFF=0.95; /* camera+alvo sobem juntos: personagem abaixo do centro, mira alinhada */
+let camYaw=0.6,camPitch=0.34,camDist=11;const CAM_Y_OFF=0.95,CAM_X_OFF=1.8; /* ombro: camera+alvo a direita e acima, personagem a esquerda/abaixo do centro, mira livre */
 let pointerLocked=false,mousePoder=false,mouseDefesa=false,lockFailed=false;
 let keys={},input={x:0,z:0,soco:false,poder:false,ki:false,defesa:false};
 let selSkill='poder',mouseSkill=false; // 1=soco, 2=poder; clique esquerdo usa a selecionada
@@ -3465,6 +3465,52 @@ function launchFighter(f,dirX,dirZ,power,up){
 function sameLayer(a,b){return Math.abs(centerY(a)-centerY(b))<4.2;}
 function centerY(f){return f.pos.y+(f.fly?f.flyH:0)+2.2;}
 function camAimPitch(){return clamp(-camPitch+0.05,-1.25,1.25);} // pitch da mira: + olhando pra cima
+/* Rig pretendido da camera (ombro direito): updateCamera segue isto e a mira
+   usa o MESMO rig, entao o centro da tela e o ponto mirado coincidem.
+   Antes o feixe usava -camPitch+0.05, que divergia da direcao real da camera
+   (ate ~13 graus nos extremos): onde mirava nao era onde o poder ia. */
+function camRig(){
+  const focus=player.pos.clone();focus.y+=2.7+(player.fly?player.flyH:0);
+  let dist=camDist;if(player.transforming>0&&player.transFirst)dist=camDist*0.78;
+  const off=CAM_X_OFF*clamp(dist/11,0.8,1.5)*clamp((innerWidth/Math.max(1,innerHeight))/1.4,0.55,1);
+  const rx=-Math.cos(camYaw)*off,rz=Math.sin(camYaw)*off; /* direita da tela */
+  const cx=focus.x-Math.sin(camYaw)*Math.cos(camPitch)*dist+rx;
+  const cz=focus.z-Math.cos(camYaw)*Math.cos(camPitch)*dist+rz;
+  const cy=focus.y+Math.sin(camPitch)*dist+CAM_Y_OFF;
+  const pos=V3(cx,Math.max(cy,groundH(cx,cz)+1.1),cz);
+  const look=focus.clone();
+  look.x+=Math.sin(camYaw)*4.5+rx;look.z+=Math.cos(camYaw)*4.5+rz;look.y+=CAM_Y_OFF-0.4;
+  return {pos,look,focus};
+}
+/* Ponto mirado pelo centro da tela: raio da camera ate lutador/boneco/terreno */
+function camAimPoint(){
+  const rig=camRig(),o=rig.pos,d=rig.look.clone().sub(o).normalize();
+  let best=150;
+  const esfera=(cx,cy,cz,r)=>{
+    const ox=cx-o.x,oy=cy-o.y,oz=cz-o.z,tca=ox*d.x+oy*d.y+oz*d.z;
+    if(tca<4)return;
+    const d2=ox*ox+oy*oy+oz*oz-tca*tca;
+    if(d2<r*r){const t=tca-Math.sqrt(r*r-d2);if(t>4&&t<best)best=t;}
+  };
+  for(const f of fighters){if(!f||f===player||f.dead)continue;
+    esfera(f.pos.x,centerY(f),f.pos.z,1.7);}
+  if(dummy)esfera(dummy.x,dummy.y,dummy.z,1.6);
+  for(let t=4;t<best;t+=1.2){
+    if(o.y+d.y*t<=groundH(o.x+d.x*t,o.z+d.z*t)+0.15){best=t;break;}
+  }
+  return o.add(d.multiplyScalar(clamp(best,13,150)));
+}
+/* Direcao das maos ate o ponto mirado: o feixe CONVERGE na mira (perto e longe) */
+function playerAimDir(){
+  const base=V3(player.pos.x,centerY(player)+0.35,player.pos.z);
+  return camAimPoint().sub(base).normalize();
+}
+function applyPlayerAim(){
+  const d=playerAimDir();
+  player.yaw=Math.atan2(d.x,d.z);
+  player.aimPitch=clamp(Math.asin(clamp(d.y,-1,1)),-1.25,1.25);
+  return d;
+}
 function aimDir(f){
   const cp=Math.cos(f.aimPitch||0);
   return V3(Math.sin(f.yaw)*cp,Math.sin(f.aimPitch||0),Math.cos(f.yaw)*cp).normalize();
@@ -3650,7 +3696,7 @@ function fireBeam(f){
   const charge=clamp(f.beamCharge,0.08,1);
   if(f.ki<6)return;
   f.ki=Math.max(0,f.ki-(4+8*charge)); /* custo de soltar proporcional, sem esvaziar (maximo=12) */
-  if(f===player){f.yaw=camYaw;f.aimPitch=camAimPitch();}
+  if(f===player){applyPlayerAim();} /* feixe converge no ponto do centro da tela */
   else if(f.isBot&&f.aiAimPos){
     const dx=f.aiAimPos.x-f.pos.x,dz=f.aiAimPos.z-f.pos.z;
     f.yaw=Math.atan2(dx,dz);
@@ -5489,13 +5535,13 @@ function pressSoco(down){
 function pressPoder(down){
   if(mode!=='playing'||!player)return;
   input.poder=down;
-  if(net.role==='guest'){netSend({t:'act',a:'poder',down,yaw:camYaw,pitch:camAimPitch()});}
+  if(down||player.beamCharge>0)applyPlayerAim();
+  if(net.role==='guest'){netSend({t:'act',a:'poder',down,yaw:player.yaw,pitch:player.aimPitch});}
   if(player.dead)return;
   if(down){
     if(player.beam&&!(clash&&inClashFighter(player))){
       detachBeam(player.beam);input.poder=false;return; /* clicar de novo cancela; remanescente continua */
     }
-    player.yaw=camYaw;player.aimPitch=camAimPitch(); // mira livre pelo centro da tela
     if(clash&&inClashFighter(player))return; // segurando empurra
     if(!player.beam&&player.beamCharge===0){player.beamCharge=0.02;SFX.charge();}
   }else{
@@ -5547,10 +5593,12 @@ function pollKeys(){
   }
   if(player&&player.beamCharge>0&&input.poder&&!player.beam){
     // virar mirando com o poder carregando é lento/pesado (yaw e pitch)
-    let diff=((camYaw-player.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+    const ad=playerAimDir(),tYaw=Math.atan2(ad.x,ad.z);
+    const tPitch=clamp(Math.asin(clamp(ad.y,-1,1)),-1.25,1.25);
+    let diff=((tYaw-player.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
     const maxTurn=(0.85-0.55*player.beamCharge)*0.016;
     player.yaw+=clamp(diff,-maxTurn,maxTurn);
-    player.aimPitch+=clamp(camAimPitch()-player.aimPitch,-maxTurn,maxTurn);
+    player.aimPitch+=clamp(tPitch-player.aimPitch,-maxTurn,maxTurn);
   }
 }
 /* ================= Coop (PeerJS, host autoritativo) ================= */
@@ -5729,7 +5777,7 @@ function netTick(dt){
       // movimento relativo à câmera vira direção do mundo
       const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
       const wx=-input.x*cy-input.z*sy,wz=input.x*sy-input.z*cy;
-      netSend({t:'input',x:wx,z:wz,yaw:player.yaw,fly:player.fly,flyH:player.flyH,pitch:camAimPitch()});
+      netSend({t:'input',x:wx,z:wz,yaw:player.yaw,fly:player.fly,flyH:player.flyH,pitch:player.beamCharge>0?player.aimPitch:camAimPitch()});
     }
     // interpola remotos
     for(const f of fighters){
@@ -5877,15 +5925,9 @@ function updateCamera(dt){
     return;
   }
   if(!player)return;
-  focus=player.pos.clone();focus.y+=2.7+(player.fly?player.flyH:0);
-  if(player.transforming>0&&player.transFirst)dist=camDist*0.78;
-  const cx=focus.x-Math.sin(camYaw)*Math.cos(camPitch)*dist;
-  const cz=focus.z-Math.cos(camYaw)*Math.cos(camPitch)*dist;
-  const cy=focus.y+Math.sin(camPitch)*dist+CAM_Y_OFF;
-  const groundY=groundH(cx,cz)+1.1;
-  camera.position.lerp(V3(cx,Math.max(cy,groundY),cz),Math.min(1,dt*11));
-  const look=focus.clone();
-  look.x+=Math.sin(camYaw)*4.5;look.z+=Math.cos(camYaw)*4.5;look.y+=CAM_Y_OFF-0.4;
+  const rig=camRig();focus=rig.focus;
+  camera.position.lerp(rig.pos,Math.min(1,dt*14));
+  const look=rig.look;
   if(shake>0.01){
     look.x+=rand(-1,1)*shake*0.7;look.y+=rand(-1,1)*shake*0.5;look.z+=rand(-1,1)*shake*0.7;
     shake*=Math.max(0,1-dt*3.4);
@@ -6023,7 +6065,7 @@ async function boot(){
 }
 window.addEventListener('error',e=>{window.__lastError=String(e.message||e.error);});
 loadWarrior();
-window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
+window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},get camXOffset(){return CAM_X_OFF},camRig,camAimPoint,playerAimDir,applyPlayerAim,updateCamera,inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
@@ -6128,14 +6170,15 @@ async function runAutotest(){
     player.pos.set(-40,groundH(-40,-40),-40);player.fly=true;player.flyH=26;player.landing=false;
     player.moveVel.set(0,0,0);player.vel.set(0,0,0);player.flyVy=0;
     camYaw=0;camPitch=0.95;player.yaw=0;player.aimPitch=camAimPitch();player.ki=100;
-    const hB=groundH(-40,-17);
+    const aimBaixo=camAimPoint(); /* onde o centro da tela aponta de verdade */
+    const hB=groundH(aimBaixo.x,aimBaixo.z);
     player.beamCharge=1;fireBeam(player);
-    assert('feixe-pitch-baixo',player.beam&&player.beam.dir.y<-0.6,'dirY='+(player.beam?player.beam.dir.y.toFixed(2):'null'));
+    assert('feixe-pitch-baixo',player.beam&&player.beam.dir.y<-0.4,'dirY='+(player.beam?player.beam.dir.y.toFixed(2):'null')+' mira=('+aimBaixo.x.toFixed(0)+','+aimBaixo.z.toFixed(0)+')');
     for(let w=0;w<20&&!fxLights.some(e=>e.key===player.beam&&e.light.intensity>10);w++)await wait(400);
     assert('luz-feixe',fxLights.some(e=>e.key===player.beam&&e.light.intensity>10),
       'luzes='+fxLights.filter(e=>e.key).length);
     for(let w=0;w<26&&player.beam;w++){player.pos.set(-40,groundH(-40,-40),-40);player.fly=true;player.flyH=26;player.vel.set(0,0,0);player.moveVel.set(0,0,0);await wait(500);}
-    assert('feixe-baixo-deforma',groundH(-40,-17)<hB-0.15,'h '+hB.toFixed(2)+'->'+groundH(-40,-17).toFixed(2)+' deformLog='+deformLog.length+' beam='+!!player.beam+' flyH='+player.flyH.toFixed(1)+' pos='+player.pos.x.toFixed(0)+','+player.pos.z.toFixed(0));
+    assert('feixe-baixo-deforma',groundH(aimBaixo.x,aimBaixo.z)<hB-0.15,'h '+hB.toFixed(2)+'->'+groundH(aimBaixo.x,aimBaixo.z).toFixed(2)+' deformLog='+deformLog.length+' beam='+!!player.beam+' flyH='+player.flyH.toFixed(1)+' pos='+player.pos.x.toFixed(0)+','+player.pos.z.toFixed(0));
     player.fly=false;player.flyH=0;camPitch=0.3;
     // defesa: sem dano de HP, custo de Ki
     const bot=fighters[1];bot.pos.set(10,groundH(10,10),10);bot.fly=false;bot.flyH=0;
@@ -6594,6 +6637,38 @@ async function runAutotest(){
     assert('choque-aliado-soma-forca',!!clash&&clashSideForce(-1)>forceBefore&&clash.fa>clash.fb,
       'forcaA '+Math.round(forceBefore)+'->'+Math.round(clash?clashSideForce(-1):0)+' fa/fb='+Math.round(clash?clash.fa:0)+'/'+Math.round(clash?clash.fb:0));
     log.push('clash-multi='+(clash?clash.parts.length+' participantes':'resolvido/nenhum'));
+    // ===== Camera de ombro + mira convergente (2026-12-24) =====
+    {if(clash){for(const p of [...clash.parts])endBeam(p.beam,true);clash=null;}
+     fighters.slice(1).forEach((b,i)=>{b.isBot=false;b.aiTarget=null;b.dead=false;b.hp=1;b.defending=false;b.transforming=0;b.downT=0;b.crashVel=null;
+       if(b.beam)endBeam(b.beam,true);b.pos.set(-150+i*15,groundH(-150+i*15,-150),-150);b.fly=false;b.flyH=0;b.vel.set(0,0,0);b.moveVel.set(0,0,0);});
+     player.dead=false;player.hp=1;player.ki=100;player.defending=false;player.transforming=0;player.downT=0;player.crashVel=null;
+     player.fly=false;player.flyH=0;player.pos.set(0,groundH(0,30),30);player.vel.set(0,0,0);player.moveVel.set(0,0,0);
+     camYaw=0;camPitch=0.3;camDist=11;player.yaw=0;
+     await wait(900); /* camera assenta no rig de ombro */
+     const headP=V3(player.pos.x,centerY(player)+1.1,player.pos.z).project(camera);
+     assert('camera-ombro-mira-livre',headP.x<-0.08&&Math.hypot(headP.x,headP.y)>0.14,
+       'cabecaNDC x='+headP.x.toFixed(2)+' y='+headP.y.toFixed(2)+' (esquerda do centro, mira livre)');
+     for(const cfg of [{pitch:0.3,dist:18},{pitch:-0.35,dist:55},{pitch:0.6,dist:18}]){
+       camYaw=0;camPitch=cfg.pitch;player.pos.set(0,groundH(0,30),30);player.vel.set(0,0,0);player.moveVel.set(0,0,0);
+       await wait(700);
+       const rig=camRig(),rd=rig.look.clone().sub(rig.pos).normalize();
+       const alvo=fighters[1],tp=rig.pos.clone().add(rd.clone().multiplyScalar(cfg.dist));
+       alvo.pos.set(tp.x,groundH(tp.x,tp.z),tp.z);
+       alvo.fly=true;alvo.flyH=Math.max(0,tp.y-2.2-groundH(tp.x,tp.z));alvo.flyVy=0;alvo.landing=false;
+       alvo.vel.set(0,0,0);alvo.moveVel.set(0,0,0);alvo.hp=1;alvo.dead=false;alvo.downT=0;alvo.crashVel=null;
+       const aimP=camAimPoint();
+       player.ki=100;player.beamCharge=0.8;fireBeam(player);
+       const b=player.beam,rel=aimP.clone().sub(b.origin),tProj=rel.dot(b.dir);
+       const perp=rel.clone().sub(b.dir.clone().multiplyScalar(tProj)).length();
+       const alvoRel=V3(alvo.pos.x,centerY(alvo),alvo.pos.z).sub(b.origin),tA=alvoRel.dot(b.dir);
+       const perpAlvo=alvoRel.clone().sub(b.dir.clone().multiplyScalar(tA)).length();
+       assert('mira-converge-pitch'+cfg.pitch+'-dist'+cfg.dist,perp<0.35&&perpAlvo<1.2,
+         'desvioPontoMirado='+perp.toFixed(3)+' desvioAlvo='+perpAlvo.toFixed(2));
+       if(b)endBeam(b,true);
+       alvo.fly=false;alvo.flyH=0;alvo.pos.set(-150,groundH(-150,-150),-150);
+       player.ki=100;await wait(200);
+     }
+     camPitch=0.3;fighters.slice(1).forEach(b=>{b.isBot=true;});}
     // ===== Planeta: 1a vez lava+renasce mais forte, 2a vez 60s e fim de jogo =====
     if(clash){for(const p of [...clash.parts])endBeam(p.beam,true);clash=null;$('clashBar').style.display='none';}
     fighters.forEach(f=>{f.dead=false;f.hp=1;f.vis.root.visible=true;if(f.beam)endBeam(f.beam,true);});
