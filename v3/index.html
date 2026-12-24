@@ -66,9 +66,9 @@
   #subBanner{position:absolute;left:0;right:0;top:calc(16% + clamp(44px,10vw,88px));text-align:center;font-size:clamp(14px,3.4vw,22px);font-weight:800;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s}
   #roomChip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;background:rgba(8,20,14,.55);border:1.5px solid rgba(255,216,61,.6);padding:7px 12px;border-radius:99px;font-weight:900;font-size:14px}
   #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 50px);right:10px;pointer-events:auto;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(8,20,14,.55);color:#fff;font-size:18px;cursor:pointer}
-  #clashBar{position:absolute;left:50%;transform:translateX(-50%);top:11%;width:min(560px,86vw);display:none}
-  #clashNames{display:flex;justify-content:space-between;font-weight:900;text-shadow:0 2px 6px #000;font-size:15px}
-  #clashTrack{height:16px;border:2px solid #fff;border-radius:99px;overflow:hidden;display:flex;background:rgba(0,0,0,.5)}
+  #clashBar{position:absolute;left:50%;transform:translateX(-50%) skewX(-8deg);top:10%;width:min(640px,90vw);display:none;filter:drop-shadow(0 0 14px rgba(120,220,255,.75))}
+  #clashNames{display:flex;justify-content:space-between;font-weight:900;font-style:italic;letter-spacing:1px;text-shadow:0 2px 0 #000,0 0 16px currentColor;font-size:clamp(16px,3.4vw,24px)}
+  #clashTrack{height:24px;border:3px solid #fff;border-radius:99px;overflow:hidden;display:flex;background:rgba(0,0,0,.6);box-shadow:inset 0 0 18px #000,0 0 22px rgba(255,255,255,.55)}
   #clashL{background:linear-gradient(90deg,#37b6ff,#b6f2ff);height:100%}
   #clashR{background:linear-gradient(90deg,#ffb6d9,#ff4b8a);height:100%;flex:1}
   #chargeBar{position:absolute;left:50%;top:57%;transform:translateX(-50%);width:min(300px,62vw);display:none;text-align:center}
@@ -656,7 +656,9 @@ function _chHairMat() {
     metalness: 0.08 });
 }
 function _chFlameMat(colorHex, strength, seed) {
-  /* Aura v2 (shader proprio): chama de energia subindo em linguas recortadas.
+  /* Aura v3 estilo Kakarot/Sparking (shader proprio, sem copiar assets): chama
+     alta e pontuda, linguas subindo rapido, nucleo claro perto do corpo,
+     borda saturada da cor da forma, streaks verticais e fresnel forte.
      Deslocamento no vertex cria a silhueta espetada; fragment corta buracos
      entre linguas, streaks verticais rapidos, cor saturada (branco so no
      ponto mais quente) e borda fresnel forte p/ nao lavar o personagem. */
@@ -678,9 +680,9 @@ function _chFlameMat(colorHex, strength, seed) {
       '  float w = sin(ang * 9.0 + uSeed * 17.0 + uTime * 7.0 - h * 11.0) * 0.55',
       '          + sin(ang * 17.0 - uSeed * 29.0 - uTime * 11.0 + h * 17.0) * 0.35',
       '          + sin(ang * 5.0 + uTime * 4.0 - h * 6.0) * 0.45;',
-      '  float rad = 1.0 + w * 0.30 * h * h;',
+      '  float rad = 1.0 + w * 0.42 * h * h;',
       '  p.x *= rad; p.z *= rad;',
-      '  p.y += max(0.0, w) * 0.65 * h * h;',
+      '  p.y += max(0.0, w) * 1.25 * h * h;',   /* pontas altas e espetadas */
       '  vec4 wp = modelMatrix * vec4(p, 1.0);',
       '  vN = normalize(mat3(modelMatrix) * normal);',
       '  vV = normalize(cameraPosition - wp.xyz);',
@@ -697,17 +699,18 @@ function _chFlameMat(colorHex, strength, seed) {
       'void main(){',
       '  float ang = vUv.x * 6.2831;',
       '  vec2 cyl = vec2(cos(ang), sin(ang));',
-      '  float n  = ffbm(cyl * 2.3 + uSeed * 11.0 + vec2(0.0, vH * 2.4 - uTime * 3.1));',
-      '  float n2 = ffbm(cyl * 4.6 + uSeed * 23.0 + vec2(5.0, vH * 5.0 - uTime * 5.2));',
-      '  float flame = n * 0.72 + n2 * 0.55 + (1.0 - vH) * 0.62;',
+      '  float n  = ffbm(cyl * 2.3 + uSeed * 11.0 + vec2(0.0, vH * 2.4 - uTime * 4.8));',
+      '  float n2 = ffbm(cyl * 4.6 + uSeed * 23.0 + vec2(5.0, vH * 5.0 - uTime * 7.6));',
+      '  float streak = pow(0.5 + 0.5 * sin(ang * 34.0 + n * 9.0 - uTime * 2.0), 5.0);', /* fios verticais */
+      '  float flame = n * 0.72 + n2 * 0.55 + streak * 0.20 + (1.0 - vH) * 0.62;',
       '  float cut = smoothstep(0.70 + vH * 0.38, 1.08 + vH * 0.38, flame);',
       '  float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.35);',
       '  float body = smoothstep(0.0, 0.07, vH) * pow(1.0 - vH, 0.85);',
       '  float a = cut * body * (0.015 + 0.95 * edge + 0.12 * smoothstep(0.95, 1.35, flame)) * uStrength;',
       '  vec3 deep = uColor * uColor * 1.35;',
       '  vec3 col = mix(deep, uColor, clamp(flame - 0.35, 0.0, 1.0));',
-      '  col = mix(col, vec3(1.0), smoothstep(1.12, 1.42, flame) * 0.35);',
-      '  col *= 1.05 + 0.85 * cut;',
+      '  col = mix(col, vec3(1.0), smoothstep(1.12, 1.46, flame) * 0.20 + pow(1.0 - vH, 3.0) * 0.10);', /* nucleo claro perto do corpo */
+      '  col *= 1.22 + 0.95 * cut + streak * 0.28;', /* HDR p/ bloom, sem lavar */
       '  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
@@ -1239,31 +1242,49 @@ function fxUpdateFx(dt){
     if(!fxClashGroup){
       fxClashGroup=new THREE.Group();
       const core=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),
-        new THREE.MeshBasicMaterial({color:fxHDR(0xffffff,3.4),transparent:true,opacity:0.97,
+        new THREE.MeshBasicMaterial({color:fxHDR(0xffffff,2.55),transparent:true,opacity:0.97,
           blending:THREE.AdditiveBlending,depthWrite:false}));
       const shell=new THREE.Mesh(new THREE.SphereGeometry(1.75,24,16),fxShellMat(0x9fdcff,1.7));
       const halo=fxGlowSprite(0xbfeaff,10,0.8);
       const ring=new THREE.Mesh(new THREE.TorusGeometry(2.3,0.09,8,40),
         new THREE.MeshBasicMaterial({color:fxHDR(0xffffff,2.2),transparent:true,opacity:0.85,
           blending:THREE.AdditiveBlending,depthWrite:false}));
-      fxClashGroup.add(core);fxClashGroup.add(shell);fxClashGroup.add(halo);fxClashGroup.add(ring);
-      fxClashGroup.userData={core,shell,halo,ring,arcT:0};
+      const shell2=new THREE.Mesh(new THREE.SphereGeometry(2.35,24,16),fxShellMat(0xff9ad5,1.35));
+      const ring2=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.07,8,44),
+        new THREE.MeshBasicMaterial({color:fxHDR(0xbfeaff,2.0),transparent:true,opacity:0.7,
+          blending:THREE.AdditiveBlending,depthWrite:false}));
+      const ringG=new THREE.Mesh(new THREE.RingGeometry(0.86,1,48), /* anel de choque no chao */
+        new THREE.MeshBasicMaterial({color:fxHDR(0xffffff,1.9),transparent:true,opacity:0.65,
+          side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+      ringG.rotation.x=-Math.PI/2;
+      fxClashGroup.add(core);fxClashGroup.add(shell);fxClashGroup.add(shell2);
+      fxClashGroup.add(halo);fxClashGroup.add(ring);fxClashGroup.add(ring2);fxClashGroup.add(ringG);
+      fxClashGroup.userData={core,shell,shell2,halo,ring,ring2,ringG,arcT:0,shockT:0};
       scene.add(fxClashGroup);
     }
     const g=fxClashGroup,ud=g.userData;
     g.position.copy(clash.pos);
-    const s=(1.5+Math.abs(clash.push)*0.7)*(1+Math.sin(gameTime*23)*0.14);
+    /* esfera gigante pulsando, crescendo com a duracao/forca do choque */
+    const s=(1.62+Math.abs(clash.push)*0.8+Math.min(0.9,(clash.t||0)*0.11))*(1+Math.sin(gameTime*23)*0.16+Math.sin(gameTime*41)*0.06);
     g.scale.setScalar(s);
     ud.ring.rotation.x=gameTime*3.1;ud.ring.rotation.y=gameTime*4.3;
-    ud.shell.material.uniforms.uColor.value.set(COLORS[clash.a.owner.colorIdx])
-      .lerp(new THREE.Color(COLORS[clash.b.owner.colorIdx]),0.5);
+    if(ud.ring2){ud.ring2.rotation.x=-gameTime*2.2;ud.ring2.rotation.z=gameTime*3.7;}
+    if(ud.ringG){const gy=groundH(clash.pos.x,clash.pos.z);
+      ud.ringG.position.set(0,(gy+0.35-clash.pos.y)/s,0);
+      const rp=3.4+((gameTime*1.7)%1)*4.6;ud.ringG.scale.set(rp,rp,1);
+      ud.ringG.material.opacity=0.65*(1-((gameTime*1.7)%1));}
+    ud.shell.material.uniforms.uColor.value.set(COLORS[clash.a.owner.colorIdx]);
+    if(ud.shell2)ud.shell2.material.uniforms.uColor.value.set(COLORS[clash.b.owner.colorIdx]);
     fxLightSet('clash',clash.pos.x,clash.pos.y,clash.pos.z,0xcfeaff,
-      95+Math.sin(gameTime*27)*24,58);
+      165+Math.sin(gameTime*27)*45,72); /* luz intensa do choque */
+    ud.shockT-=dt;
+    if(ud.shockT<=0){ud.shockT=0.55; /* distorcao de tela pulsante */
+      if(fx)fx.shock={pos:clash.pos.clone(),radius:2.2,power:0.85,t:0,life:0.5};}
     ud.arcT-=dt;
     if(ud.arcT<=0){
-      ud.arcT=0.07;
+      ud.arcT=0.045; /* raios escapando sem parar */
       const a=rand(0,6.283),b=rand(-1,1);
-      fxArc(clash.pos,clash.pos.clone().add(V3(Math.cos(a)*rand(3,7),b*4,Math.sin(a)*rand(3,7))),
+      fxArc(clash.pos,clash.pos.clone().add(V3(Math.cos(a)*rand(4,9.5),b*5.5,Math.sin(a)*rand(4,9.5))),
         Math.random()<0.5?COLORS[clash.a.owner.colorIdx]:COLORS[clash.b.owner.colorIdx]);
     }
   }else if(fxClashGroup){
@@ -2652,13 +2673,13 @@ function buildWarrior(colorIdx, hairStyle) {
   /* ----- aura: chama shader (externa + núcleo) + partículas do jogo ------- */
   var auraG = new THREE.Group(); root.add(auraG);
   var auraMat = _chFlameMat(0x9fd8ff, 0.80, 0.0);
-  var auraCone = new THREE.Mesh(_chFlameGeo(1.58, 6.1), auraMat); /* aura maior, com folga do corpo */
+  var auraCone = new THREE.Mesh(_chFlameGeo(1.72, 5.7), auraMat); /* aura maior, com folga do corpo */
   auraCone.position.y = 0.02; auraCone.frustumCulled = false; auraCone.renderOrder = 6; auraG.add(auraCone);
   var auraMidMat = _chFlameMat(0x9fd8ff, 0.62, 0.37);
-  var auraMid = new THREE.Mesh(_chFlameGeo(1.24, 5.3), auraMidMat);
+  var auraMid = new THREE.Mesh(_chFlameGeo(1.34, 5.0), auraMidMat);
   auraMid.position.y = 0.04; auraMid.frustumCulled = false; auraMid.renderOrder = 6; auraG.add(auraMid);
   var auraCoreMat = _chFlameMat(0x9fd8ff, 0.45, 0.71);
-  var auraCore = new THREE.Mesh(_chFlameGeo(0.88, 4.4), auraCoreMat);
+  var auraCore = new THREE.Mesh(_chFlameGeo(0.95, 4.3), auraCoreMat);
   auraCore.position.y = 0.05; auraCore.frustumCulled = false; auraCore.renderOrder = 6; auraG.add(auraCore);
   var auraGroundMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -2672,7 +2693,7 @@ function buildWarrior(colorIdx, hairStyle) {
       '\n#include <colorspace_fragment>' +
       '}' });
   auraGroundMat.color = auraGroundMat.uniforms.uColor.value;
-  var auraGround = new THREE.Mesh(new THREE.CircleGeometry(2.35, 36), auraGroundMat);
+  var auraGround = new THREE.Mesh(new THREE.CircleGeometry(2.95, 36), auraGroundMat);
   auraGround.rotation.x = -Math.PI / 2; auraGround.position.y = 0.07;
   auraGround.frustumCulled = false; auraGround.renderOrder = 5; auraG.add(auraGround);
   [auraCone, auraMid, auraCore].forEach(function (mesh) {
@@ -3409,7 +3430,7 @@ function updateIntense(dt){
   if(holdA&&a.ki>0){const use=Math.min(a.ki,16*dt);a.ki-=use;intense.kiA+=use;}
   if(holdB&&b.ki>0){const use=Math.min(b.ki,16*dt);b.ki-=use;intense.kiB+=use;}
   if(intense.swapT<=0){
-    intense.swapT=0.17;
+    intense.swapT=0.15;
     // vanish: os dois somem e reaparecem em volta do ponto médio, com afterimages
     for(const f of[a,b]){
       spawnAfterimage(f);
@@ -3424,9 +3445,18 @@ function updateIntense(dt){
     a.yaw=Math.atan2(b.pos.x-a.pos.x,b.pos.z-a.pos.z);
     b.yaw=Math.atan2(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
     const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,my=(centerY(a)+centerY(b))/2;
-    spawnParticles(mx,my,mz,22,0xffe45c,7,0.45,0.2);
-    if(Math.random()<0.5)lightning(mx+rand(-4,4),mz+rand(-4,4),0xffe9a8);
-    SFX.punch();shake=Math.max(shake,0.3);
+    /* impacto luminoso + faiscas + linhas de velocidade a cada vanish */
+    spawnParticles(mx,my,mz,34,0xffe45c,9.5,0.45,0.23);
+    spawnParticles(mx,my,mz,16,0xffffff,12,0.32,0.18);
+    spawnParticles(mx,my,mz,10,COLORS[a.colorIdx],8,0.4,0.2);
+    spawnParticles(mx,my,mz,10,COLORS[b.colorIdx],8,0.4,0.2);
+    fxFlashLight(mx,my,mz,0xffe9a8,85,34,0.22);
+    for(let li=0;li<5;li++){const la=rand(0,6.283); /* linhas de velocidade radiais */
+      fxArc(V3(mx+Math.cos(la)*1.2,my+rand(-1.6,1.6),mz+Math.sin(la)*1.2),
+        V3(mx+Math.cos(la)*rand(6,10),my+rand(-2.4,2.4),mz+Math.sin(la)*rand(6,10)),0xffffff);}
+    fxArc(V3(a.pos.x,centerY(a),a.pos.z),V3(b.pos.x,centerY(b),b.pos.z),0xffe45c); /* arco entre os dois */
+    if(Math.random()<0.55)lightning(mx+rand(-4,4),mz+rand(-4,4),0xffe9a8);
+    SFX.punch();shake=Math.max(shake,0.46);
   }
 }
 function endIntense(){
@@ -3490,7 +3520,7 @@ function fireBeam(f){
   const thick=(0.35+charge*1.5)*(0.75+FORMS[f.form].mult*0.045);
   const beam={owner:f,group,core,inner,glow,head,headCore,halo,muzzle,rings,spirals,charge,thick,midKey:{beamMid:true},
     dir:aimDir(f),origin:beamOrigin(f),headPos:beamOrigin(f), /* direcao FIXA: definida ao soltar, nao segue o mouse */
-    yaw0:f.yaw,pitch0:f.aimPitch,detached:false,tailPos:null,detachLen:0,arcT:0,
+    yaw0:f.yaw,pitch0:f.aimPitch,anchorY:beamOrigin(f).y,safeR:4.6+thick*2.6,detached:false,tailPos:null,detachLen:0,arcT:0,
     speed:26+charge*16,maxLen:52+charge*46+FORMS[f.form].mult*2.2,len:0,
     t:0,life:4.2,hit:null,clashSide:0,trailT:0,dead:false};
   spawnParticles(beam.origin.x,beam.origin.y,beam.origin.z,26,color,7,0.5,0.2,1.5); /* clarão da boca */
@@ -3597,6 +3627,8 @@ function updateBeams(dt){
         beamHitCheck(b,dt);if(b.dead){beams.splice(i,1);continue;}
       }else{
         b.origin.copy(beamOrigin(f));
+        /* origem ancorada: se o chao afundar sob o atirador, o feixe nao desce nem muda de direcao */
+        if(b.anchorY!==undefined&&!f.fly)b.origin.y=Math.max(b.origin.y,b.anchorY);
         if(b.len<b.maxLen){
           b.headPos.addScaledVector(b.dir,b.speed*dt);
           b.len=b.origin.distanceTo(b.headPos);
@@ -3679,9 +3711,15 @@ function updateBeams(dt){
         const gh=groundH(px,pz);
         const alt=py-gh;
         if(alt>3.4+b.thick*2.8)continue; /* feixe alto não toca o chão */
+        /* zona segura: nunca escava o chao sob o proprio atirador (era o que
+           fazia o personagem afundar e a direcao do poder parecer mudar) */
+        const distShooter=Math.hypot(px-f.pos.x,pz-f.pos.z);
+        const safeR=b.safeR||6;
+        if(distShooter<safeR)continue;
+        const ramp=clamp((distShooter-safeR)/7,0.3,1); /* sulco aprofunda gradual apos a zona segura */
         const prox=clamp(1.3-alt/(3.2+b.thick*2.7),0.3,1); /* feixe na altura do peito já rasga fundo */
         if(Math.hypot(px-58,pz-42)<17){waterReact(px,pz,0.7+b.charge);continue;}
-        deformTo(px,pz,trenchR,trenchDepth*prox,0.95);
+        deformTo(px,pz,trenchR,trenchDepth*prox*ramp,0.95);
         carved++;
         if(si%3===0){
           spawnParticles(px,gh+0.5,pz,6,0x8a5f36,5,0.9,0.21,5);      /* terra voando */
@@ -3812,16 +3850,18 @@ function updateClash(dt){
   const axis=B.origin.clone().sub(A.origin).normalize();
   clash.pos.copy(mid).addScaledVector(axis,clash.push*11);
   clash.pos.y=(A.origin.y+B.origin.y)/2;
-  // centro destrói o cenário sem parar
-  if(Math.random()<dt*7){
-    deform(clash.pos.x+rand(-3,3),clash.pos.z+rand(-3,3),rand(2,4.6),0.8,0.9);
+  // centro destroi o cenario sem parar: cratera crescendo embaixo do choque
+  if(Math.random()<dt*9){
+    deformTo(clash.pos.x+rand(-2.5,2.5),clash.pos.z+rand(-2.5,2.5),rand(3,5.4),2.6+clash.t*0.22,0.95);
     explodeSmall(clash.pos);
+    spawnDust(clash.pos.x,groundH(clash.pos.x,clash.pos.z)+1,clash.pos.z,3,2.4);
+    spawnDebrisBurst(clash.pos.x,groundH(clash.pos.x,clash.pos.z)+0.7,clash.pos.z,4,'dirt',6,8,0.8);
   }
-  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,6,0xffffff,9,0.5,0.24,2);
-  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,4,COLORS[A.owner.colorIdx],8,0.5,0.2,2);
-  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,4,COLORS[B.owner.colorIdx],8,0.5,0.2,2);
-  if(Math.random()<dt*2.4)lightning(clash.pos.x+rand(-6,6),clash.pos.z+rand(-6,6),0xbfeaff);
-  shake=Math.max(shake,0.34);
+  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,9,0xffffff,11,0.5,0.26,2);
+  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,6,COLORS[A.owner.colorIdx],10,0.5,0.22,2);
+  spawnParticles(clash.pos.x,clash.pos.y,clash.pos.z,6,COLORS[B.owner.colorIdx],10,0.5,0.22,2);
+  if(Math.random()<dt*3.4)lightning(clash.pos.x+rand(-7,7),clash.pos.z+rand(-7,7),0xbfeaff);
+  shake=Math.max(shake,0.52); /* tremor do choque */
   $('clashBar').style.display='block';
   $('clashNameL').textContent=A.owner.name;$('clashNameR').textContent=B.owner.name;
   $('clashL').style.width=((clash.push*0.5+0.5)*100)+'%';
@@ -4021,8 +4061,13 @@ function updateTransform(f,dt){
   f.vis.auraG.visible=true;
   f.vis.auraMat.color.set(form.aura);if(f.vis.auraCoreMat)f.vis.auraCoreMat.color.set(form.aura).lerp(new THREE.Color(0xffffff),0.30);
   f.vis.auraPts.material.color.set(form.aura);
-  const s=0.85+u*2.0+(u>0.8?Math.sin(gameTime*40)*0.2:0);
-  f.vis.auraG.scale.set(s,1.0+u*1.45,s);
+  const s=0.9+u*2.1+(u>0.8?Math.sin(gameTime*40)*0.22:0); /* aura explodindo */
+  f.vis.auraG.scale.set(s,0.95+u*1.55,s);
+  if(Math.random()<dt*(f.transFirst?9:6)) /* raios ao redor do corpo */
+    fxArc(V3(f.pos.x+rand(-1.2,1.2),f.pos.y+rand(0.3,3.6),f.pos.z+rand(-1.2,1.2)),
+      V3(f.pos.x+rand(-4.2,4.2),f.pos.y+rand(0,5.2),f.pos.z+rand(-4.2,4.2)),form.aura);
+  if(Math.random()<dt*14) /* vento/poeira girando na base */
+    spawnDust(f.pos.x+rand(-3.2,3.2),f.pos.y+0.35,f.pos.z+rand(-3.2,3.2),1,1.9);
   if(Math.random()<dt*(f.transFirst?11:5)){
     const a=rand(0,6.28),r=rand(2.5,9);
     lightning(f.pos.x+Math.cos(a)*r,f.pos.z+Math.sin(a)*r,form.aura);
@@ -4040,7 +4085,9 @@ function updateTransform(f,dt){
   if(f.transFirst&&f===player)shake=Math.max(shake,0.16+u*0.5);
   if(u>=0.82&&f.form!==f.transTo){
     f.form=f.transTo;applyForm(f);
-    flash(0.55);
+    flash(f.transFirst?0.85:0.6);
+    if(fx)fx.shock={pos:V3(f.pos.x,f.pos.y+2.2,f.pos.z),radius:2.6,power:1,t:0,life:0.6}; /* onda de choque */
+    shake=Math.max(shake,f.transFirst?0.85:0.5);
     banner(FORMS[f.form].name.toUpperCase()+'!!!','#'+new THREE.Color(form.aura).getHexString(),f.transFirst?3400:2100);
     explodeRing(f);
     deform(f.pos.x,f.pos.z,4.6,0.55,0.55);
@@ -4052,12 +4099,16 @@ function updateTransform(f,dt){
   if(f.transforming<=0){f.vis.auraG.scale.set(1,1,1);if(f.transFirst&&!fighters.some(o=>o!==f&&o.transforming>0&&o.transFirst))ENV.dark=0;}
 }
 function explodeRing(f){
-  fxExplosionFx(f.pos.x,f.pos.y+2.2,f.pos.z,3.6,FORMS[f.form].aura);
-  for(let i=0;i<46;i++){
-    const a=i/46*Math.PI*2;
-    particles.push({x:f.pos.x,y:f.pos.y+0.7,z:f.pos.z,vx:Math.cos(a)*13,vy:rand(1,4),vz:Math.sin(a)*13,
-      t:0,life:0.85,color:FORMS[f.form].aura,size:0.26,grav:2});
+  fxExplosionFx(f.pos.x,f.pos.y+2.2,f.pos.z,5.4,FORMS[f.form].aura);
+  fxFlashLight(f.pos.x,f.pos.y+2.6,f.pos.z,FORMS[f.form].aura,150,44,0.5);
+  for(let i=0;i<84;i++){
+    const a=i/84*Math.PI*2;
+    particles.push({x:f.pos.x,y:f.pos.y+0.7,z:f.pos.z,vx:Math.cos(a)*19,vy:rand(1.5,6),vz:Math.sin(a)*19,
+      t:0,life:0.95,color:FORMS[f.form].aura,size:0.30,grav:2});
   }
+  for(let i=0;i<10;i++){const a=rand(0,6.283); /* raios radiais do pico */
+    fxArc(V3(f.pos.x,f.pos.y+2.4,f.pos.z),
+      V3(f.pos.x+Math.cos(a)*rand(5,9),f.pos.y+rand(0.5,6),f.pos.z+Math.sin(a)*rand(5,9)),FORMS[f.form].aura);}
 }
 function detransform(f){
   if(f.form===0||f.transforming>0)return;
@@ -4475,9 +4526,18 @@ function syncVisual(f,dt){
   if(f.transforming<=0){
     vis.auraG.visible=auraOn;
     if(auraOn){
-      const s=(1.14+FORMS[f.form].mult*0.018+Math.max(0,f.over-1)*0.9)*(1+Math.sin(gameTime*17+f.id)*0.07);
-      vis.auraG.scale.set(s,s*0.94,s); /* escala com forma/Ki, sempre folgada */
-      vis.auraMat.color.set(FORMS[f.form].aura);if(vis.auraMidMat)vis.auraMidMat.color.set(FORMS[f.form].aura);if(vis.auraCoreMat)vis.auraCoreMat.color.set(FORMS[f.form].aura).lerp(new THREE.Color(0xffffff),0.18);if(vis.auraGroundMat)vis.auraGroundMat.color.set(FORMS[f.form].aura);
+      let s=(1.06+FORMS[f.form].mult*0.022+Math.max(0,f.over-1)*0.8)*(1+Math.sin(gameTime*19+f.id)*0.08);
+      if(f.chargingKi)s*=1.16; /* carregando Ki: aura explode pra cima (Kakarot) */
+      vis.auraG.scale.set(s,s*0.98,s); /* maior e mais alta com forma/Ki, sempre folgada */
+      if((f.chargingKi||f.transforming>0)&&Math.random()<dt*20){ /* vento/poeira + faiscas ao redor */
+        const aa=rand(0,6.283),rr=rand(1.6,3.4);
+        spawnDust(f.pos.x+Math.cos(aa)*rr,f.pos.y+(f.fly?f.flyH:0)+0.35,f.pos.z+Math.sin(aa)*rr,1,1.5);
+        if(Math.random()<0.4)spawnParticles(f.pos.x+Math.cos(aa)*rr*0.6,f.pos.y+(f.fly?f.flyH:0)+rand(0,2.5),f.pos.z+Math.sin(aa)*rr*0.6,2,FORMS[f.form].aura,2.6,0.5,0.15,7);
+      }
+      if((f.chargingKi||f.transforming>0)&&Math.random()<dt*5) /* raios escapando da aura */
+        fxArc(V3(f.pos.x+rand(-1,1),f.pos.y+(f.fly?f.flyH:0)+rand(0.5,3.5),f.pos.z+rand(-1,1)),
+          V3(f.pos.x+rand(-3.4,3.4),f.pos.y+(f.fly?f.flyH:0)+rand(0,4.5),f.pos.z+rand(-3.4,3.4)),FORMS[f.form].aura);
+      vis.auraMat.color.set(FORMS[f.form].aura);if(vis.auraMidMat)vis.auraMidMat.color.set(FORMS[f.form].aura);if(vis.auraCoreMat)vis.auraCoreMat.color.set(FORMS[f.form].aura).lerp(new THREE.Color(0xffffff),0.06);if(vis.auraGroundMat)vis.auraGroundMat.color.set(FORMS[f.form].aura);
       vis.auraPts.material.color.set(FORMS[f.form].aura);
     }
   }
@@ -4485,7 +4545,7 @@ function syncVisual(f,dt){
   vis.auraCone.rotation.y+=dt*2.6;if(vis.auraMid)vis.auraMid.rotation.y-=dt*3.8;vis.auraCore.rotation.y+=dt*5.2;
   if(vis.auraG.visible) /* aura ilumina o entorno (transformação = flash forte) */
     fxLightSet('aura'+f.id,f.pos.x,f.pos.y+(f.fly?f.flyH:0)+2.3,f.pos.z,FORMS[f.form].aura,
-      f.transforming>0?26:(f.chargingKi?16:9),24);
+      f.transforming>0?42:(f.chargingKi?28:13),30); /* luz da aura no chao/entorno */
   updateAuraPoints(f,dt);
   // esfera de carga
   const charging=f.beamCharge>0;
@@ -4513,11 +4573,11 @@ function updateAuraPoints(f,dt){
   const P=vis.auraPts;
   for(let i=0;i<P.n;i++){
     const seed=P.seed[i];
-    const u=((gameTime*(1.25+seed*1.1)+seed*7)%1);
-    const a=seed*40+gameTime*3.2;
-    const r=1.75*(1-u*0.72);
+    const u=((gameTime*(1.9+seed*1.6)+seed*7)%1); /* particulas sobem rapido */
+    const a=seed*40+gameTime*4.4;
+    const r=1.95*(1-u*0.78);
     P.pos[i*3]=Math.cos(a)*r;
-    P.pos[i*3+1]=u*6.2;
+    P.pos[i*3+1]=u*6.4;
     P.pos[i*3+2]=Math.sin(a)*r;
   }
   P.points.geometry.attributes.position.needsUpdate=true;
@@ -5676,7 +5736,7 @@ async function runAutotest(){
     atk.vel.set(0,0,0);atk.moveVel.set(0,0,0); /* sem IA soltando a defesa/mudando a mira no teste */
     const balls0=balls.length;
     atk.beamCharge=0.8;fireBeam(atk);
-    let sawBall=false;for(let w=0;w<30&&!sawBall;w++){await wait(200);sawBall=balls.length>balls0;}
+    let sawBall=false;for(let w=0;w<140&&!sawBall;w++){await wait(50);sawBall=balls.length>balls0;}
     assert('repelida-bola-cauda',sawBall,'balls='+balls.length+' defensor3x');
     bot.defending=false;bot.bp=1200;bot.isBot=true;atk.isBot=true;
     // combate intenso: 4 socos seguidos garantem; segurar SOCO injeta Ki; perdedor arremessado
@@ -5852,6 +5912,20 @@ async function runAutotest(){
     const sulcoDepois=[-70,-60,-50].map(x=>baseGroundH(x,-90)-groundH(x,-90));
     assert('sulco-rasga-chao',sulcoDepois.every(d=>d>1.6),
       'profundidades='+sulcoDepois.map(d=>d.toFixed(2)).join(','));
+    const sobAtirador=baseGroundH(-90,-90)-groundH(-90,-90);
+    assert('sulco-nao-escava-sob-atirador',sobAtirador<0.35,'profundidadeSob='+sobAtirador.toFixed(2));
+    // direcao constante mesmo se o chao sob o atirador afundar depois do disparo
+    player.pos.set(-90,groundH(-90,-90),-90);player.fly=false;player.flyH=0;player.ki=100;
+    camYaw=Math.PI/2;camPitch=0;player.yaw=Math.PI/2;player.aimPitch=0;player.beamCharge=1;
+    fireBeam(player);
+    const dir0=player.beam?player.beam.dir.clone():null,orgY0=player.beam?player.beam.origin.y:0;
+    deformTo(-90,-90,5,3.2,0.9); /* simula o chao afundando sob ele */
+    let dirDot=0,orgY1=0;
+    for(let w=0;w<10&&player.beam;w++){player.ki=100;player.vel.set(0,0,0);player.moveVel.set(0,0,0);
+      dirDot=dir0.dot(player.beam.dir);orgY1=player.beam.origin.y;await wait(130);}
+    assert('feixe-direcao-constante-chao-afunda',dirDot>0.999&&orgY1>=orgY0-0.05,
+      'dot='+dirDot.toFixed(4)+' origemY '+orgY0.toFixed(2)+'->'+orgY1.toFixed(2));
+    if(player.beam)endBeam(player.beam,true);
     assert('ponta-maior-cauda',!!pontaOk,'ponta/cauda ok');
     if(player.beam)endBeam(player.beam,true);
     player.fly=false;player.flyH=0;
