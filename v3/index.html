@@ -1102,9 +1102,14 @@ function fxBeamMat(color,intensity,scroll){ /* cilindro de energia: fresnel + ba
       '  float s1=bNoise(vec2(vUv.x*3.2+wind,v*0.6-uTime*uScroll*3.0));\n'+
       '  float s2=bNoise(vec2(vUv.x*7.5-wind,v*1.5-uTime*uScroll*4.8));\n'+
       '  float body=0.55+1.7*s1*s1+0.9*s2*s2;\n'+
+      /* tendrils em espiral enrolando no feixe + pulsos viajando pra ponta */
+      '  float helix=pow(0.5+0.5*sin((vUv.x*3.0+vUv.y*9.0-uTime*7.0)*6.2831),6.0);\n'+
+      '  float helix2=pow(0.5+0.5*sin((vUv.x*2.0-vUv.y*6.0+uTime*5.0)*6.2831),8.0);\n'+
+      '  float pulse=pow(0.5+0.5*sin((vUv.y*5.0-uTime*9.0)*6.2831),3.0);\n'+
+      '  body+=helix*1.5+helix2*1.1+pulse*0.55;\n'+
       '  float ends=smoothstep(0.0,0.04,vUv.y)*(0.55+0.45*smoothstep(1.0,0.92,vUv.y));\n'+
       '  float a=clamp((0.82+0.35*fres)*ends,0.0,1.0);\n'+
-      '  vec3 col=mix(uColor*1.25,vec3(1.0),clamp(smoothstep(0.45,0.9,s1)*0.38+fres*0.12,0.0,0.55))*uIntensity*body;\n'+
+      '  vec3 col=mix(uColor*1.35,vec3(1.0),clamp(smoothstep(0.4,0.9,s1)*0.42+fres*0.14+helix*0.35,0.0,0.72))*uIntensity*body;\n'+
       '  gl_FragColor=vec4(col,a);\n'+
       '  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}'});
 }
@@ -1174,19 +1179,21 @@ function fxSpawn(kind,mesh,life,extra){
 }
 function fxExplosionFx(x,y,z,radius,color){
   const gy=groundH(x,z);
-  const flash=fxGlowSprite(color||0xffa53c,radius*2.2,0.65);
+  const flash=fxGlowSprite(color||0xffa53c,radius*2.9,0.8);
   flash.material.color.copy(fxHDR(0xffffff,2.2)).lerp(new THREE.Color(color||0xffa53c),0.35);
   flash.position.set(x,y,z);
-  fxSpawn('flash',flash,0.26,{r0:radius*2.2,r1:radius*3.9});
+  fxSpawn('flash',flash,0.32,{r0:radius*2.9,r1:radius*5.2});
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.82,1,48),
     new THREE.MeshBasicMaterial({color:fxHDR(color||0xffc46b,2.0),transparent:true,opacity:0.9,
       side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;
   ring.position.set(x,Math.max(gy,y-radius*0.7)+0.3,z);
-  fxSpawn('ring',ring,0.55,{r0:radius*0.7,r1:radius*2.3});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),fxShellMat(color||0xffa53c,0.85));
+  fxSpawn('ring',ring,0.55,{r0:radius*0.7,r1:radius*2.6});
+  const ring2=ring.clone();ring2.material=ring.material.clone();ring2.position.y+=0.6;
+  fxSpawn('ring',ring2,0.85,{r0:radius*0.35,r1:radius*3.4});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),fxShellMat(color||0xffa53c,1.25));
   dome.position.set(x,y,z);
-  fxSpawn('dome',dome,0.42,{r0:radius*0.55,r1:radius*1.4});
+  fxSpawn('dome',dome,0.5,{r0:radius*0.55,r1:radius*1.7});
   fxFlashLight(x,y+1,z,color||0xffa53c,90+radius*26,26+radius*7,0.4);
   if(fx)fx.shock={pos:V3(x,y,z),radius:radius*0.6,power:1,t:0,life:0.55};
 }
@@ -1222,7 +1229,7 @@ function fxUpdateFx(dt){
       e.mesh.material.opacity=0.9*Math.pow(1-u,1.4);
     }else if(e.kind==='dome'){
       const s=e.r0+(e.r1-e.r0)*ease;e.mesh.scale.setScalar(s);
-      e.mesh.material.uniforms.uIntensity.value=0.85*Math.pow(1-u,1.3);
+      e.mesh.material.uniforms.uIntensity.value=1.25*Math.pow(1-u,1.3);
     }else if(e.kind==='arc'){
       e.mesh.material.opacity=0.95*(1-u);
     }
@@ -3443,7 +3450,7 @@ function beamOrigin(f){
 function fireBeam(f){
   const charge=clamp(f.beamCharge,0.08,1);
   if(f.ki<6)return;
-  f.ki=Math.max(0,f.ki-(6+14*charge)); /* custo de soltar o poder, visivel na barra */
+  f.ki=Math.max(0,f.ki-(4+8*charge)); /* custo de soltar proporcional, sem esvaziar (maximo=12) */
   if(f===player){f.yaw=camYaw;f.aimPitch=camAimPitch();}
   else if(f.isBot&&f.aiTarget&&!f.aiTarget.dead){
     const t=f.aiTarget,dx=t.pos.x-f.pos.x,dz=t.pos.z-f.pos.z;
@@ -3463,18 +3470,31 @@ function fireBeam(f){
   const halo=fxGlowSprite(color,7,0.85);
   const muzzle=fxGlowSprite(color,4.6,0.8);
   const rings=[];
-  for(let i=0;i<8;i++){
+  for(let i=0;i<10;i++){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.075,8,26),
       new THREE.MeshBasicMaterial({color:fxHDR(color,2.6),transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false}));
     group.add(ring);rings.push(ring);
   }
+  /* espirais de energia enrolando no feixe (tendrils estilo Kakarot) */
+  const spirals=[];
+  for(let k=0;k<3;k++){
+    const pts=[];for(let i=0;i<=90;i++){const u=i/90,a=u*Math.PI*2*5+k*2.094;
+      pts.push(V3(Math.cos(a),u-0.5,Math.sin(a)));}
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,0.05,5,false),
+      new THREE.MeshBasicMaterial({color:fxHDR(color,2.4),transparent:true,opacity:0.85,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    tube.frustumCulled=false;group.add(tube);spirals.push(tube);
+  }
   group.add(core);group.add(inner);group.add(glow);group.add(head);group.add(headCore);
   group.add(halo);group.add(muzzle);
   const thick=(0.35+charge*1.5)*(0.75+FORMS[f.form].mult*0.045);
-  const beam={owner:f,group,core,inner,glow,head,headCore,halo,muzzle,rings,charge,thick,midKey:{beamMid:true},
-    dir:aimDir(f),origin:beamOrigin(f),headPos:beamOrigin(f),
+  const beam={owner:f,group,core,inner,glow,head,headCore,halo,muzzle,rings,spirals,charge,thick,midKey:{beamMid:true},
+    dir:aimDir(f),origin:beamOrigin(f),headPos:beamOrigin(f), /* direcao FIXA: definida ao soltar, nao segue o mouse */
+    yaw0:f.yaw,pitch0:f.aimPitch,detached:false,tailPos:null,detachLen:0,arcT:0,
     speed:26+charge*16,maxLen:52+charge*46+FORMS[f.form].mult*2.2,len:0,
     t:0,life:4.2,hit:null,clashSide:0,trailT:0,dead:false};
+  spawnParticles(beam.origin.x,beam.origin.y,beam.origin.z,26,color,7,0.5,0.2,1.5); /* clarão da boca */
+  fxFlashLight(beam.origin.x,beam.origin.y,beam.origin.z,color,70*(0.5+charge),34,0.3);
   beams.push(beam);f.beam=beam;f.beamCharge=0;
   fxLightSet(beam,beam.headPos.x,beam.headPos.y,beam.headPos.z,color,95*(0.5+charge),52);
   fxLightSet(beam.midKey,beam.origin.x,beam.origin.y,beam.origin.z,color,30*(0.5+charge),36);
@@ -3488,6 +3508,16 @@ function endBeam(beam,silent){
   beam.group.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.material)o.material.dispose();});
   if(beam.owner.beam===beam)beam.owner.beam=null;
   if(clash&&(clash.a===beam||clash.b===beam))clash=null;
+}
+function detachBeam(beam){ /* cancelar: para de emitir, o feixe ja solto continua viajando */
+  if(!beam||beam.dead||beam.detached)return;
+  beam.detached=true;
+  beam.tailPos=beam.origin.clone();
+  beam.detachLen=Math.max(2.5,beam.origin.distanceTo(beam.headPos));
+  beam.life=beam.t+clamp(beam.detachLen/beam.speed,0.55,2.4);
+  if(beam.owner.beam===beam)beam.owner.beam=null;
+  if(clash&&(clash.a===beam||clash.b===beam)){clash=null;$('clashBar').style.display='none';}
+  beam.muzzle.visible=false;
 }
 function orientCylinder(mesh,from,to,radius){
   const dir=to.clone().sub(from),len=Math.max(0.01,dir.length());
@@ -3527,7 +3557,7 @@ function updateBeams(dt){
     outer:
     for(let i=0;i<beams.length;i++)for(let j=i+1;j<beams.length;j++){
       const A=beams[i],B=beams[j];
-      if(A.dead||B.dead||A.owner===B.owner)continue;
+      if(A.dead||B.dead||A.detached||B.detached||A.owner===B.owner)continue;
       if(A.dir.dot(B.dir)>-0.55)continue;
       const d=A.headPos.distanceTo(B.headPos);
       const nearLine=distToSegment(B.headPos,A.origin,A.headPos)<2.2||distToSegment(A.headPos,B.origin,B.headPos)<2.2;
@@ -3550,48 +3580,40 @@ function updateBeams(dt){
     if(clash&&(clash.a===b||clash.b===b)){
       // cabeça travada no ponto de choque
       b.headPos.copy(clash.pos);
-      f.ki=Math.max(0,f.ki-(holding?(14+10*b.charge):(7+6*b.charge))*dt);
+      f.ki=Math.max(0,f.ki-(holding?(6+5*b.charge):(3+3*b.charge))*dt); /* clash: empurrar custa, sem zerar em segundos */
       if(f.ki<=0){loseClash(b);}
     }else{
-      // mira livre lenta e pesada depois de disparado (yaw + pitch, 3D de verdade)
-      let wantDir=null;
-      if(f===player){f.yaw=camYaw;f.aimPitch=camAimPitch();wantDir=aimDir(f);}
-      else if(f.isBot&&f.aiTarget&&!f.aiTarget.dead){
-        const t=f.aiTarget,dx=t.pos.x-f.pos.x,dz=t.pos.z-f.pos.z;
-        f.yaw=Math.atan2(dx,dz);
-        f.aimPitch=clamp(Math.atan2(centerY(t)-centerY(f),Math.hypot(dx,dz)||1),-1.2,1.2);
-        wantDir=aimDir(f);
-      }else if(f.remote){wantDir=aimDir(f);}
-      if(wantDir){
-        const ang=b.dir.angleTo(wantDir);
-        const maxTurn=(0.5-0.31*b.charge)*dt*(1-Math.min(0.45,FORMS[f.form].mult*0.014));
-        if(ang>0.0001){
-          const axis=V3(0,0,0).crossVectors(b.dir,wantDir);
-          if(axis.lengthSq()>0.000001){
-            axis.normalize();
-            b.dir.applyAxisAngle(axis,Math.min(ang,maxTurn)).normalize();
-          }
-        }
-        if(ang>0.25)spawnParticles(f.pos.x,f.pos.y+0.3,f.pos.z,1,0xd9c9a8,1.6,0.5,0.13,1.2);
-      }
-      b.origin.copy(beamOrigin(f));
-      if(b.len<b.maxLen){
+      /* direcao FIXA apos soltar: mouse/mira nao movem o feixe (so definem ao disparar) */
+      if(b.detached){ /* remanescente: cabeca e cauda viajam juntas ate o fim/explodir */
         b.headPos.addScaledVector(b.dir,b.speed*dt);
-        b.len=b.origin.distanceTo(b.headPos);
-        // cabeça bate no chão (mirando pra baixo): explode e escava
+        b.tailPos.addScaledVector(b.dir,b.speed*dt);
+        b.origin.copy(b.tailPos);b.len=b.detachLen;
         const ghHead=groundH(b.headPos.x,b.headPos.z);
-        if(b.headPos.y<ghHead+0.4&&b.dir.y<-0.05){
-          b.headPos.y=ghHead+0.4;
-          explodeAt(b.headPos.x,ghHead+1,b.headPos.z,4.4+b.charge*4.8,
+        if((b.headPos.y<ghHead+0.4&&b.dir.y<-0.05)||Math.abs(b.headPos.x)>WORLD+14||Math.abs(b.headPos.z)>WORLD+14){
+          explodeAt(b.headPos.x,Math.max(b.headPos.y,ghHead+1),b.headPos.z,4.4+b.charge*4.8,
             maxHp(f)*(0.1+b.charge*0.16),f,COLORS[f.colorIdx]);
           endBeam(b);beams.splice(i,1);continue;
         }
+        beamHitCheck(b,dt);if(b.dead){beams.splice(i,1);continue;}
       }else{
-        b.headPos.copy(b.origin).addScaledVector(b.dir,b.maxLen);
+        b.origin.copy(beamOrigin(f));
+        if(b.len<b.maxLen){
+          b.headPos.addScaledVector(b.dir,b.speed*dt);
+          b.len=b.origin.distanceTo(b.headPos);
+          const ghHead=groundH(b.headPos.x,b.headPos.z);
+          if(b.headPos.y<ghHead+0.4&&b.dir.y<-0.05){
+            b.headPos.y=ghHead+0.4;
+            explodeAt(b.headPos.x,ghHead+1,b.headPos.z,4.4+b.charge*4.8,
+              maxHp(f)*(0.1+b.charge*0.16),f,COLORS[f.colorIdx]);
+            endBeam(b);beams.splice(i,1);continue;
+          }
+        }else{
+          b.headPos.copy(b.origin).addScaledVector(b.dir,b.maxLen);
+        }
+        f.ki=Math.max(0,f.ki-(2.5+3.5*b.charge)*dt); /* manter: maximo=6/s, segura varios segundos */
+        b.kiFactor=clamp(f.ki/25,0.35,1); /* Ki baixo = feixe enfraquece */
+        beamHitCheck(b,dt);if(b.dead){beams.splice(i,1);continue;}
       }
-      f.ki=Math.max(0,f.ki-(6+8*b.charge)*dt); /* manter o feixe drena de verdade */
-      b.kiFactor=clamp(f.ki/25,0.35,1); /* Ki baixo = feixe enfraquece */
-      beamHitCheck(b,dt);
     }
     // visual em camadas com flicker de energia
     const flick=(1+Math.sin(gameTime*31+b.charge*9)*0.07+Math.sin(gameTime*47)*0.05)*(b.kiFactor===undefined?1:b.kiFactor);
@@ -3602,7 +3624,7 @@ function updateBeams(dt){
     b.head.position.copy(b.headPos);b.head.scale.setScalar(b.headR*(1+Math.sin(gameTime*26)*0.08));
     b.headCore.position.copy(b.headPos);b.headCore.scale.setScalar(b.thick*1.3*flick);
     b.halo.position.copy(b.headPos);
-    const hs=b.thick*5.4*flick;b.halo.scale.set(hs,hs,1);
+    const hs=b.thick*6.6*flick;b.halo.scale.set(hs,hs,1);
     b.muzzle.position.copy(b.origin);
     const ms=b.thick*2.6*flick;b.muzzle.scale.set(ms,ms,1);
     for(let k=0;k<b.rings.length;k++){
@@ -3613,12 +3635,23 @@ function updateBeams(dt){
       b.rings[k].quaternion.setFromUnitVectors(V3(0,0,1),b.dir);
       b.rings[k].material.opacity=0.55*(1-u*0.6);
     }
+    if(b.spirals){const dirv=b.headPos.clone().sub(b.origin),bl=Math.max(0.01,dirv.length());
+      const q=new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),dirv.clone().normalize());
+      b.spirals.forEach((sp,k)=>{sp.position.copy(b.origin).addScaledVector(dirv,0.5);
+        sp.scale.set(b.thick*1.25*flick,bl,b.thick*1.25*flick);
+        sp.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),gameTime*(7+k*2.3)*(k%2?-1:1)));
+        sp.material.opacity=0.75*flick;});}
+    b.arcT-=dt;
+    if(b.arcT<=0){b.arcT=0.09+Math.random()*0.1; /* raios escapando do feixe/cabeca */
+      const u=Math.random(),px=b.origin.x+(b.headPos.x-b.origin.x)*u,
+        py=b.origin.y+(b.headPos.y-b.origin.y)*u,pz=b.origin.z+(b.headPos.z-b.origin.z)*u;
+      fxArc(V3(px,py,pz),V3(px+rand(-2.4,2.4),py+rand(-1.8,1.8),pz+rand(-2.4,2.4)),COLORS[f.colorIdx]);}
     /* luz dinâmica: cabeça ilumina cenário/personagens + meio do feixe */
     fxLightSet(b,b.headPos.x,b.headPos.y,b.headPos.z,COLORS[f.colorIdx],
-      62*(0.5+b.charge)*flick,46);
+      85*(0.5+b.charge)*flick,52);
     const midP=b.origin.clone().lerp(b.headPos,0.32);
     fxLightSet(b.midKey,midP.x,midP.y,midP.z,COLORS[f.colorIdx],
-      32*(0.5+b.charge)*flick,38);
+      44*(0.5+b.charge)*flick,42);
     spawnParticles(b.headPos.x,b.headPos.y,b.headPos.z,2,COLORS[f.colorIdx],3.4,0.4,0.16,1);
     spawnParticles(b.headPos.x,b.headPos.y,b.headPos.z,1,0xffffff,6.5,0.32,0.13,2); /* faíscas */
     for(let k=0;k<2;k++){ /* partículas ao longo do feixe */
@@ -3664,7 +3697,9 @@ function updateBeams(dt){
         damageRock(r,(150+b.charge*340)*0.4,b.dir.x,b.dir.z); /* feixe estilhaça pedra rápido */
       if(dummy&&Math.hypot(dummy.x-hx,dummy.z-hz)<2){dummy.wobble=1;gainPower(f,3.2);}
     }
-    if(b.t>b.life||f.ki<=0&&b.t>0.25||f.dead){ /* sem Ki o feixe apaga */
+    if(b.t>b.life||(!b.detached&&f.ki<=0&&b.t>0.25)||(!b.detached&&f.dead)){ /* sem Ki apaga a emissao; remanescente vai ate o fim */
+      if(b.detached&&b.t>b.life)explodeAt(b.headPos.x,b.headPos.y,b.headPos.z,3.2+b.charge*4.2,
+        maxHp(f)*(0.08+b.charge*0.14),f,COLORS[f.colorIdx]);
       if(b.hit&&b.hit.hp>0&&b.charge>=0.3&&!b.hit.defending&&!b.hit.crashVel){
         const rr=effPower(f)/Math.max(1,effPower(b.hit));
         launchFighter(b.hit,b.dir.x,b.dir.z,
@@ -4446,7 +4481,7 @@ function syncVisual(f,dt){
       vis.auraPts.material.color.set(FORMS[f.form].aura);
     }
   }
-  vis.auraG.position.y=f.fly?f.flyH:0;
+  vis.auraG.position.y=f.fly?f.flyH:0;vis.auraG.rotation.x=(f.flyLean||0)*0.72*(f.flyBlend||0); /* aura deita junto no voo rapido */
   vis.auraCone.rotation.y+=dt*2.6;if(vis.auraMid)vis.auraMid.rotation.y-=dt*3.8;vis.auraCore.rotation.y+=dt*5.2;
   if(vis.auraG.visible) /* aura ilumina o entorno (transformação = flash forte) */
     fxLightSet('aura'+f.id,f.pos.x,f.pos.y+(f.fly?f.flyH:0)+2.3,f.pos.z,FORMS[f.form].aura,
@@ -4467,6 +4502,10 @@ function syncVisual(f,dt){
       (16+52*f.beamCharge)*(1+Math.sin(gameTime*26)*0.16),28);
     if(Math.random()<dt*34)spawnParticles(p.x,p.y,p.z,2,COLORS[f.colorIdx],3.2,0.38,0.15,0.8);
     if(Math.random()<dt*12)spawnParticles(p.x,p.y,p.z,1,0xffffff,5.2,0.3,0.12,1.6); /* faíscas */
+    if(Math.random()<dt*(4+f.beamCharge*16)) /* raios escapando da esfera de carga */
+      fxArc(p,p.clone().add(V3(rand(-2.6,2.6),rand(-1.6,2.2),rand(-2.6,2.6))),COLORS[f.colorIdx]);
+    if(f.beamCharge>0.55&&Math.random()<dt*7) /* poeira/vento ao redor ao carregar forte */
+      spawnDust(f.pos.x+rand(-2.5,2.5),f.pos.y+(f.fly?f.flyH:0)+0.4,f.pos.z+rand(-2.5,2.5),1,1.3);
   }
 }
 function updateAuraPoints(f,dt){
@@ -4496,7 +4535,7 @@ function poseNinjaOverlay(f,clip,t,dt){
   const root=f.vis.body;
   root.updateWorldMatrix(true,true);
   const rootQ=root.getWorldQuaternion(_aimQ3).clone();
-  const alpha=1-Math.exp(-(dt||0.016)*(clip==='punch'?42:16)); /* entra na pose suave, sem snap; soco e rapido */
+  const alpha=1-Math.exp(-(dt||0.016)*(clip==='punch'?42:clip==='fly'?7.5:16)); /* entra na pose suave, sem snap; voo bem gradual */
   const aim=(name,child,x,y,z)=>{
     const bone=b[name],ch=b[child];if(!bone||!ch||!bone.parent)return;
     _aimV1.set(x,y,z).normalize().applyQuaternion(rootQ);          /* direcao desejada no mundo */
@@ -4564,15 +4603,26 @@ function poseNinjaOverlay(f,clip,t,dt){
     }
     aim('UpperLegL','LowerLegL',0.26,-1,0.30);aim('UpperLegR','LowerLegR',-0.26,-1,-0.30);
     aim('Neck','Head',0,1,0.14);
-  }else if(clip==='fly'){ /* inclinado na direcao, bracos pra tras, cabeca pra frente */
-    const lean=clamp(f.speedNow/26,0,1);
-    aim('Abdomen','Torso',0,1-lean*0.52,lean*1.02);
-    aim('UpperArmL','LowerArmL',0.44,-0.18,-0.30-lean*0.95);
-    aim('UpperArmR','LowerArmR',-0.44,-0.18,-0.30-lean*0.95);
-    aim('LowerArmL','FistL',0.16,-0.10,-1);aim('LowerArmR','FistR',-0.16,-0.10,-1);
-    aim('UpperLegL','LowerLegL',0.12,-1+lean*0.30,-lean*0.72);
-    aim('UpperLegR','LowerLegR',-0.12,-1+lean*0.30,-lean*0.72);
-    aim('Neck','Head',0,1,lean*0.55);
+  }else if(clip==='fly'){ /* voo estilo anime, por velocidade (referencias DBZ/Superman):
+       hover ereto de bracos relaxados -> cruzeiro inclinado -> rapido quase
+       horizontal com bracos colados ao corpo. Maos pra tras SO em velocidade
+       alta, nunca ao clicar. f.flyLean/flyBank sao suavizados em poseFighter. */
+    const lean=f.flyLean||0,land=f.flyLand||0;
+    const armT=clamp((lean-0.45)/0.55,0,1),armS=armT*armT*(3-2*armT); /* bracos so recolhem no rapido */
+    const sway=Math.sin(t*2.3)*(1-lean)*0.05,breath=Math.sin(t*1.9)*0.03*(1-lean);
+    const climb=clamp((f.flyVy||0)/16,0,1),dive=clamp(-(f.flyVy||0)/16,0,1);
+    aim('Abdomen','Torso',0,1,0.08+lean*0.30+breath);
+    const ax=0.55-armS*0.27+land*0.42+climb*0.14;      /* aberto no hover/pouso, colado no rapido */
+    const ay=-0.80+armS*0.06-land*0.05-climb*0.10;     /* relaxado pra baixo; rapido alinhado ao corpo */
+    const az=0.10-armS*0.34+sway-dive*0.08;
+    aim('UpperArmL','LowerArmL',ax,ay,az);aim('UpperArmR','LowerArmR',-ax,ay,az-sway*2);
+    const fx2=0.30-armS*0.17+land*0.30,fy2=-0.55-armS*0.42,fz2=0.55-armS*0.68; /* antebraco: flexionado no hover, reto trailing no rapido */
+    aim('LowerArmL','FistL',fx2,fy2,fz2);aim('LowerArmR','FistR',-fx2,fy2,fz2);
+    const lx=0.14-lean*0.05+land*0.06,lz=0.16-lean*0.18+land*0.02;
+    aim('UpperLegL','LowerLegL',lx,-1,lz);aim('UpperLegR','LowerLegR',-lx,-1,lz-lean*0.05);
+    const sx=0.10-lean*0.02,sz=-0.24+lean*0.26-land*0.10; /* joelho dobrado no hover, perna reta no rapido/pouso */
+    aim('LowerLegL','FootL',sx,-1,sz);aim('LowerLegR','FootR',-sx,-1,sz);
+    aim('Neck','Head',0,1-lean*0.28,0.08+lean*0.72);   /* olhar pra frente, sem giro */
   }
 }
 function poseFighter(f,dt){
@@ -4586,23 +4636,51 @@ function poseFighter(f,dt){
         :clip==='punch'?clamp(act.getClip().duration/0.34,0.6,4)
         :1; /* demais acoes: Idle de base em velocidade normal */
       act.setEffectiveTimeScale(ts);}
+    /* estado de voo suavizado: inclinacao/banking seguem a velocidade real,
+       nao o clique. Hover ereto, maos pra tras so no voo rapido. */
+    {const dtt=dt||0.016,sm=(cur,tg,k)=>cur+(tg-cur)*(1-Math.exp(-dtt*k));
+     const hx=Math.sin(f.yaw),hz=Math.cos(f.yaw);
+     const vx=f.moveVel.x+f.vel.x,vz=f.moveVel.z+f.vel.z;
+     let fwdSp=vx*hx+vz*hz;const latRight=vx*(-hz)+vz*hx;
+     if(f.remote)fwdSp=f.speedNow;
+     let yawRate=0;
+     if(f.flyYawPrev!==undefined&&f.flyYawPrev!==null){
+       let dy=((f.yaw-f.flyYawPrev+Math.PI*3)%(Math.PI*2))-Math.PI;yawRate=dy/dtt;}
+     f.flyYawPrev=f.yaw;
+     f.flyBlend=sm(f.flyBlend||0,f.fly?1:0,f.fly?3.0:5.0);
+     let leanT=0;
+     if(f.fly){
+       const u=clamp((fwdSp-5)/20,0,1);leanT=u*u*(3-2*u);
+       leanT-=clamp((f.flyVy||0)/24,0,0.35)*(1-leanT*0.5);      /* subindo: mais ereto */
+       leanT+=clamp(-(f.flyVy||0)/30,0,0.22)*leanT;              /* mergulhando: mais horizontal */
+       if(fwdSp<-2)leanT=Math.max(leanT,-0.16);                  /* re: inclina pra tras */
+       if(f.landing)leanT*=clamp(f.flyH/7,0.10,1);               /* pouso: volta a ereto */
+     }
+     f.flyLean=sm(f.flyLean||0,clamp(leanT,-0.2,1),leanT>(f.flyLean||0)?2.1:3.4);
+     const landT=(f.fly&&f.landing)?clamp(1-f.flyH/7,0,1):0;
+     f.flyLand=sm(f.flyLand||0,landT,4.5);
+     const bankT=f.fly?clamp(-yawRate*0.17,-0.55,0.55)*(0.30+0.70*Math.abs(f.flyLean))
+                        +clamp(latRight*0.014,-0.28,0.28):0;
+     f.flyBank=sm(f.flyBank||0,bankT,4.2);
+     f.flyPose={lean:f.flyLean,bank:f.flyBank,blend:f.flyBlend,land:f.flyLand,fwdSp};}
     vis.glb.mixer.update(dt);
     poseNinjaOverlay(f,clip,t,dt);
-    const flyY2=f.fly?f.flyH:0;
+    const flyY2=f.fly?f.flyH:0,lean=f.flyLean||0,blend=f.flyBlend||0;
     let y=flyY2;
     if(f.transforming>0){const u=clamp(f.transT/(f.transDur||1.15),0,1);y=flyY2+Math.sin(u*Math.PI)*0.85;}
-    if(f.fly)y=flyY2+Math.sin(t*3.2)*0.14;
+    if(f.fly)y=flyY2+Math.sin(t*2.4)*0.10*(1-Math.abs(lean))+Math.sin(t*3.4)*0.045*Math.abs(lean)+Math.max(0,lean)*1.05*blend;
     if(f.crashVel)y=0.38;
     vis.body.position.y=lerp(vis.body.position.y,y,Math.min(1,dt*13));
+    vis.body.position.z=lerp(vis.body.position.z,-Math.max(0,lean)*0.55*blend,Math.min(1,dt*8));
     if(f.crashVel){ /* tombando/rolando com a velocidade */
       vis.body.rotation.x=-(f.rollA%(Math.PI*2));
       vis.body.rotation.z=Math.sin(f.rollA*0.7)*0.35;
     }else if(f.downT>0||(f.dragT||0)>0){
       vis.body.rotation.x=lerp(vis.body.rotation.x,-Math.PI/2*0.94,Math.min(1,dt*9));
       vis.body.rotation.z=lerp(vis.body.rotation.z,0,Math.min(1,dt*8));
-    }else{
-      vis.body.rotation.x=lerp(vis.body.rotation.x,0,Math.min(1,dt*10));
-      vis.body.rotation.z=lerp(vis.body.rotation.z,0,Math.min(1,dt*8));
+    }else{ /* pitch do corpo inteiro + banking na curva, tudo suavizado */
+      vis.body.rotation.x=lerp(vis.body.rotation.x,lean*0.80*blend,Math.min(1,dt*7));
+      vis.body.rotation.z=lerp(vis.body.rotation.z,(f.flyBank||0)*blend,Math.min(1,dt*7));
     }
     return;
   }
@@ -4650,10 +4728,10 @@ function poseFighter(f,dt){
     else{armLx=-1.62*ext;elL=-0.08;armRx=0.5;elR=-1.5;}
     torsoPitch=0.32*ext;legLx=0.3;legRx=-0.3;kneeL=0.5;kneeR=0.5;
   }else if(f.fly){
-    const lean=clamp(f.speedNow/26,0,1);
-    bodyRotX=lean*1.18;
-    bodyY=flyY+Math.sin(t*3.2)*0.14;
-    armLx=lerp(0.4,-2.9,lean);armRx=lerp(0.4,-2.9,lean);
+    const lean=clamp((f.speedNow-5)/20,0,1),armT=clamp((lean-0.45)/0.55,0,1);
+    bodyRotX=lean*1.05;
+    bodyY=flyY+Math.sin(t*2.4)*0.10*(1-lean);
+    armLx=lerp(0.25,-2.9,armT);armRx=lerp(0.25,-2.9,armT);
     armLz=lerp(0.35,0.14,lean);armRz=-armLz;elL=elR=-0.15;
     legLx=lerp(0.35,-0.12,lean);legRx=lerp(-0.3,-0.2,lean);kneeL=0.55;kneeR=0.35;
     headPitch=-lean*0.85;
@@ -4701,7 +4779,7 @@ function updateBot(f,dt){
     const target=nearestEnemy(f,190);
     f.aiTarget=target;
     act.poder=false;act.soco=false;act.ki=false;act.defesa=false;act.run=false;
-    if(!target||f.dead||f.crashVel||f.downT>0){f.aiMove={x:0,z:0};return;}
+    if(!target||f.dead||f.crashVel||f.downT>0){if(f.beam&&!target)detachBeam(f.beam);f.aiMove={x:0,z:0};return;}
     const dx=target.pos.x-f.pos.x,dz=target.pos.z-f.pos.z,d=Math.hypot(dx,dz);
     const nx=dx/(d||1),nz=dz/(d||1);
     // voar pra acompanhar altura / atravessar o mapa
@@ -4962,6 +5040,9 @@ function pressPoder(down){
   if(net.role==='guest'){netSend({t:'act',a:'poder',down,yaw:camYaw,pitch:camAimPitch()});}
   if(player.dead)return;
   if(down){
+    if(player.beam&&!(clash&&(clash.a.owner===player||clash.b.owner===player))){
+      detachBeam(player.beam);input.poder=false;return; /* clicar de novo cancela; remanescente continua */
+    }
     player.yaw=camYaw;player.aimPitch=camAimPitch(); // mira livre pelo centro da tela
     if(clash&&(clash.a.owner===player||clash.b.owner===player))return; // segurando empurra
     if(!player.beam&&player.beamCharge===0){player.beamCharge=0.02;SFX.charge();}
@@ -5105,7 +5186,8 @@ function hostOnData(conn,d){
     if(d.a==='soco'){f.remoteSoco=d.down;if(!d.down)doPunch(f,d.charge||0);}
     if(d.a==='poder'){
       f.remoteHold=d.down;if(d.yaw!==undefined){f.yaw=d.yaw;f.aimPitch=d.pitch||0;}
-      if(d.down&&!f.beam)f.beamCharge=Math.max(f.beamCharge,0.02);
+      if(d.down&&f.beam&&!(clash&&(clash.a.owner===f||clash.b.owner===f)))detachBeam(f.beam);
+      else if(d.down&&!f.beam)f.beamCharge=Math.max(f.beamCharge,0.02);
       if(!d.down&&f.beamCharge>0&&!f.beam)fireBeam(f);
     }
     if(d.a==='ki')f.chargingKi=d.down;
@@ -5150,7 +5232,7 @@ function guestOnData(d){
       f.vis.root.visible=!s.dead;
       if(f.form!==s.form&&f.transforming<=0){f.form=s.form;applyForm(f,true);}
       if(s.beam&&!f.beam){f.beamCharge=s.beam.charge;f.yaw=s.beam.yaw;f.aimPitch=s.beam.pitch||0;fireBeam(f);}
-      if(!s.beam&&f.beam)endBeam(f.beam,true);
+      if(!s.beam&&f.beam)detachBeam(f.beam); /* remanescente continua no guest tambem */
     }
   }else if(d.t==='deform'){deform(d.x,d.z,d.r,d.d,d.b,true);}
   else if(d.t==='env'){ENV.dayT=d.dayT;envSetWeather(d.weather,true);}
@@ -5181,7 +5263,7 @@ function netTick(dt){
         x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yaw:+f.yaw.toFixed(2),
         hp:+f.hp.toFixed(3),ki:Math.round(f.ki),bp:Math.round(f.bp),over:+f.over.toFixed(2),
         form:f.form,fly:f.fly,flyH:f.flyH,def:f.defending,cki:f.chargingKi,dead:f.dead,
-        beam:f.beam?{yaw:+f.yaw.toFixed(2),pitch:+f.aimPitch.toFixed(2),charge:+f.beam.charge.toFixed(2)}:null}))});
+        beam:f.beam?{yaw:+f.beam.yaw0.toFixed(2),pitch:+f.beam.pitch0.toFixed(2),charge:+f.beam.charge.toFixed(2)}:null}))});
     }
   }else if(net.role==='guest'){
     net.sendT-=dt;
@@ -5209,7 +5291,7 @@ function clearFighters(){
     scene.remove(f.vis.root);scene.remove(f.vis.ring);scene.remove(f.vis.nameSprite);
     if(f.beam)endBeam(f.beam,true);
   }
-  fighters=[];beams=[];balls.forEach(b=>scene.remove(b.mesh));balls=[];intense=null;
+  fighters=[];for(const b of beams)endBeam(b,true);beams=[];balls.forEach(b=>scene.remove(b.mesh));balls=[];intense=null;
   clash=null;$('clashBar').style.display='none';
 }
 function setCoopBots(on){
@@ -5365,7 +5447,7 @@ function animate(){
       if(f.beamCharge>0&&!f.beam){
         const holding=f===player?input.poder:(f.isBot?f.aiBeamPlan>0:f.remoteHold);
         if(holding&&f.ki>0.5){ /* carregar consome Ki e demora ~3s ate o maximo */
-          f.ki=Math.max(0,f.ki-(3+6*f.beamCharge)*dt);
+          f.ki=Math.max(0,f.ki-(f.beamCharge>=1?0.8:(1.2+2.4*f.beamCharge))*dt); /* no maximo quase nao suga */
           f.beamCharge=clamp(f.beamCharge+dt/BEAM_CHARGE_TIME,0,1);
         }
       }
@@ -5466,7 +5548,7 @@ async function boot(){
 }
 window.addEventListener('error',e=>{window.__lastError=String(e.message||e.error);});
 loadWarrior();
-window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,pressKi,pressTrans,poseFighter,syncVisual,
+window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
@@ -5529,6 +5611,41 @@ async function runAutotest(){
     if(player.fly){pressVoar();await wait(6000);}
     assert('voo-pousa',!player.fly,'fly='+player.fly);
     camPitch=0.3;
+    // voo por velocidade: hover ereto (maos nao vao pra tras), rapido inclinado, pouso ereto
+    {const fistZ=()=>{const b=player.vis.glb.bones.FistR;
+       return player.vis.root.worldToLocal(b.getWorldPosition(b.position.clone())).z;};
+     player.pos.set(0,groundH(0,20),20);player.fly=true;player.flyH=14;player.landing=false;
+     player.yaw=0;camYaw=0;camPitch=0.05;input.x=0;input.z=0;keys['shift']=false;
+     player.moveVel.set(0,0,0);player.vel.set(0,0,0);player.flyLean=0;player.flyBlend=0;
+     await wait(900);
+     assert('voo-hover-ereto',Math.abs(player.flyLean)<0.16&&fistZ()>-0.65,
+       'lean='+(player.flyLean||0).toFixed(2)+' fistZ='+fistZ().toFixed(2));
+     keys['shift']=true;input.z=-1;await wait(900);
+     assert('voo-rapido-inclinado',(player.flyLean||0)>0.55,
+       'lean='+(player.flyLean||0).toFixed(2)+' vel='+player.speedNow.toFixed(1));
+     input.z=0;keys['shift']=false;player.landing=true;player.flyH=3.2;
+     player.moveVel.set(0,0,7);await wait(700);
+     assert('voo-pouso-ereto',Math.abs(player.flyLean||0)<0.42,
+       'lean='+(player.flyLean||0).toFixed(2)+' fly='+player.fly+' flyH='+player.flyH.toFixed(1));
+     player.fly=false;player.flyH=0;player.landing=false;player.moveVel.set(0,0,0);camPitch=0.3;}
+    // feixe: direcao fixa apos soltar + cancelar mantem remanescente viajando
+    {player.pos.set(0,groundH(0,20),20);player.fly=false;player.flyH=0;player.ki=100;
+     player.yaw=0;camYaw=0;camPitch=-0.55;player.aimPitch=camAimPitch();
+     player.beamCharge=0.8;fireBeam(player);
+     const dir0=player.beam.dir.clone();
+     camYaw=1.25;camPitch=-0.05;await wait(350); /* mexe o mouse durante o feixe */
+     assert('feixe-direcao-fixa',!!player.beam&&player.beam.dir.dot(dir0)>0.999,
+       'dot='+(player.beam?player.beam.dir.dot(dir0).toFixed(4):'sem feixe'));
+     if(!player.beam){player.ki=100;player.beamCharge=0.8;fireBeam(player);await wait(120);}
+     pressPoder(true); /* clicar de novo cancela a emissao */
+     const rem=beams.find(b=>b.detached&&b.owner===player);
+     const head0=rem?rem.headPos.clone():null;
+     await wait(1200);
+     assert('feixe-remanescente-viaja',!player.beam&&!!rem&&rem.headPos.distanceTo(head0)>6,
+       'beam='+!!player.beam+' rem='+!!rem+' avancou='+(rem?rem.headPos.distanceTo(head0).toFixed(1):'-'));
+     pressPoder(false);
+     if(rem&&!rem.dead)endBeam(rem,true);
+     camYaw=0;camPitch=0.3;player.ki=100;}
     // feixe mirado pra baixo deforma o terreno
     player.pos.set(-40,groundH(-40,-40),-40);player.fly=true;player.flyH=26;player.landing=false;
     player.moveVel.set(0,0,0);player.vel.set(0,0,0);player.flyVy=0;
@@ -5806,17 +5923,17 @@ async function runAutotest(){
     const barVis=$('chargeBar').style.display==='block',barPct=parseFloat($('chargeFill').style.width)||0;
     assert('carga-poder-lenta-com-barra',cargaMeio>0.4&&cargaMeio<0.9&&barVis&&barPct>40&&barPct<90,
       'carga2s='+(cargaMeio*100).toFixed(0)+'% barra='+barPct+'% ki='+kiMeio.toFixed(0));
-    assert('ki-consome-carregando',kiMeio<94,'ki 100->'+kiMeio.toFixed(1)+' carregando');
+    assert('ki-consome-carregando',kiMeio<98.5&&kiMeio>88,'ki 100->'+kiMeio.toFixed(1)+' carregando');
     let esperaFull=0;while(player.beamCharge<1&&esperaFull<20){await wait(150);esperaFull++;}
     assert('carga-chega-100',player.beamCharge>=1&&$('chargeLbl').textContent.includes('MÁXIMO'),
       'carga='+(player.beamCharge*100).toFixed(0)+'% lbl='+$('chargeLbl').textContent);
     const kiAntesSoltar=player.ki;
     pressPoder(false);await wait(120);
-    assert('ki-consome-soltando',!!player.beam&&player.ki<kiAntesSoltar-10,
-      'ki '+kiAntesSoltar.toFixed(1)+'->'+player.ki.toFixed(1)+' ao soltar');
-    const kiBeam0=player.ki;await wait(600); /* 2,4s de jogo mantendo */
-    assert('ki-consome-mantendo-feixe',player.ki<kiBeam0-8||!player.beam,
-      'ki '+kiBeam0.toFixed(1)+'->'+player.ki.toFixed(1)+' mantendo beam='+!!player.beam);
+    assert('ki-maximo-nao-esvazia-soltando',!!player.beam&&player.ki<kiAntesSoltar-6&&player.ki>55,
+      'ki '+kiAntesSoltar.toFixed(1)+'->'+player.ki.toFixed(1)+' ao soltar maximo');
+    const kiBeam0=player.ki;await wait(750); /* 3s de jogo mantendo o maximo */
+    assert('ki-maximo-segura-3s',!!player.beam&&player.ki<kiBeam0-6&&player.ki>kiBeam0-32&&player.ki>35,
+      'ki '+kiBeam0.toFixed(1)+'->'+player.ki.toFixed(1)+' mantendo maximo 3s beam='+!!player.beam);
     if(player.beam){player.ki=2;await wait(500);
       assert('feixe-apaga-sem-ki',!player.beam||(player.beam.kiFactor!==undefined&&player.beam.kiFactor<0.6),
         'beam='+!!player.beam+' kiFactor='+(player.beam?player.beam.kiFactor:'-'));}
@@ -5850,6 +5967,7 @@ async function runAutotest(){
      alvo.isBot=true;player.bp=1000;}
     // barra do soco carregado segurando de verdade
     player.pos.set(0,groundH(0,30),30);player.downT=0;player.crashVel=null;player.punchCharge=0;
+    if(player.beam)detachBeam(player.beam);player.defending=false;player.chargingKi=false;player.transforming=0;player.dead=false;player.hp=1;player.beamCharge=0;
     pressSoco(true);await wait(900);
     const punchBarPct=parseFloat($('chargeFill').style.width)||0;
     assert('barra-soco-carregado',player.punchCharge>0.3&&player.punchCharge<0.85&&
