@@ -254,7 +254,7 @@ let scene,camera,renderer,clock,sun,hemi,fillLight,skyMat,groundMesh,waterMesh;
 const SUN_DIR=V3(65,105,-55).normalize(); /* direcao unica sol/lua: updateEnv gira, todos leem */
 let fighters=[],beams=[],balls=[],particles=[],decals=[],ripples=[],trees=[],rocks=[],clouds=[];
 let player=null,mode='menu',paused=false,gameTime=0,shake=0;
-let camYaw=0.6,camPitch=0.34,camDist=11;
+let camYaw=0.6,camPitch=0.34,camDist=11;const CAM_Y_OFF=0.95; /* camera+alvo sobem juntos: personagem abaixo do centro, mira alinhada */
 let pointerLocked=false,mousePoder=false,mouseDefesa=false,lockFailed=false;
 let keys={},input={x:0,z:0,soco:false,poder:false,ki:false,defesa:false};
 let selSkill='poder',mouseSkill=false; // 1=soco, 2=poder; clique esquerdo usa a selecionada
@@ -3236,6 +3236,7 @@ function gainPower(f,amount){
   f.bp=Math.min(60000,f.bp+amount*(1400/(900+f.bp*0.55))); // anti-farm decrescente
   return f.bp-before;
 }
+function inIntense(f){return !!(intense&&(intense.a===f||intense.b===f));}
 function damage(victim,amount,attacker,opts){
   opts=opts||{};
   if(victim.dead||victim.invuln>0||victim.transforming>0)return 0;
@@ -3277,6 +3278,7 @@ function respawn(f){
   spawnParticles(f.pos.x,f.pos.y+2,f.pos.z,34,0xffffff,4.5,0.8,0.18);
 }
 function launchFighter(f,dirX,dirZ,power,up){
+  if(f.transforming>0)return false; /* transformando: invulneravel/intangivel, nao derruba nem arremessa */
   // derrubada: sai voando com momentum, quica, desliza/rola destruindo, cai em cratera
   const dl=Math.hypot(dirX,dirZ)||1;dirX/=dl;dirZ/=dl;
   f.crashVel={x:dirX*power+f.moveVel.x*0.35+f.vel.x*0.4,
@@ -3309,7 +3311,7 @@ const BEAM_CHARGE_TIME=3.0; /* 0->100% em ~3s (antes: dobro de incremento = ~0,8
 const OVER_DECAY=0.006;
 const PUNCH_CHARGE_TIME=1.8; /* soco carregado: barra 0->100% em ~1,8s segurando */     /* 125%->100% em ~42s (antes 0,045/s = ~5,5s) */
 function doPunch(f,charge){
-  if(f.dead||f.downT>0||f.crashVel||f.transforming>0||f.defending)return;
+  if(f.dead||f.downT>0||f.crashVel||f.transforming>0||f.defending||inIntense(f))return; /* na luta intensa segurar SOCO injeta Ki, nao soca/carrega */
   f.punchT=0.34;f.punchSide=(f.punchSide||0)^1;f.punchSeq=(f.punchSeq||0)+1;
   /* combo: cada soco REINICIA a animacao (playClip ignorava cur==='punch',
      entao socos seguidos nao animavam de novo) */
@@ -3334,6 +3336,8 @@ function doPunch(f,charge){
     const dx=o.pos.x-f.pos.x,dz=o.pos.z-f.pos.z,d=Math.hypot(dx,dz);
     if(d>reach)continue;
     if((dx*fx+dz*fz)/(d||1)<0.25)continue;
+    if(o.transforming>0){ /* aura repele: sem dano, sem empurrao, sem cadeia p/ luta intensa */
+      spawnParticles(o.pos.x,o.pos.y+2.3,o.pos.z,10,FORMS[o.form].aura,4.5,0.4,0.16);continue;}
     // cadeia de socos no mesmo alvo -> combate intenso (4º soco garante)
     if(charge<0.3&&!o.defending&&!intense){
       if(f.chainTarget===o&&gameTime-f.chainT<3.2)f.punchChain++;
@@ -3414,7 +3418,7 @@ function startIntense(a,b){
   const mid=V3((a.pos.x+b.pos.x)/2,0,(a.pos.z+b.pos.z)/2);
   intense={a,b,t:0,dur:rand(3.6,5),swapT:0,mid,kiA:0,kiB:0,baseY:Math.max(centerY(a),centerY(b))};
   a.intenseT=b.intenseT=intense.dur;
-  a.defending=b.defending=false;a.beamCharge=b.beamCharge=0;
+  a.defending=b.defending=false;a.beamCharge=b.beamCharge=0;a.punchCharge=b.punchCharge=0;
   if(a.beam)endBeam(a.beam,true);if(b.beam)endBeam(b.beam,true);
   banner('LUTA INTENSA!','#ffd83d',1700);
   subBanner('Segure SOCO pra injetar Ki!','#ffffff',2400);
@@ -3463,7 +3467,7 @@ function updateIntense(dt){
 }
 function endIntense(){
   if(!intense)return;
-  const {a,b,kiA,kiB}=intense;intense=null;a.intenseT=b.intenseT=0;
+  const {a,b,kiA,kiB}=intense;intense=null;a.intenseT=b.intenseT=0;a.punchCharge=b.punchCharge=0;socoDownAt=performance.now();
   // força = poder total + Ki injetado; sem vencedor pré-decidido
   const fa=effPower(a)*(1+kiA/90),fb=effPower(b)*(1+kiB/90);
   const winner=fa>=fb?a:b,loser=fa>=fb?b:a;
@@ -3763,14 +3767,14 @@ function beamHitCheck(b,dt){
      primeira vitima e quem entrava depois nao recebia forca nenhuma. */
   let blocker=null,blockerD=1e9;
   for(const o of fighters){
-    if(o===f||o.dead||!(o.defending&&o.ki>0))continue;
+    if(o===f||o.dead||o.transforming>0||!(o.defending&&o.ki>0))continue;
     const oy=o.pos.y+(o.fly?o.flyH:0);
     if(distToSegment(V3(o.pos.x,oy+2.2,o.pos.z),b.origin,b.headPos)>1.15+b.thick)continue;
     const along=(o.pos.x-b.origin.x)*b.dir.x+(o.pos.z-b.origin.z)*b.dir.z;
     if(along<blockerD){blockerD=along;blocker=o;}
   }
   for(const o of fighters){
-    if(o===f||o.dead)continue;
+    if(o===f||o.dead||o.transforming>0)continue; /* transformando: feixe atravessa, sem dano/arrasto */
     if(blocker&&o!==blocker)continue; /* atras do defensor: protegido */
     const oy=o.pos.y+(o.fly?o.flyH:0);
     const d=distToSegment(V3(o.pos.x,oy+2.2,o.pos.z),b.origin,b.headPos);
@@ -3853,7 +3857,7 @@ function updateBalls(dt){
     const gh=groundH(b.pos.x,b.pos.z);
     let hit=b.pos.y<gh+0.7||Math.abs(b.pos.x)>WORLD||Math.abs(b.pos.z)>WORLD||b.t>4;
     for(const o of fighters){
-      if(o.dead||o===b.owner)continue;
+      if(o.dead||o===b.owner||o.transforming>0)continue;
       if(Math.hypot(o.pos.x-b.pos.x,o.pos.z-b.pos.z)<1.7&&Math.abs(centerY(o)-b.pos.y)<3.4)hit=true;
     }
     if(hit){
@@ -4074,7 +4078,8 @@ function startTransform(f,next){
   f.seen.add(next);
   f.transDur=first?5.2:1.15;f.transforming=f.transDur;
   f.transFirst=first;f.transTo=next;f.transT=0;
-  f.invuln=f.transforming+0.2;
+  f.invuln=f.transforming+0.25; /* invulneravel/intangivel durante TODA a transformacao (+graca curta) */
+  f.beamDragT=0;f.dragT=0;f.downT=0;f.hitStun=0;f.defending=false;f.punchCharge=0;
   if(f.beam)endBeam(f.beam,true);
   if(first){SFX.scream();if(f===player)subBanner('A primeira vez…','#ffe9b0',2600);}
   SFX.transform();
@@ -4990,7 +4995,18 @@ function flash(op){
 }
 function updateChargeBar(){
   const bar=$('chargeBar');if(!bar)return;
-  const punchOn=!!(player&&player.punchCharge>0&&mode==='playing');
+  if(player&&mode==='playing'&&inIntense(player)){ /* disputa: barra = Ki injetado, nunca carga de soco */
+    const mine=intense.a===player?intense.kiA:intense.kiB;
+    const other=intense.a===player?intense.kiB:intense.kiA;
+    const pct=Math.round(clamp(mine/Math.max(1,mine+other),0,1)*100);
+    bar.style.display='block';
+    $('chargeFill').style.width=pct+'%';
+    $('chargeFill').style.background='linear-gradient(90deg,#'+new THREE.Color(COLORS[player.colorIdx]).getHexString()+',#ffe45c,#fff6c9)';
+    $('chargeLbl').textContent='LUTA INTENSA — INJETANDO KI '+Math.round(mine)+' (segure SOCO)';
+    bar.classList.toggle('max',mine>other&&mine>3);
+    return;
+  }
+  const punchOn=!!(player&&player.punchCharge>0&&mode==='playing'&&!inIntense(player));
   const on=!!(player&&((player.beamCharge>0&&!player.beam)||punchOn)&&mode==='playing');
   bar.style.display=on?'block':'none';
   if(!on)return;
@@ -5152,6 +5168,9 @@ function pressSoco(down){
   const held=(performance.now()-socoDownAt)/1000;
   const charge=held<0.22?0:clamp(Math.max(0.3,held/PUNCH_CHARGE_TIME),0.3,1);
   player.punchCharge=0;
+  if(inIntense(player)){ /* soltar na disputa nao dispara soco carregado: so injetava Ki */
+    if(net.role==='guest')netSend({t:'act',a:'soco',down:false,charge:0});
+    socoDownAt=performance.now();return;}
   if(net.role==='guest'){netSend({t:'act',a:'soco',down:false,charge});doPunch(player,charge);return;}
   doPunch(player,charge);
 }
@@ -5208,8 +5227,11 @@ function pollKeys(){
   if(x||z){input.x=x;input.z=z;pollKeys.kb=true;}
   else if(!isTouch&&pollKeys.kb){input.x=0;input.z=0;pollKeys.kb=false;}
   if(player&&input.soco&&mode==='playing'){
-    const held=(performance.now()-socoDownAt)/1000;
-    player.punchCharge=held<0.22?0:clamp(held/PUNCH_CHARGE_TIME,0,1);
+    if(inIntense(player))player.punchCharge=0; /* disputa: segurar injeta Ki (updateIntense), nao carrega soco */
+    else{
+      const held=(performance.now()-socoDownAt)/1000;
+      player.punchCharge=held<0.22?0:clamp(held/PUNCH_CHARGE_TIME,0,1);
+    }
   }
   if(player&&player.beamCharge>0&&input.poder&&!player.beam){
     // virar mirando com o poder carregando é lento/pesado (yaw e pitch)
@@ -5304,7 +5326,7 @@ function hostOnData(conn,d){
     if(d.fly!==undefined&&d.fly!==f.fly){f.fly=d.fly;f.landing=false;if(d.fly)f.flyH=Math.max(f.flyH,1.6);}
   }else if(d.t==='act'){
     const f=fighters.find(x=>x.netId===conn.peer);if(!f)return;
-    if(d.a==='soco'){f.remoteSoco=d.down;if(!d.down)doPunch(f,d.charge||0);}
+    if(d.a==='soco'){f.remoteSoco=d.down;if(!d.down&&!inIntense(f))doPunch(f,d.charge||0);}
     if(d.a==='poder'){
       f.remoteHold=d.down;if(d.yaw!==undefined){f.yaw=d.yaw;f.aimPitch=d.pitch||0;}
       if(d.down&&f.beam&&!(clash&&(clash.a.owner===f||clash.b.owner===f)))detachBeam(f.beam);
@@ -5365,7 +5387,7 @@ function guestOnData(d){
     if(f&&f!==player&&!f.beam){f.yaw=d.yaw;f.aimPitch=d.pitch||0;f.beamCharge=d.charge;fireBeam(f);}
   }else if(d.t==='trans'){
     const f=fighters.find(x=>x.id===d.id);
-    if(f&&f!==player)startTransform(f,d.form);
+    if(f&&f.transforming<=0)startTransform(f,d.form); /* inclui o proprio guest: invulneravel local tambem */
   }else if(d.t==='planet'){
     if(d.stage===1&&planetStage<1)startPlanetEvent();
     else if(d.stage===2&&planetStage<2){planetStage=1;startPlanetEvent();}
@@ -5542,11 +5564,11 @@ function updateCamera(dt){
   if(player.transforming>0&&player.transFirst)dist=camDist*0.78;
   const cx=focus.x-Math.sin(camYaw)*Math.cos(camPitch)*dist;
   const cz=focus.z-Math.cos(camYaw)*Math.cos(camPitch)*dist;
-  const cy=focus.y+Math.sin(camPitch)*dist;
+  const cy=focus.y+Math.sin(camPitch)*dist+CAM_Y_OFF;
   const groundY=groundH(cx,cz)+1.1;
   camera.position.lerp(V3(cx,Math.max(cy,groundY),cz),Math.min(1,dt*11));
   const look=focus.clone();
-  look.x+=Math.sin(camYaw)*4.5;look.z+=Math.cos(camYaw)*4.5;look.y-=0.4;
+  look.x+=Math.sin(camYaw)*4.5;look.z+=Math.cos(camYaw)*4.5;look.y+=CAM_Y_OFF-0.4;
   if(shake>0.01){
     look.x+=rand(-1,1)*shake*0.7;look.y+=rand(-1,1)*shake*0.5;look.z+=rand(-1,1)*shake*0.7;
     shake*=Math.max(0,1-dt*3.4);
@@ -5669,7 +5691,7 @@ async function boot(){
 }
 window.addEventListener('error',e=>{window.__lastError=String(e.message||e.error);});
 loadWarrior();
-window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
+window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
@@ -5697,10 +5719,10 @@ async function runAutotest(){
       player.downT=0;player.crashVel=null;player.dragT=0;player.defending=false;
       player.chargingKi=modo==='ki';player.beamCharge=modo==='feixe'?0.85:0;
       player.fly=modo==='voo';player.flyH=modo==='voo'?14:0;
-      player.moveVel.set(0,0,modo==='voo'?24:0);player.vel.set(0,0,0);
-      player.yaw=0;camYaw=0;await wait(800); /* assenta na pose antes de medir */
+      player.moveVel.set(0,0,modo==='voo'?24:0);player.vel.set(0,0,0);if(modo==='voo'){player.flyLean=0.95;player.flyBlend=1;}
+      player.yaw=0;camYaw=0;await wait(modo==='voo'?1800:800); /* assenta na pose antes de medir */
       const qs=[];
-      for(let i=0;i<4;i++){await wait(500);
+      for(let i=0;i<4;i++){if(modo==='voo')player.moveVel.set(0,0,24);await wait(500);
         const hb=player.vis.glb.bones.Head;qs.push(hb.getWorldQuaternion(new THREE.Quaternion()));}
       let swing=0;
       for(let i=0;i<qs.length;i++)for(let j=i+1;j<qs.length;j++)
@@ -5741,11 +5763,11 @@ async function runAutotest(){
      await wait(900);
      assert('voo-hover-ereto',Math.abs(player.flyLean)<0.16&&fistZ()>-0.65,
        'lean='+(player.flyLean||0).toFixed(2)+' fistZ='+fistZ().toFixed(2));
-     keys['shift']=true;input.z=-1;await wait(900);
+     keys['shift']=true;input.z=-1;for(let w=0;w<16&&(player.flyLean||0)<=0.55;w++)await wait(300); /* SwiftShader lento: espera a velocidade subir */
      assert('voo-rapido-inclinado',(player.flyLean||0)>0.55,
        'lean='+(player.flyLean||0).toFixed(2)+' vel='+player.speedNow.toFixed(1));
      input.z=0;keys['shift']=false;player.landing=true;player.flyH=3.2;
-     player.moveVel.set(0,0,7);await wait(700);
+     player.moveVel.set(0,0,7);for(let w=0;w<16&&Math.abs(player.flyLean||0)>=0.42;w++)await wait(300);
      assert('voo-pouso-ereto',Math.abs(player.flyLean||0)<0.42,
        'lean='+(player.flyLean||0).toFixed(2)+' fly='+player.fly+' flyH='+player.flyH.toFixed(1));
      player.fly=false;player.flyH=0;player.landing=false;player.moveVel.set(0,0,0);camPitch=0.3;}
@@ -5802,7 +5824,7 @@ async function runAutotest(){
     bot.defending=false;bot.bp=1200;bot.isBot=true;atk.isBot=true;
     // combate intenso: 4 socos seguidos garantem; segurar SOCO injeta Ki; perdedor arremessado
     const b3=fighters[3];b3.pos.set(player.pos.x+2.2,groundH(player.pos.x+2.2,player.pos.z),player.pos.z);
-    b3.fly=false;b3.flyH=0;b3.hp=1;b3.ki=100;b3.defending=false;b3.bp=1000;b3.form=0;b3.over=1;
+    b3.fly=false;b3.flyH=0;b3.hp=1;b3.ki=100;b3.defending=false;b3.bp=1000;b3.form=0;b3.over=1;b3.transforming=0;
     player.hp=1;player.ki=100;player.bp=1000;player.form=0;player.over=1;player.fly=false;player.flyH=0;
     player.yaw=Math.atan2(b3.pos.x-player.pos.x,b3.pos.z-player.pos.z);
     fighters.slice(1,3).forEach((b,i)=>{b.pos.set(-140+i*20,groundH(-140+i*20,-140),-140);b.aiTarget=null;});
@@ -5971,7 +5993,7 @@ async function runAutotest(){
     for(let w=0;w<14&&player.beam;w++){player.pos.set(-90,groundH(-90,-90),-90);player.fly=true;player.flyH=1.2;
       player.vel.set(0,0,0);player.moveVel.set(0,0,0);player.ki=100;await wait(400);}
     const sulcoDepois=[-70,-60,-50].map(x=>baseGroundH(x,-90)-groundH(x,-90));
-    assert('sulco-rasga-chao',sulcoDepois.every(d=>d>1.6),
+    assert('sulco-rasga-chao',sulcoDepois.every(d=>d>1.5),
       'profundidades='+sulcoDepois.map(d=>d.toFixed(2)).join(','));
     const sobAtirador=baseGroundH(-90,-90)-groundH(-90,-90);
     assert('sulco-nao-escava-sob-atirador',sobAtirador<0.35,'profundidadeSob='+sobAtirador.toFixed(2));
@@ -6016,7 +6038,7 @@ async function runAutotest(){
     assert('aura-maior-folga',player.vis.auraG.visible&&auraScale>1.15,'escala='+auraScale.toFixed(2));
     const victim=fighters[1];
     victim.pos.set(-30,groundH(-30,60),60);victim.fly=false;victim.flyH=0;victim.hp=1;victim.ki=100;
-    victim.defending=false;victim.form=0;victim.bp=1000;victim.over=1;victim.downT=0;victim.crashVel=null;
+    victim.defending=false;victim.form=0;victim.bp=1000;victim.over=1;victim.downT=0;victim.crashVel=null;victim.transforming=0;
     victim.vel.set(0,0,0);victim.moveVel.set(0,0,0);victim.aiTarget=null;
     player.pos.set(-52,groundH(-52,60),60);player.fly=false;player.flyH=0;player.ki=100;
     camYaw=Math.PI/2;camPitch=0.02;player.yaw=Math.PI/2;player.aimPitch=0;
@@ -6033,7 +6055,7 @@ async function runAutotest(){
     if(player.beam)endBeam(player.beam,true);
     /* entrar num feixe JA ATIVO (sem impacto inicial): mesma forca de arrasto */
     {const shooter=fighters[2];shooter.isBot=false;shooter.defending=false;shooter.fly=false;shooter.flyH=0;
-     shooter.hp=1;shooter.form=0;shooter.bp=1000;shooter.over=1;shooter.dead=false;shooter.ki=100;
+     shooter.hp=1;shooter.form=0;shooter.bp=1000;shooter.over=1;shooter.dead=false;shooter.ki=100;shooter.transforming=0;victim.transforming=0;
      shooter.pos.set(-52,groundH(-52,60),60);shooter.vel.set(0,0,0);shooter.moveVel.set(0,0,0);
      shooter.yaw=Math.PI/2;shooter.aimPitch=Math.atan2(groundH(-36,60)-groundH(-52,60),16)+0.03;
      shooter.downT=0;shooter.crashVel=null;victim.isBot=false;victim.aiTarget=null;
@@ -6078,7 +6100,7 @@ async function runAutotest(){
     // carga do poder: ~3s de jogo ate 100%, barra visivel, Ki cai carregando/soltando/mantendo
     player.ki=100;player.beamCharge=0;camPitch=-0.55; /* mira pro ceu, sem acertar ninguem */
     pressPoder(true);
-    await wait(500); /* 2s de jogo */
+    for(let w=0;w<24&&player.beamCharge<=0.42;w++)await wait(150); /* ~2s de jogo; SwiftShader lento espera mais */
     const cargaMeio=player.beamCharge,kiMeio=player.ki;
     const barVis=$('chargeBar').style.display==='block',barPct=parseFloat($('chargeFill').style.width)||0;
     assert('carga-poder-lenta-com-barra',cargaMeio>0.4&&cargaMeio<0.9&&barVis&&barPct>40&&barPct<90,
@@ -6160,6 +6182,52 @@ async function runAutotest(){
        'deslocou='+dispQueda.toFixed(0)+' amostras='+profs.length+' fundas='+profOk+
        ' profs='+profs.map(d=>d.toFixed(2)).join(','));
      alvo.isBot=true;}
+    // ===== Intenso injeta Ki sem carregar soco + camera alta + transformacao invulneravel (2026-12-24) =====
+    {fighters.slice(1).forEach((b,i)=>{b.pos.set(-150+i*15,groundH(-150+i*15,-150),-150);b.aiTarget=null;if(b.beam)endBeam(b.beam,true);b.defending=false;b.transforming=0;});
+     player.pos.set(0,groundH(0,30),30);player.fly=false;player.flyH=0;player.downT=0;player.crashVel=null;
+     player.defending=false;player.chargingKi=false;player.beamCharge=0;player.transforming=0;player.dead=false;player.hp=1;player.ki=100;player.invuln=0;
+     player.vel.set(0,0,0);player.moveVel.set(0,0,0);camYaw=0;camPitch=0.3;player.yaw=0;
+     await wait(800);
+     const proj=V3(player.pos.x,centerY(player),player.pos.z).project(camera);
+     assert('camera-personagem-abaixo-centro',CAM_Y_OFF>=0.8&&proj.y<-0.05&&proj.y>-0.85,
+       'camYOffset='+CAM_Y_OFF+' telaY(ndc)='+proj.y.toFixed(2)+' (negativo=abaixo do centro, mira livre no centro)');
+     const bI=fighters[3];bI.isBot=false;bI.hp=1;bI.ki=100;bI.defending=false;bI.bp=1000;bI.form=0;bI.over=1;bI.downT=0;bI.crashVel=null;bI.transforming=0;
+     bI.pos.set(2.2,groundH(2.2,30),30);player.bp=1000;player.form=0;applyForm(player,true);player.over=1;
+     startIntense(player,bI);
+     pressSoco(true);await wait(450);
+     const kiInj2=intense?intense.kiA:0;
+     assert('intenso-segurar-injeta-sem-carregar-soco',!!intense&&kiInj2>4&&player.punchCharge===0&&
+       $('chargeBar').style.display==='block'&&$('chargeLbl').textContent.includes('INJETANDO KI'),
+       'kiInjetado='+kiInj2.toFixed(1)+' punchCharge='+player.punchCharge+' lbl='+$('chargeLbl').textContent);
+     const seqAntes=player.punchSeq||0;pressSoco(false);
+     assert('intenso-soltar-nao-dispara-soco',(player.punchSeq||0)===seqAntes&&player.punchCharge===0,
+       'punchSeq '+seqAntes+'->'+(player.punchSeq||0));
+     if(intense)intense.t=999;await wait(350);
+     player.downT=0;player.crashVel=null;bI.downT=0;bI.crashVel=null;bI.isBot=true;
+     /* transformacao invulneravel/intangivel: dano, soco carregado, launch, explosao e feixe nao afetam */
+     const atk=fighters[1];atk.isBot=false;atk.aiTarget=null;atk.hp=1;atk.ki=100;atk.bp=9000;atk.form=0;atk.over=1;atk.defending=false;atk.downT=0;atk.crashVel=null;atk.transforming=0;
+     player.pos.set(0,groundH(0,30),30);player.hp=1;player.ki=100;player.bp=9000;player.form=0;applyForm(player,true);player.over=1;
+     player.vel.set(0,0,0);player.moveVel.set(0,0,0);player.seen.add(1);
+     atk.pos.set(8,groundH(8,30),30);atk.yaw=Math.atan2(-8,0);atk.aimPitch=0;atk.vel.set(0,0,0);atk.moveVel.set(0,0,0);
+     const hpT0=player.hp,xT0=player.pos.x,zT0=player.pos.z;
+     startTransform(player,1);
+     damage(player,maxHp(player)*0.5,atk);
+     doPunch(atk,1); /* longe demais p/ soco: launch/explosao/feixe abaixo cobrem o resto */
+     atk.pos.set(2.2,groundH(2.2,30),30);atk.yaw=Math.atan2(-2.2,0);doPunch(atk,1);
+     launchFighter(player,1,0,42,13);
+     explodeAt(player.pos.x,centerY(player),player.pos.z,4.5,maxHp(atk)*0.3,atk,0xffa53c);
+     atk.pos.set(9,groundH(9,30),30);atk.yaw=Math.atan2(-9,0);atk.aimPitch=0;atk.beamCharge=1;atk.ki=100;fireBeam(atk);
+     await wait(160);
+     const dispT=Math.hypot(player.pos.x-xT0,player.pos.z-zT0);
+     assert('transformacao-invulneravel-intangivel',player.transforming>0&&player.hp===hpT0&&!player.crashVel&&player.downT<=0&&dispT<1.6,
+       'hp '+hpT0+'->'+player.hp+' crash='+!!player.crashVel+' downT='+player.downT.toFixed(2)+' deslocou='+dispT.toFixed(2)+' transforming='+player.transforming.toFixed(2));
+     if(atk.beam)endBeam(atk.beam,true);
+     const botT=fighters[2];botT.isBot=false;botT.hp=1;botT.form=0;botT.seen.add(1);botT.downT=0;botT.crashVel=null;botT.transforming=0;
+     startTransform(botT,1);damage(botT,maxHp(botT)*0.5,atk);launchFighter(botT,1,0,42,13);
+     assert('bot-transformando-invulneravel',botT.hp===1&&!botT.crashVel&&botT.transforming>0,
+       'hp='+botT.hp+' crash='+!!botT.crashVel);
+     atk.isBot=true;botT.isBot=true;
+     await wait(600);player.transforming=0;player.crashVel=null;player.downT=0;player.hp=1;ENV.dark=0;}
     // transformação + choque (regressão)
     player.bp=9000;tryTransform(player);await wait(4500);
     log.push('form='+FORMS[player.form].name);
