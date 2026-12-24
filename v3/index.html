@@ -3040,8 +3040,8 @@ function updateDebris(dt){
             b.angVel.z=lerp(b.angVel.z,-b.vel.x/Math.max(0.25,b.radius),Math.min(1,h*9));
             b.angVel.y*=Math.exp(-3*h);
           }
-          if(hs<0.4&&slope<0.22){
-            b.sleepT+=h;
+          if(hs<0.55&&slope<0.65){ /* parado mesmo em encosta media: dorme (antes rolava p/ sempre) */
+            b.sleepT+=h*(slope<0.22?1:0.45);
             if(b.sleepT>0.32){b.settled=true;b.vel.set(0,0,0);b.angVel.set(0,0,0);}
           }else b.sleepT=0;
         }
@@ -3141,7 +3141,7 @@ function attachWarrior(f){
      o boneco (cabeca 360) — nao usar como base dessas acoes. */
   const CLIP_MAP={idle:'Idle',walk:'Walk',run:'Run',fly:'Idle',punch:'Punch',
     punchCharge:'Idle',beamCharge:'Idle',beamFire:'Idle',
-    defend:'Idle',kiCharge:'Idle',down:'Death',transform:'Idle'};
+    defend:'Idle',kiCharge:'Idle',down:'Idle',transform:'Idle'}; /* down: Idle + pose de costas estavel no overlay (Death+rollA girava sem parar) */
   for(const name in CLIP_MAP){
     const src=warriorTpl.animations.find(c=>c.name===CLIP_MAP[name]);
     if(!src)continue;
@@ -3284,6 +3284,8 @@ function launchFighter(f,dirX,dirZ,power,up){
               y:up!==undefined?up:power*0.34};
   f.moveVel.set(0,0,0);f.vel.set(0,0,0);f.vy=0;
   f.yaw=Math.atan2(dirX,dirZ);f.rollA=0;f.crashBounces=0;f.crashHitT=0;f.crashSplashed=false;
+  f.crashT=0;f.crashPitch0=f.vis.body.rotation.x;f.crashPitch=f.crashPitch0;f.crashCraterT=-9;f.lastCrater=null;
+  f.crashSlideX=f.pos.x;f.crashSlideZ=f.pos.z;f.crashTrailT=0;
   f.downT=0;f.state='crash';f.defending=false;f.beamCharge=0;f.chargingKi=false;f.crashCraterDone=false;
   if(f.beam)endBeam(f.beam,true);
   f.fly=false;f.flyH=0;f.flyVy=0;f.landing=false;
@@ -3738,10 +3740,12 @@ function updateBeams(dt){
     if(b.t>b.life||(!b.detached&&f.ki<=0&&b.t>0.25)||(!b.detached&&f.dead)){ /* sem Ki apaga a emissao; remanescente vai ate o fim */
       if(b.detached&&b.t>b.life)explodeAt(b.headPos.x,b.headPos.y,b.headPos.z,3.2+b.charge*4.2,
         maxHp(f)*(0.08+b.charge*0.14),f,COLORS[f.colorIdx]);
-      if(b.hit&&b.hit.hp>0&&b.charge>=0.3&&!b.hit.defending&&!b.hit.crashVel){
-        const rr=effPower(f)/Math.max(1,effPower(b.hit));
-        launchFighter(b.hit,b.dir.x,b.dir.z,
-          clamp((24+b.charge*38)*Math.pow(rr,0.35),18,84),8+b.charge*8+b.dir.y*10);
+      if(b.charge>=0.3)for(const hitF of (b.hitSet||[])){
+        if(hitF.hp>0&&!hitF.defending&&!hitF.crashVel&&hitF.beamDragT>0){
+          const rr=effPower(f)/Math.max(1,effPower(hitF));
+          launchFighter(hitF,b.dir.x,b.dir.z,
+            clamp((24+b.charge*38)*Math.pow(rr,0.35),18,84),8+b.charge*8+b.dir.y*10);
+        }
       }
       endBeam(b);beams.splice(i,1);
     }
@@ -3753,8 +3757,21 @@ function distToSegment(p,a,b){
 }
 function beamHitCheck(b,dt){
   const f=b.owner;
+  /* defensor no segmento bloqueia o feixe (cabeca para nele); sem defensor,
+     TODOS no segmento sao capturados — entrar num feixe ja ativo arrasta com a
+     mesma forca do impacto inicial, nao e empurraozinho. Antes retornava na
+     primeira vitima e quem entrava depois nao recebia forca nenhuma. */
+  let blocker=null,blockerD=1e9;
+  for(const o of fighters){
+    if(o===f||o.dead||!(o.defending&&o.ki>0))continue;
+    const oy=o.pos.y+(o.fly?o.flyH:0);
+    if(distToSegment(V3(o.pos.x,oy+2.2,o.pos.z),b.origin,b.headPos)>1.15+b.thick)continue;
+    const along=(o.pos.x-b.origin.x)*b.dir.x+(o.pos.z-b.origin.z)*b.dir.z;
+    if(along<blockerD){blockerD=along;blocker=o;}
+  }
   for(const o of fighters){
     if(o===f||o.dead)continue;
+    if(blocker&&o!==blocker)continue; /* atras do defensor: protegido */
     const oy=o.pos.y+(o.fly?o.flyH:0);
     const d=distToSegment(V3(o.pos.x,oy+2.2,o.pos.z),b.origin,b.headPos);
     if(d>1.15+b.thick)continue;
@@ -3782,26 +3799,37 @@ function beamHitCheck(b,dt){
     const ratio=effPower(f)/Math.max(1,effPower(o));
     const dps=maxHp(o)*(0.045+b.charge*0.11)*Math.pow(ratio,0.55)*(b.kiFactor===undefined?1:b.kiFactor); // ~62% em 4s entre iguais no máximo
     damage(o,dps*dt,f);
-    b.hit=o;
-    if(o.hp>0){
-      /* impacto de verdade: derruba e ARRASTA com força (não é empurrãozinho) */
+    b.hit=o;(b.hitSet=b.hitSet||new Set()).add(o); /* todos capturados arremessam no fim */
+    if(o.hp>0&&!o.crashVel){
+      /* impacto de verdade: derruba e ARRASTA com força (não é empurrãozinho),
+         igual entrando no meio do feixe ja ativo ou pegando a cabeca */
       o.state='dragged';o.hitStun=Math.max(o.hitStun,0.4);
-      o.dragT=Math.max(o.dragT||0,0.45); /* pose de queda enquanto arrastado */
-      const dragSpd=(17+b.charge*24)*clamp(Math.pow(ratio,0.35),0.55,2.1);
-      o.vel.x=lerp(o.vel.x,b.dir.x*dragSpd,Math.min(1,dt*10));
-      o.vel.z=lerp(o.vel.z,b.dir.z*dragSpd,Math.min(1,dt*10));
-      o.moveVel.multiplyScalar(Math.max(0,1-dt*6));
+      o.dragT=Math.max(o.dragT||0,0.5); /* pose de queda enquanto arrastado */
+      o.beamDragT=0.3; /* capturado: sem contra-movimento nem atrito enquanto no feixe */
+      let dragSpd=(20+b.charge*26)*clamp(Math.pow(ratio,0.35),0.55,2.1);
+      /* preso na cabeca do feixe: nao ultrapassa a ponta nem escapa do segmento */
+      const along=(o.pos.x-b.origin.x)*b.dir.x+(o.pos.y+2.2-b.origin.y)*b.dir.y+(o.pos.z-b.origin.z)*b.dir.z;
+      if(along>b.len-2.2)dragSpd=Math.min(dragSpd,b.speed*0.99);
+      if(along>b.len+0.4){const back=b.len-0.6-along;
+        o.pos.x+=b.dir.x*back;o.pos.z+=b.dir.z*back;}
+      o.vel.x=lerp(o.vel.x,b.dir.x*dragSpd,Math.min(1,dt*16));
+      o.vel.z=lerp(o.vel.z,b.dir.z*dragSpd,Math.min(1,dt*16));
+      o.moveVel.multiplyScalar(Math.max(0,1-dt*10));
       o.beamDragSpeed=Math.hypot(o.vel.x,o.vel.z);
-      if(o.fly)o.flyH=clamp(o.flyH+b.dir.y*dt*(13+b.charge*17),0,95);
-      else if(b.dir.y>0.25)o.pos.y+=b.dir.y*dt*7; /* feixe pra cima levanta a vítima */
+      /* vira de frente pro atirador caindo de costas, sem girar */
+      const wantYaw=Math.atan2(-b.dir.x,-b.dir.z);
+      let dyaw=((wantYaw-o.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+      o.yaw+=clamp(dyaw,-dt*7,dt*7);
+      if(o.fly)o.flyH=clamp(o.flyH+b.dir.y*dt*(16+b.charge*20),0,95);
+      else if(b.dir.y>0.15)o.pos.y+=b.dir.y*dt*10; /* feixe pra cima levanta a vítima */
       o.trailT-=dt;
       if(o.trailT<=0){o.trailT=0.09;
-        deformTo(o.pos.x,o.pos.z,1.9,0.85+b.charge*0.8,0.8); /* sulco do arrasto */
+        deformTo(o.pos.x,o.pos.z,2.25,1.0+b.charge*0.9,0.8); /* sulco do arrasto acompanhando a vitima */
         spawnParticles(o.pos.x,o.pos.y+0.5,o.pos.z,11,0x8a5f36,5,0.85,0.21,4.5);
         spawnDust(o.pos.x,o.pos.y+0.6,o.pos.z,2,1.6);}
     }
     spawnParticles(o.pos.x,oy+2.4,o.pos.z,3,COLORS[f.colorIdx],4.5,0.4,0.17);
-    return;
+    /* sem return: continua capturando quem mais estiver/ entrar no feixe */
   }
 }
 function makeBallMesh(color,thick){
@@ -4236,6 +4264,7 @@ function updateFighter(f,dt){
   f.invuln=Math.max(0,f.invuln-dt);
   f.hitStun=Math.max(0,f.hitStun-dt);
   f.dragT=Math.max(0,(f.dragT||0)-dt);
+  f.beamDragT=Math.max(0,(f.beamDragT||0)-dt);
   f.punchT=Math.max(0,f.punchT-dt);
   updateTransform(f,dt);
   // Ki: regen passiva, overcharge decai até 100%
@@ -4266,7 +4295,7 @@ function updateFighter(f,dt){
         cv.y=lerp(cv.y,0,Math.min(1,h*6));
         f.pos.x+=cv.x*h;f.pos.z+=cv.z*h;
         f.pos.y=lerp(f.pos.y,-0.55,Math.min(1,h*5));
-        f.rollA+=horiz*h*0.22;
+        f.crashT=(f.crashT||0)+h; /* queda de costas limitada, sem girar */
         if(Math.hypot(cv.x,cv.z)<4.2){
           f.crashVel=null;f.downT=rand(1.0,1.5);f.state='down';
           waterReact(f.pos.x,f.pos.z,0.9);
@@ -4276,7 +4305,7 @@ function updateFighter(f,dt){
       cv.y-=PHYS_G*h;                                  /* gravidade consistente */
       const airDrag=Math.exp(-0.10*h);cv.x*=airDrag;cv.z*=airDrag;
       f.pos.x+=cv.x*h;f.pos.z+=cv.z*h;f.pos.y+=cv.y*h;
-      f.rollA+=horiz*h*(f.pos.y>groundH(f.pos.x,f.pos.z)+0.4?0.42:0.62); /* rolando */
+      f.crashT=(f.crashT||0)+h; /* pitch limitado calculado na pose (crashT), sem giro continuo */
       /* atravessa árvores no caminho */
       for(const t of trees)if(t.alive&&Math.hypot(t.x-f.pos.x,t.z-f.pos.z)<1.7&&
           f.pos.y<t.y+6.4*t.s)breakTree(t,cv.x,cv.z,clamp(horiz/17,0.6,1.9));
@@ -4285,21 +4314,26 @@ function updateFighter(f,dt){
         f.pos.y=gh;
         const impactVy=-cv.y,impact=Math.hypot(cv.x,cv.z);
         const impactSpeed=Math.hypot(impact,Math.max(0,impactVy));
-        if(!f.crashCraterDone&&impactSpeed>26){ /* IMPACTO FORTE: cratera grande estilo anime */
-          f.crashCraterDone=true;
-          const craterR=clamp(3+impactSpeed*0.11,4.5,13);
-          const craterD=clamp(0.8+impactSpeed*0.045,1.4,5.2);
+        if(impactSpeed>13&&gameTime-(f.crashCraterT||-9)>0.35){ /* IMPACTO: cratera grande estilo anime
+             (limiar baixo: soco carregado comum ja abre cratera de verdade, nao so pedrinhas) */
+          f.crashCraterT=gameTime;f.crashCraterDone=true;
+          const craterR=clamp(4.2+impactSpeed*0.17,5.5,14);
+          const craterD=clamp(1.1+impactSpeed*0.075,1.8,5.4);
           const dug=deformTo(f.pos.x,f.pos.z,craterR,craterD,0.9); /* permanente, grama some, host sincroniza */
-          f.lastCrater={r:craterR,depth:dug,impact:impactSpeed,x:f.pos.x,z:f.pos.z};
-          spawnDust(f.pos.x,gh+1.2,f.pos.z,Math.min(16,6+impactSpeed*0.16),2.6+impactSpeed*0.05); /* nuvem de poeira */
-          spawnParticles(f.pos.x,gh+0.8,f.pos.z,Math.round(30+impactSpeed*0.9),0x8a5f36,7+impactSpeed*0.12,1.2,0.26,6);
-          spawnParticles(f.pos.x,gh+0.6,f.pos.z,Math.round(14+impactSpeed*0.4),0x6e4a26,5,1.4,0.3,7);
-          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(16,6+impactSpeed*0.16),'dirt',6+impactSpeed*0.14,8+impactSpeed*0.1,0.95,cv.x/(impact||1),cv.z/(impact||1));
-          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(10,3+impactSpeed*0.1),'rock',7+impactSpeed*0.12,9,0.7,cv.x/(impact||1),cv.z/(impact||1));
+          /* cratera alongada na direcao do arremesso: o corpo desliza por dentro dela */
+          if(impact>6)deformTo(f.pos.x+cv.x/impact*craterR*0.62,f.pos.z+cv.z/impact*craterR*0.62,
+            craterR*0.72,craterD*0.72,0.88);
+          if(!f.lastCrater||dug>f.lastCrater.depth)
+            f.lastCrater={r:craterR,depth:dug,impact:impactSpeed,x:f.pos.x,z:f.pos.z};
+          spawnDust(f.pos.x,gh+1.2,f.pos.z,Math.min(24,9+impactSpeed*0.28),3.0+impactSpeed*0.075); /* nuvem de poeira grande */
+          spawnParticles(f.pos.x,gh+0.8,f.pos.z,Math.round(36+impactSpeed*1.1),0x8a5f36,7+impactSpeed*0.14,1.3,0.28,6);
+          spawnParticles(f.pos.x,gh+0.6,f.pos.z,Math.round(16+impactSpeed*0.5),0x6e4a26,5,1.5,0.32,7);
+          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(18,7+impactSpeed*0.2),'dirt',6+impactSpeed*0.16,8+impactSpeed*0.11,0.95,cv.x/(impact||1),cv.z/(impact||1));
+          spawnDebrisBurst(f.pos.x,gh+0.7,f.pos.z,Math.min(11,4+impactSpeed*0.12),'rock',7+impactSpeed*0.13,9,0.7,cv.x/(impact||1),cv.z/(impact||1));
           waterReact(f.pos.x,f.pos.z,impactSpeed*0.05);
           SFX.boom(true);
           const distPlayer=player?Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z):99;
-          shake=Math.max(shake,clamp(impactSpeed*0.014,0.35,1.15)*clamp(1.25-distPlayer/90,0.25,1));
+          shake=Math.max(shake,clamp(impactSpeed*0.016,0.4,1.25)*clamp(1.25-distPlayer/90,0.25,1));
         }
         if(impactVy>6.5&&f.crashBounces<5){          /* QUIQUE: restituição + atrito */
           f.crashBounces++;
@@ -4319,19 +4353,29 @@ function updateFighter(f,dt){
           const gradX=(groundH(f.pos.x+e,f.pos.z)-groundH(f.pos.x-e,f.pos.z))/(2*e);
           const gradZ=(groundH(f.pos.x,f.pos.z+e)-groundH(f.pos.x,f.pos.z-e))/(2*e);
           const slope=Math.hypot(gradX,gradZ);
-          cv.x-=PHYS_G*gradX/(1+slope*slope)*0.55*h;   /* encosta empurra morro abaixo */
-          cv.z-=PHYS_G*gradZ/(1+slope*slope)*0.55*h;
+          const slopeK=0.55*clamp(1.15-impact/38,0.22,1); /* deslizando rapido atravessa a cratera cavando */
+          cv.x-=PHYS_G*gradX/(1+slope*slope)*slopeK*h;   /* encosta empurra morro abaixo */
+          cv.z-=PHYS_G*gradZ/(1+slope*slope)*slopeK*h;
           const hs=Math.hypot(cv.x,cv.z);
           if(hs>0.001){                                /* atrito cinético */
             const ns=Math.max(0,hs-16.5*h);
             cv.x*=ns/hs;cv.z*=ns/hs;
           }
-          f.dustT-=h;
-          if(hs>7&&f.dustT<=0){                        /* rastro de poeira/terra arrastando */
-            f.dustT=0.09;
-            spawnDust(f.pos.x,gh+0.55,f.pos.z,2,1.35+hs*0.035);
-            spawnParticles(f.pos.x,gh+0.45,f.pos.z,5,0x8a5f36,3.6,0.8,0.19,3.6);
-            if(hs>15)deform(f.pos.x,f.pos.z,1.9,0.20,0.62);
+          /* SULCO acompanhando o corpo: enquanto desliza pra tras, a trincheira
+             escavada vai junto (anime), com poeira nas laterais. Para quando ele para. */
+          f.crashTrailT=(f.crashTrailT||0)-h;
+          const movedSlide=Math.hypot(f.pos.x-(f.crashSlideX!==undefined?f.crashSlideX:f.pos.x),
+                                      f.pos.z-(f.crashSlideZ!==undefined?f.crashSlideZ:f.pos.z));
+          if(hs>6&&(movedSlide>1.7||f.crashTrailT<=0)){
+            f.crashSlideX=f.pos.x;f.crashSlideZ=f.pos.z;f.crashTrailT=0.14;
+            const trenchR=clamp(1.8+hs*0.05,2.0,3.6);
+            const trenchD=clamp(0.6+hs*0.032,0.75,2.0);
+            deformTo(f.pos.x,f.pos.z,trenchR,trenchD,0.74); /* permanente, grama some, host sincroniza */
+            const pxn=hs>0.01?-cv.z/hs:0,pzn=hs>0.01?cv.x/hs:0; /* perpendicular ao deslize */
+            spawnDust(f.pos.x+pxn*1.5,gh+0.6,f.pos.z+pzn*1.5,2,1.5+hs*0.04);
+            spawnDust(f.pos.x-pxn*1.5,gh+0.6,f.pos.z-pzn*1.5,2,1.5+hs*0.04);
+            spawnParticles(f.pos.x,gh+0.45,f.pos.z,7,0x8a5f36,4.2,0.85,0.2,4);
+            if(hs>16)spawnDebrisBurst(f.pos.x,gh+0.4,f.pos.z,3,'dirt',3.4,4.6,0.7,-cv.x/hs,-cv.z/hs);
             waterReact(f.pos.x,f.pos.z,0.5);
           }
           if(Math.hypot(cv.x,cv.z)<4.2&&slope<0.85){   /* assentou */
@@ -4368,14 +4412,14 @@ function updateFighter(f,dt){
   }else if(f.remote){
     mx=f.aiMove.x;mz=f.aiMove.z;
   }
-  const busy=f.transforming>0||f.beamCharge>0||!!f.beam||f.chargingKi||f.defending;
+  const busy=f.transforming>0||f.beamCharge>0||!!f.beam||f.chargingKi||f.defending||f.beamDragT>0; /* no feixe: levado, nao anda contra */
   const formSpeed=1+FORMS[f.form].mult*0.016;
   let speed=(f.fly?(run?26:16):(run?12.5:7.6))*formSpeed;
   if(busy)speed*=f.beam?0.12:0.25;
   if(f.hitStun>0)speed*=0.3;
   const mag=Math.hypot(mx,mz);
   let desiredX=0,desiredZ=0,hasInput=false;
-  if(mag>0.08&&(!busy||f.beam)){
+  if(mag>0.08&&(!busy||f.beam)&&!(f.beamDragT>0)){
     hasInput=true;
     const nx=mx/(mag||1),nz=mz/(mag||1);
     let wx,wz;
@@ -4414,7 +4458,7 @@ function updateFighter(f,dt){
   }
   /* knockback residual com momentum: atrito no chão, arrasto leve no voo */
   const kbSpeed=Math.hypot(f.vel.x,f.vel.z);
-  if(kbSpeed>0.001){
+  if(kbSpeed>0.001&&!(f.beamDragT>0)){ /* capturado pelo feixe: atrito nao segura o arrasto */
     if(f.fly){const k=Math.exp(-0.55*dt);f.vel.x*=k;f.vel.z*=k;}
     else{
       const ns=Math.max(0,kbSpeed-25*dt)*Math.exp(-0.9*dt);
@@ -4591,7 +4635,7 @@ const _aimV1=new THREE.Vector3(),_aimV2=new THREE.Vector3(),_aimV3=new THREE.Vec
 const _aimQ1=new THREE.Quaternion(),_aimQ2=new THREE.Quaternion(),_aimQ3=new THREE.Quaternion();
 function poseNinjaOverlay(f,clip,t,dt){
   const b=f.vis.glb&&f.vis.glb.bones;if(!b)return;
-  if(!['defend','beamCharge','beamFire','kiCharge','transform','punchCharge','fly','punch'].includes(clip))return;
+  if(!['defend','beamCharge','beamFire','kiCharge','transform','punchCharge','fly','punch','down'].includes(clip))return;
   const root=f.vis.body;
   root.updateWorldMatrix(true,true);
   const rootQ=root.getWorldQuaternion(_aimQ3).clone();
@@ -4663,6 +4707,16 @@ function poseNinjaOverlay(f,clip,t,dt){
     }
     aim('UpperLegL','LowerLegL',0.26,-1,0.30);aim('UpperLegR','LowerLegR',-0.26,-1,-0.30);
     aim('Neck','Head',0,1,0.14);
+  }else if(clip==='down'){ /* caido de costas ESTAVEL: bracos abertos, pernas dobradas,
+       cabeca firme. Debate os bracos so no comeco da queda, depois assenta. Sem girar. */
+    const flail=clamp(1.5-(f.crashT||0),0,1);
+    const w=Math.sin(t*13)*0.17*flail;
+    aim('Abdomen','Torso',0,1,-0.06);
+    aim('UpperArmL','LowerArmL',0.92,0.30+w,0.16);aim('UpperArmR','LowerArmR',-0.92,0.30-w,0.16);
+    aim('LowerArmL','FistL',0.52,0.78,0.28);aim('LowerArmR','FistR',-0.52,0.78,0.28);
+    aim('UpperLegL','LowerLegL',0.34,-1,0.42);aim('UpperLegR','LowerLegR',-0.34,-1,0.30);
+    aim('LowerLegL','FootL',0.18,-1,-0.32);aim('LowerLegR','FootR',-0.18,-1,-0.44);
+    aim('Neck','Head',0,1,0.22); /* cabeca erguida e estavel */
   }else if(clip==='fly'){ /* voo estilo anime, por velocidade (referencias DBZ/Superman):
        hover ereto de bracos relaxados -> cruzeiro inclinado -> rapido quase
        horizontal com bracos colados ao corpo. Maos pra tras SO em velocidade
@@ -4732,9 +4786,14 @@ function poseFighter(f,dt){
     if(f.crashVel)y=0.38;
     vis.body.position.y=lerp(vis.body.position.y,y,Math.min(1,dt*13));
     vis.body.position.z=lerp(vis.body.position.z,-Math.max(0,lean)*0.55*blend,Math.min(1,dt*8));
-    if(f.crashVel){ /* tombando/rolando com a velocidade */
-      vis.body.rotation.x=-(f.rollA%(Math.PI*2));
-      vis.body.rotation.z=Math.sin(f.rollA*0.7)*0.35;
+    if(f.crashVel){ /* queda de costas LIMITADA: deita em ~0,55s e fica estavel deslizando.
+       Antes: rotation.x=-rollA acumulando = boneco girando 360 sem parar. */
+      const ct=f.crashT||0,u=clamp(ct/0.55,0,1),ease=u*u*(3-2*u);
+      const pitch=lerp(f.crashPitch0||0,-Math.PI/2*0.94,ease)
+        +Math.sin(ct*9)*0.05*Math.exp(-ct*2.0)*ease; /* balanco pequeno que assenta */
+      vis.body.rotation.x=lerp(vis.body.rotation.x,pitch,Math.min(1,dt*14));
+      vis.body.rotation.z=lerp(vis.body.rotation.z,Math.sin(ct*7)*0.10*Math.exp(-ct*1.8),Math.min(1,dt*10));
+      f.crashPitch=vis.body.rotation.x;
     }else if(f.downT>0||(f.dragT||0)>0){
       vis.body.rotation.x=lerp(vis.body.rotation.x,-Math.PI/2*0.94,Math.min(1,dt*9));
       vis.body.rotation.z=lerp(vis.body.rotation.z,0,Math.min(1,dt*8));
@@ -4752,8 +4811,10 @@ function poseFighter(f,dt){
   let legLx=0,legRx=0,kneeL=0.08,kneeR=0.08,torsoPitch=0.06,headPitch=0;
   const moving=f.speedNow>0.7;
   if(f.crashVel){
-    bodyRotX=-1.2+Math.sin(f.rollA)*0.55;bodyPitch=0;
-    vis.body.rotation.z=Math.sin(f.rollA*0.7)*0.5;
+    const ct=f.crashT||0,u=clamp(ct/0.55,0,1),ease=u*u*(3-2*u);
+    bodyRotX=lerp(f.crashPitch0||0,-Math.PI/2*0.94,ease)+Math.sin(ct*9)*0.05*Math.exp(-ct*2.0)*ease;
+    bodyPitch=0;
+    vis.body.rotation.z=Math.sin(ct*7)*0.10*Math.exp(-ct*1.8);
     armLx=-2.6;armRx=-2.2;armLz=0.9;armRz=-0.9;elL=-0.4;elR=-0.7;
     legLx=0.7;legRx=-0.5;kneeL=0.9;kneeR=0.4;
     bodyY=flyY+0.4;
@@ -5839,7 +5900,7 @@ async function runAutotest(){
     // detrito físico cai, quica, rola e assenta no terreno
     const deb=spawnDebris(34,groundH(34,-72)+11,-72,7.5,0,2.5,'rock',{scale:1.05,life:25});
     const debY0=deb.mesh.position.y;
-    for(let w=0;w<40&&!deb.settled;w++)await wait(400);
+    for(let w=0;w<110&&!deb.settled;w++)await wait(400); /* SwiftShader: tempo de jogo anda devagar */
     const debGh=groundH(deb.mesh.position.x,deb.mesh.position.z);
     assert('fisica-detrito-quica-assenta',deb.bounces>=1&&deb.settled&&Math.abs(deb.mesh.position.y-debGh)<1.5,
       'quiques='+deb.bounces+' y '+debY0.toFixed(1)+'->'+deb.mesh.position.y.toFixed(2)+' chao='+debGh.toFixed(2)+' settled='+deb.settled);
@@ -5970,6 +6031,31 @@ async function runAutotest(){
     assert('feixe-arrasta-derruba',maxDrag>14&&(sawDown||victim.crashVel||victim.downT>0)&&(maxDisp>6||victim.crashVel||victim.dead),
       'velArrasto='+maxDrag.toFixed(1)+' deslocou='+maxDisp.toFixed(1)+' queda='+sawDown);
     if(player.beam)endBeam(player.beam,true);
+    /* entrar num feixe JA ATIVO (sem impacto inicial): mesma forca de arrasto */
+    {const shooter=fighters[2];shooter.isBot=false;shooter.defending=false;shooter.fly=false;shooter.flyH=0;
+     shooter.hp=1;shooter.form=0;shooter.bp=1000;shooter.over=1;shooter.dead=false;shooter.ki=100;
+     shooter.pos.set(-52,groundH(-52,60),60);shooter.vel.set(0,0,0);shooter.moveVel.set(0,0,0);
+     shooter.yaw=Math.PI/2;shooter.aimPitch=Math.atan2(groundH(-36,60)-groundH(-52,60),16)+0.03;
+     shooter.downT=0;shooter.crashVel=null;victim.isBot=false;victim.aiTarget=null;
+     victim.pos.set(40,groundH(40,110),110);victim.hp=1;victim.defending=false;victim.downT=0;victim.crashVel=null;
+     victim.vel.set(0,0,0);victim.moveVel.set(0,0,0);
+     shooter.invuln=9999;fighters[3].isBot=false;fighters[3].pos.set(140,groundH(140,-140),-140);
+     shooter.beamCharge=1;fireBeam(shooter);
+     for(let w=0;w<50&&shooter.beam&&shooter.beam.headPos.x<-28;w++)await wait(100); /* cabeca ja passou: feixe ativo */
+     const headX=shooter.beam?shooter.beam.headPos.x:0;
+     victim.pos.set(-36,groundH(-36,60),60); /* entra no MEIO do feixe */
+     victim.vel.set(0,0,0);victim.moveVel.set(0,0,0);victim.beamDragSpeed=0;victim.dragT=0;
+     let maxDrag2=0,sawDown2=false;
+     for(let w=0;w<34&&shooter.beam;w++){shooter.pos.set(-52,groundH(-52,60),60);
+       shooter.vel.set(0,0,0);shooter.moveVel.set(0,0,0);shooter.ki=100;
+       maxDrag2=Math.max(maxDrag2,victim.beamDragSpeed||0,Math.hypot(victim.vel.x,victim.vel.z));
+       if((victim.dragT||0)>0||victim.crashVel||victim.downT>0)sawDown2=true;
+       await wait(120);}
+     const disp2=victim.pos.x-(-36);
+     assert('entrar-feixe-ativo-arrasta',headX>-28&&maxDrag2>22&&sawDown2&&(disp2>14||victim.crashVel||victim.downT>0||victim.dead),
+       'cabecaEm='+headX.toFixed(0)+' velArrasto='+maxDrag2.toFixed(1)+' deslocou='+disp2.toFixed(1)+' queda='+sawDown2);
+     if(shooter.beam)endBeam(shooter.beam,true);
+     shooter.isBot=true;victim.isBot=true;fighters[3].isBot=true;shooter.invuln=0;}
     camPitch=0.3;
     // ===== Combo de socos + Ki do poder + carga lenta com barra (2026-12-24) =====
     fighters.slice(1).forEach((b,i)=>{b.pos.set(-150+i*15,groundH(-150+i*15,-150),-150);b.aiTarget=null;if(b.beam)endBeam(b.beam,true);b.defending=false;});
@@ -6049,6 +6135,31 @@ async function runAutotest(){
       'carga='+(player.punchCharge*100).toFixed(0)+'% barra='+punchBarPct+'% lbl='+$('chargeLbl').textContent);
     pressSoco(false);await wait(300);
     assert('barra-soco-solta',player.punchCharge===0&&player.punchT>=0,'punchCharge='+player.punchCharge);
+    // ===== Queda sem girar + cratera tipica + sulco do arrasto (2026-12-24) =====
+    {const alvo=fighters[1];alvo.isBot=false;alvo.defending=false;alvo.fly=false;alvo.flyH=0;
+     alvo.hp=1;alvo.form=0;alvo.over=1;alvo.dead=false;alvo.vis.root.visible=true;
+     alvo.pos.set(-105,groundH(-105,-20),-20);alvo.vel.set(0,0,0);alvo.moveVel.set(0,0,0);
+     alvo.downT=0;alvo.crashVel=null;
+     launchFighter(alvo,1,0,30,11); /* arremesso tipico de soco carregado entre iguais */
+     let rotMin=9,rotMax=-9,rotAbs=0;
+     for(let w=0;w<60&&(alvo.crashVel||w<8);w++){await wait(60);
+       if((alvo.crashT||0)>0.6){const rx=alvo.vis.body.rotation.x;
+         rotMin=Math.min(rotMin,rx);rotMax=Math.max(rotMax,rx);rotAbs=Math.max(rotAbs,Math.abs(rx));}}
+     const dispQueda=Math.hypot(alvo.pos.x-(-105),alvo.pos.z-(-20));
+     assert('queda-sem-girar',rotMax-rotMin<0.4&&rotAbs<1.7&&rotMax<-0.9,
+       'rotX min='+rotMin.toFixed(2)+' max='+rotMax.toFixed(2)+' variacao='+(rotMax-rotMin).toFixed(2)+' (antes girava 360)');
+     assert('cratera-impacto-tipico',!!alvo.lastCrater&&alvo.lastCrater.r>=7&&alvo.lastCrater.depth>=2.2&&
+       vegClearedNear(alvo.lastCrater.x,alvo.lastCrater.z,alvo.lastCrater.r)>10,
+       'cratera='+(alvo.lastCrater?('r='+alvo.lastCrater.r.toFixed(1)+' prof='+alvo.lastCrater.depth.toFixed(2)+
+       ' impacto='+alvo.lastCrater.impact.toFixed(0)+' gramaRemovida='+vegClearedNear(alvo.lastCrater.x,alvo.lastCrater.z,alvo.lastCrater.r)):'nenhuma'));
+     /* sulco acompanhando: profundidade ao longo do caminho do deslize */
+     const profs=[];const x0=(alvo.lastCrater?alvo.lastCrater.x:-90)+5,x1=alvo.pos.x-2;
+     for(let x=x0;x<x1;x+=3)profs.push(baseGroundH(x,-20)-groundH(x,-20));
+     const profOk=profs.filter(d=>d>0.45).length;
+     assert('sulco-acompanha-arrasto',dispQueda>18&&profs.length>=3&&profOk>=Math.ceil(profs.length*0.7),
+       'deslocou='+dispQueda.toFixed(0)+' amostras='+profs.length+' fundas='+profOk+
+       ' profs='+profs.map(d=>d.toFixed(2)).join(','));
+     alvo.isBot=true;}
     // transformação + choque (regressão)
     player.bp=9000;tryTransform(player);await wait(4500);
     log.push('form='+FORMS[player.form].name);
