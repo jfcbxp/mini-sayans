@@ -118,7 +118,7 @@
     <input id="nameInput" maxlength="14" value="Guerreiro" autocomplete="off">
     <div class="lbl">COR DO PODER E DA ROUPA</div>
     <div class="swatches" id="swatches"></div>
-    <div class="lbl">CABELO</div>
+    <div class="lbl">PERSONAGEM</div>
     <div class="hairs" id="hairs"></div>
     <button class="bigBtn" id="btnSolo">▶ JOGAR SOZINHO (3 BOTS)</button>
     <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:800;font-size:14px;cursor:pointer">
@@ -135,7 +135,7 @@
       <button class="bigBtn btnPurple" id="btnJoinGo">ENTRAR</button>
     </div>
     <div id="menuMsg"></div>
-    <div class="help">PC: clique no jogo trava o mouse (ESC solta) · mouse gira a câmera · clique esquerdo segura/solta o PODER · clique direito DEFESA · WASD anda · Shift corre · F voa/pousa (olhando pra cima/baixo com o mouse + W sobe/desce livre; Espaço sobe, Ctrl desce) · tecla 1 = SOCO / tecla 2 = PODER, clique esquerdo usa a habilidade selecionada (segurar carrega) · clique direito DEFESA · J soco (4 socos seguidos = combate intenso; segure J pra injetar Ki) · K poder · <b>Q carregar Ki</b> (L também) · <b>E transformar</b> (segurar E volta à base; T também) · H defesa · roda do mouse zoom<br>Celular: joystick + botões · arraste na tela pra girar a câmera<br><span style="opacity:.65">Modelo 3D do guerreiro gerado com <a href="https://imageto3dgenerator.net" target="_blank" rel="noopener" style="color:inherit">imageto3dgenerator.net</a> (CC BY 4.0) · rig e animações próprios · Técnicas de grama/shaders inspiradas no Small Magic (build MIT v2.2.1, de blendi) · Three.js MIT</span></div>
+    <div class="help">PC: clique no jogo trava o mouse (ESC solta) · mouse gira a câmera · clique esquerdo segura/solta o PODER · clique direito DEFESA · WASD anda · Shift corre · F voa/pousa (olhando pra cima/baixo com o mouse + W sobe/desce livre; Espaço sobe, Ctrl desce) · tecla 1 = SOCO / tecla 2 = PODER, clique esquerdo usa a habilidade selecionada (segurar carrega) · clique direito DEFESA · J soco (4 socos seguidos = combate intenso; segure J pra injetar Ki) · K poder · <b>Q carregar Ki</b> (L também) · <b>E transformar</b> (segurar E volta à base; T também) · H defesa · roda do mouse zoom<br>Celular: joystick + botões · arraste na tela pra girar a câmera<br><span style="opacity:.65">Modelo 3D do guerreiro gerado com <a href="https://imageto3dgenerator.net" target="_blank" rel="noopener" style="color:inherit">imageto3dgenerator.net</a> (CC BY 4.0) · rig e animações próprios · Cenário KayKit Forest de Kay Lousberg (CC0) · Técnicas de grama/shaders inspiradas no Small Magic (build MIT v2.2.1, de blendi) · Three.js MIT</span></div>
   </div>
 </div>
 
@@ -213,7 +213,9 @@ return {ACESFilmicToneMapping:re,AddEquation:Ae,AddOperation:le,AdditiveBlending
 
 </script>
 <script src="gltf-loader.js"></script>
-<script src="warrior-data.js"></script>
+<script src="ninja-data-1.js"></script>
+<script src="ninja-data-2.js"></script>
+<script src="kaykit-data.js"></script>
 <script>
 'use strict';
 /* ================= Mini Sayans 3D (v3) ================= */
@@ -225,7 +227,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const WORLD=170;                 // meio-mapa (340x340 = dobro da área de 240x240)
 const COLORS=[0x37b6ff,0xffd83d,0xff4b4b,0xb06bff,0x3ddc6e,0xff7ac2,0x2ee6d6];
 const COLOR_NAMES=['Azul','Dourado','Vermelho','Roxo','Verde','Rosa','Ciano'];
-const HAIR_STYLES=['Espetado','Chama Alta','Curto Bagunçado','Liso Repartido','Selvagem','Arrepiado','Moicano','Rabo de Cavalo','Raspado'];
+const HAIR_STYLES=['Ninja — cabelo longo']; /* asset tem 1 cabelo; cor muda com a forma */
 const FORMS=[
  {name:'Base',mult:1,need:0,hair:0x181818,aura:0x9fd8ff,mane:0},
  {name:'Fúria',mult:1.5,need:1400,hair:0x181818,aura:0xff3b30,mane:0},
@@ -646,25 +648,39 @@ function _chHairMat() {
   return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34,
     metalness: 0.08 });
 }
-function _chFlameMat(colorHex, strength) {
+function _chFlameMat(colorHex, strength, seed) {
+  /* Aura v2 (shader proprio): chama de energia subindo em linguas recortadas.
+     Deslocamento no vertex cria a silhueta espetada; fragment corta buracos
+     entre linguas, streaks verticais rapidos, cor saturada (branco so no
+     ponto mais quente) e borda fresnel forte p/ nao lavar o personagem. */
   var uniforms = {
     uColor: { value: new THREE.Color(colorHex) },
     uTime: { value: 0 },
-    uStrength: { value: strength }
+    uStrength: { value: strength },
+    uSeed: { value: seed || 0 }
   };
   var m = new THREE.ShaderMaterial({
     uniforms: uniforms, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.FrontSide,
     vertexShader: [
+      'uniform float uTime; uniform float uSeed;',
       'varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vH;',
-      'void main(){ vUv = uv; vH = clamp(position.y / 6.1, 0.0, 1.0);',
-      '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+      'void main(){ vUv = uv; float h = clamp(position.y / 6.0, 0.0, 1.0); vH = h;',
+      '  vec3 p = position;',
+      '  float ang = atan(p.x, p.z);',
+      '  float w = sin(ang * 9.0 + uSeed * 17.0 + uTime * 7.0 - h * 11.0) * 0.55',
+      '          + sin(ang * 17.0 - uSeed * 29.0 - uTime * 11.0 + h * 17.0) * 0.35',
+      '          + sin(ang * 5.0 + uTime * 4.0 - h * 6.0) * 0.45;',
+      '  float rad = 1.0 + w * 0.30 * h * h;',
+      '  p.x *= rad; p.z *= rad;',
+      '  p.y += max(0.0, w) * 0.65 * h * h;',
+      '  vec4 wp = modelMatrix * vec4(p, 1.0);',
       '  vN = normalize(mat3(modelMatrix) * normal);',
       '  vV = normalize(cameraPosition - wp.xyz);',
       '  gl_Position = projectionMatrix * viewMatrix * wp; }'
     ].join('\n'),
     fragmentShader: [
-      'uniform vec3 uColor; uniform float uTime; uniform float uStrength;',
+      'uniform vec3 uColor; uniform float uTime; uniform float uStrength; uniform float uSeed;',
       'varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vH;',
       'float fhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
       'float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
@@ -673,16 +689,18 @@ function _chFlameMat(colorHex, strength) {
       'float ffbm(vec2 p){ return fnoise(p) * 0.55 + fnoise(p * 2.13 + 7.3) * 0.28 + fnoise(p * 4.7 + 13.7) * 0.17; }',
       'void main(){',
       '  float ang = vUv.x * 6.2831;',
-      '  vec2 cyl = vec2(cos(ang), sin(ang)) * 1.9;',
-      '  float n = ffbm(cyl + vec2(0.0, vH * 3.0 - uTime * 1.65));',
-      '  float n2 = ffbm(cyl * 1.9 + vec2(5.0, vH * 5.2 - uTime * 2.6));',
-      '  float tongues = smoothstep(0.30, 0.82, n * 0.68 + n2 * 0.52 + (1.0 - vH) * 0.30);',
-      '  float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8);',
-      '  float body = smoothstep(0.0, 0.10, vH) * pow(1.0 - vH, 1.12);',
-      '  float cut = smoothstep(0.18, 0.62, tongues + (1.0 - vH) * 0.55);',
-      '  float a = body * cut * (0.01 + 0.20 * fres + 0.42 * tongues) * uStrength;',
-      '  vec3 col = mix(uColor, vec3(1.0), clamp(fres * 0.18 + tongues * 0.14 + (1.0 - vH) * 0.08, 0.0, 1.0));',
-      '  col *= 0.85 + 0.75 * tongues; /* HDR moderado: glow sem lavar o personagem */',
+      '  vec2 cyl = vec2(cos(ang), sin(ang));',
+      '  float n  = ffbm(cyl * 2.3 + uSeed * 11.0 + vec2(0.0, vH * 2.4 - uTime * 3.1));',
+      '  float n2 = ffbm(cyl * 4.6 + uSeed * 23.0 + vec2(5.0, vH * 5.0 - uTime * 5.2));',
+      '  float flame = n * 0.72 + n2 * 0.55 + (1.0 - vH) * 0.62;',
+      '  float cut = smoothstep(0.70 + vH * 0.38, 1.08 + vH * 0.38, flame);',
+      '  float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.35);',
+      '  float body = smoothstep(0.0, 0.07, vH) * pow(1.0 - vH, 0.85);',
+      '  float a = cut * body * (0.015 + 0.95 * edge + 0.12 * smoothstep(0.95, 1.35, flame)) * uStrength;',
+      '  vec3 deep = uColor * uColor * 1.35;',
+      '  vec3 col = mix(deep, uColor, clamp(flame - 0.35, 0.0, 1.0));',
+      '  col = mix(col, vec3(1.0), smoothstep(1.12, 1.42, flame) * 0.35);',
+      '  col *= 1.05 + 0.85 * cut;',
       '  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
@@ -987,64 +1005,7 @@ function wGrassSpot(){ /* posição válida p/ grama/flor: fora de caminho e lag
   }
   return null;
 }
-function wTrunkGeometry(){
-  const parts=[];
-  const trunk=new THREE.CylinderGeometry(0.2,0.44,5.4,7,3);trunk.translate(0,2.7,0);
-  const p=trunk.attributes.position;                                  /* leve curva */
-  for(let i=0;i<p.count;i++){const y=p.getY(i);
-    p.setX(i,p.getX(i)+Math.sin(y*0.5)*0.12*(y/5.4));}
-  trunk.computeVertexNormals();
-  parts.push({g:trunk,c:0xffffff});
-  for(let k=0;k<5;k++){const a=k/5*6.283+0.5;                         /* raízes */
-    parts.push({g:new THREE.ConeGeometry(0.15,0.85,5),
-      m:wMat4(Math.cos(a)*0.36,0.16,Math.sin(a)*0.36,Math.sin(a)*1.15,0,-Math.cos(a)*1.15),c:0xe8dcc8});}
-  const branches=[[0.5,4.55,0.15,0.85],[-0.55,4.8,-0.1,-0.95],[0.1,5.05,-0.5,0.3],
-                  [-0.15,4.3,0.55,-0.35],[0.05,5.3,0.08,0.12],[0.62,4.95,-0.35,1.05],[-0.68,5.15,0.3,-1.1]];
-  for(const b of branches){                                           /* galhos p/ dentro da copa */
-    const len=1.05+((b[0]*7+b[1]*3)%1+1)%1*0.45;
-    parts.push({g:new THREE.CylinderGeometry(0.028,0.085,len,5),
-      m:wMat4(b[0],b[1],b[2],b[2]*1.6,0,b[3]),c:0xd8c4a4});}
-  return wMerge(parts);
-}
-function wLeafClusterTex(){return wTex('leafcluster',256,(c,s,r)=>{
-  c.clearRect(0,0,s,s);
-  const greens=['#4c8c30','#5da33a','#6fb544','#84c852','#9ed95e','#c8ec84','#e2f49a','#77ba46'];
-  for(let i=0;i<9000;i++){const a=r()*6.283,d=Math.pow(r(),0.55)*s*0.49;
-    if(d>s*0.38&&r()<0.55)continue;                                  /* borda esparsa = silhueta fofa */
-    if(r()<0.16)continue;                                            /* vaos de luz entre folhas */
-    const x=s/2+Math.cos(a)*d,y=s/2+Math.sin(a)*d*0.92,rad=1.6+r()*3.0;
-    c.save();c.translate(x,y);c.rotate(r()*6.28);
-    c.fillStyle=greens[r()*greens.length|0];c.globalAlpha=0.95;
-    c.beginPath();c.ellipse(0,0,rad,rad*0.45,0,0,6.29);c.fill();
-    c.strokeStyle='rgba(240,255,200,0.16)';c.lineWidth=1;
-    c.beginPath();c.moveTo(-rad,0);c.lineTo(rad,0);c.stroke();c.restore();}
-  c.globalAlpha=1;
-},1,1);}
-function wCanopyGeometry(){
-  /* cartões de folhas em casca arredondada; normal p/ cima = luz uniforme e clara (sem esponja escura) */
-  const parts=[];const rng=wRng(777);
-  const cLow=wCol(0x2f6420),cHigh=wCol(0xd8f47e);
-  const card=(px,py,pz,sz,grad)=>{
-    const g=new THREE.PlaneGeometry(sz,sz*0.86);
-    const uvA=g.attributes.uv;
-    for(let i=0;i<uvA.count;i++)uvA.setXY(i,uvA.getX(i)*2,uvA.getY(i)*2);
-    const n=g.attributes.normal;
-    for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);
-    parts.push({g,m:wMat4(px,py,pz,rng()*3.14,rng()*3.14,rng()*3.14),c:grad});
-  };
-  for(let k=0;k<38;k++){
-    const a=rng()*6.283,b=(rng()-0.5)*1.85,rr=0.55+rng()*0.5;
-    const px=Math.cos(a)*rr*Math.cos(b),py=Math.sin(b)*0.68,pz=Math.sin(a)*rr*Math.cos(b);
-    card(px,py,pz,0.52+rng()*0.34,cLow.clone().lerp(cHigh,clamp((py+0.7)/1.4,0,1)));
-  }
-  for(let k=0;k<10;k++){                                               /* miolo mais escuro p/ volume */
-    const a=rng()*6.283,rr=rng()*0.45;
-    card(Math.cos(a)*rr,(rng()-0.5)*0.7,Math.sin(a)*rr,0.8+rng()*0.35,
-      cLow.clone().lerp(cHigh,0.25+rng()*0.3));
-  }
-  return wMerge(parts);
-}
-function wTreeMatrix(t,ang){ /* escreve tronco/copa/toco da árvore t com inclinação ang */
+function wTreeMatrix(t,ang){ /* escreve a instancia KayKit + toco da arvore t com inclinacao ang */
   const d=wTreeMatrix._d||(wTreeMatrix._d=new THREE.Object3D());
   const fx=Math.sin(t.fallDir),fz=Math.cos(t.fallDir);
   const axis=V3(fz,0,-fx).normalize();
@@ -1052,18 +1013,9 @@ function wTreeMatrix(t,ang){ /* escreve tronco/copa/toco da árvore t com inclin
   const qYaw=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),t.rotY);
   d.position.set(t.x,t.y-0.15,t.z);
   d.quaternion.copy(q).multiply(qYaw);
-  const ts=t._broken?0.0001:t.s; /* quebrada: tronco/copa somem (viraram pedaços físicos) */
+  const ts=t._broken?0.0001:t.kScale; /* quebrada: some (virou pedacos fisicos), fica o toco */
   d.scale.set(ts,ts,ts);d.updateMatrix();
-  trees.trunks.setMatrixAt(t.idx,d.matrix);
-  const shrink=1-Math.min(1,ang/1.53)*0.16;
-  for(let k=0;k<t.blobs.length;k++){const b=t.blobs[k];
-    const off=V3(b.dx*t.s,b.dy*t.s,b.dz*t.s).applyQuaternion(q);
-    d.position.set(t.x+off.x,t.y-0.15+off.y,t.z+off.z);
-    d.quaternion.copy(q).multiply(b.q);
-    const cs=t._broken?0.0001:b.s*t.s*shrink;
-    d.scale.set(cs,cs*b.sy,cs);d.updateMatrix();
-    trees.cans.setMatrixAt(t.idx*t.blobs.length+k,d.matrix);
-  }
+  if(trees.inst&&trees.inst[t.variant])trees.inst[t.variant].setMatrixAt(t.slot,d.matrix);
   if(trees.stumps){
     d.position.set(t.x,t.y-0.1,t.z);d.quaternion.copy(qYaw);
     const ss=t._stump?t.s:0.0001;
@@ -1071,6 +1023,7 @@ function wTreeMatrix(t,ang){ /* escreve tronco/copa/toco da árvore t com inclin
     trees.stumps.setMatrixAt(t.idx,d.matrix);
   }
 }
+
 function wMountainGeometry(seg,rings,seed,snowLine){
   const g=new THREE.ConeGeometry(1,1,seg,rings,true);g.translate(0,0.5,0);
   const p=g.attributes.position;
@@ -1720,51 +1673,96 @@ function buildFlowers(){
   if(heads.instanceColor)heads.instanceColor.needsUpdate=true;
   scene.add(stems);scene.add(heads);
 }
+/* ===== Cenario KayKit Forest (CC0, Kay Lousberg - kaylousberg.com) =====
+   Modelos em kaykit-data.js (base64, padrao warrior-data): 1 InstancedMesh
+   por tipo, 1 material/atlas compartilhado, geometria montada direto dos
+   arrays (sem GLTFLoader nem rede). Se o arquivo faltar, cai pra cone
+   procedural pra arvore/pedra continuarem quebráveis (nunca trava o boot). */
+let _kayMat=null;const _kayGeo={};
+function kayMaterial(){
+  if(_kayMat)return _kayMat;
+  let map=null;
+  if(window.KAYKIT_DATA&&window.KAYKIT_DATA.tex){
+    const img=new Image();
+    map=new THREE.Texture(img);
+    map.colorSpace=THREE.SRGBColorSpace;map.flipY=false; /* UV glTF: origem no topo */
+    map.anisotropy=4;
+    img.onload=()=>{map.needsUpdate=true;};
+    img.src='data:image/png;base64,'+window.KAYKIT_DATA.tex;
+  }
+  /* vento suave so no topo (y local alto = copa); pedra/arbusto nao balanca */
+  _kayMat=wAddWind(wStd({map:map,color:map?0xffffff:0x4c8c30,roughness:0.88,envMapIntensity:0.35}),0.09,1.2,4.5);
+  return _kayMat;
+}
+function kayModel(name){ /* {geo,h} cacheado; h = altura do modelo */
+  if(_kayGeo[name])return _kayGeo[name];
+  const m=window.KAYKIT_DATA&&window.KAYKIT_DATA.models[name];
+  let out;
+  if(m){
+    const bin=atob(m.bin),buf=new ArrayBuffer(bin.length),u=new Uint8Array(buf);
+    for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const n=m.n,geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(buf,0,n*3),3));
+    geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(buf,n*12,n*2),2));
+    geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(buf,n*20,n*3),3));
+    geo.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,n*32,m.idx),1));
+    out={geo:geo,h:m.max[1]-m.min[1]};
+  }else{
+    const geo=new THREE.ConeGeometry(0.5,1,7);geo.translate(0,0.5,0);
+    out={geo:geo,h:1};
+  }
+  _kayGeo[name]=out;return out;
+}
+function kayInstanced(name,count,cast){
+  const im=new THREE.InstancedMesh(kayModel(name).geo,kayMaterial(),Math.max(1,count));
+  im.frustumCulled=false;im.castShadow=!!cast;im.receiveShadow=true;
+  im.count=count;scene.add(im);return im;
+}
+function treesDirty(){
+  if(trees.inst)for(const im of trees.inst)im.instanceMatrix.needsUpdate=true;
+  if(trees.stumps)trees.stumps.instanceMatrix.needsUpdate=true;
+}
 function buildTrees(){
   const heroes=[[-16,36,1.3],[20,45,1.22],[38,25,1.28],[45,60,1.18],[-5,68,1.25],
                 [16,82,1.35],[-38,52,1.2],[70,18,1.25],[-52,-6,1.2],[8,-34,1.15],
                 [-30,-48,1.3],[62,-40,1.2]];
-  const N=150+heroes.length,BLOBS=5;
-  const trunkMat=wStd({map:wBarkTex(),vertexColors:true,roughness:1});
-  const canMat=wAddWind(wStd({map:wLeafClusterTex(),alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,roughness:1,emissive:0x2c5a16,emissiveIntensity:0.03,envMapIntensity:0.2}),0.03,-1,1);
-  const trunks=new THREE.InstancedMesh(wTrunkGeometry(),trunkMat,N);
-  const cans=new THREE.InstancedMesh(wCanopyGeometry(),canMat,N*BLOBS);
-  const stumpGeo=new THREE.CylinderGeometry(0.3,0.42,0.7,8);stumpGeo.translate(0,0.35,0);
-  const stumps=new THREE.InstancedMesh(stumpGeo,trunkMat,N);
-  trunks.castShadow=true;cans.castShadow=true;
-  cans.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:wLeafClusterTex(),alphaTest:0.45});
-  trunks.receiveShadow=cans.receiveShadow=true;
-  trunks.frustumCulled=cans.frustumCulled=stumps.frustumCulled=false;
+  const N=150+heroes.length;
+  /* tipos KayKit com peso (os 2 mais detalhados sao mais raros: perf) */
+  const TYPES=[['Tree_1_A',0.25],['Tree_2_A',0.20],['Tree_4_A',0.20],
+               ['Tree_3_A',0.15],['Tree_1_C',0.10],['Tree_2_D',0.10]];
   trees=[];
-  const c=new THREE.Color();
   for(let i=0;i<N;i++){
     let x,z,s;
     if(i<heroes.length){x=heroes[i][0];z=heroes[i][1];s=heroes[i][2];}
     else{const p=scatterPos(18,WORLD+4);x=p.x;z=p.z;s=rand(0.7,1.35);}
-    const y=groundH(x,z);
-    const blobs=[{dx:rand(-0.3,0.3),dy:rand(5.9,6.7),dz:rand(-0.3,0.3),s:rand(2.3,2.8),sy:rand(0.85,0.98)}];
-    for(let k=1;k<BLOBS;k++){const a=rand(0,6.283),r=rand(1.25,2.0);
-      blobs.push({dx:Math.cos(a)*r,dy:rand(4.7,6.5),dz:Math.sin(a)*r,
-                  s:rand(1.45,1.95),sy:rand(0.8,0.95)});}
-    for(const b of blobs)b.q=new THREE.Quaternion()
-      .setFromEuler(new THREE.Euler(rand(0,3),rand(0,3),rand(0,3)));
-    const t={x,z,y,s,alive:true,idx:i,fall:0,fallDir:rand(0,6.283),
-             rotY:rand(0,6.283),blobs,_fallen:false,_stump:false};
-    trees.push(t);
-    trunks.setColorAt(i,c.setRGB(rand(0.9,1.08),rand(0.85,1.0),rand(0.78,0.95)));
-    const warm=Math.random();                                          /* verde -> amarelo-verde */
-    for(let k=0;k<BLOBS;k++)
-      cans.setColorAt(i*BLOBS+k,warm>0.78?c.setRGB(1.42,1.08,0.5)
-        :c.setRGB(0.88+warm*0.42+rand(-0.06,0.06),1.0+rand(-0.04,0.12),0.58+rand(-0.06,0.2)));
+    let variant;
+    if(i<heroes.length)variant=[4,0,3,5,1,2][i%6]; /* vitrine: todos os tipos */
+    else{let pick=Math.random();variant=0;
+      while(variant<TYPES.length-1&&pick>TYPES[variant][1]){pick-=TYPES[variant][1];variant++;}}
+    const model=kayModel(TYPES[variant][0]);
+    /* altura ~10.2*s (copa antiga ia a ~9.4*s; colisao continua por t.s) */
+    trees.push({x:x,z:z,y:groundH(x,z),s:s,alive:true,idx:i,fall:0,fallDir:rand(0,6.283),
+      rotY:rand(0,6.283),variant:variant,slot:0,kScale:10.2*s/model.h,_fallen:false,_stump:false});
   }
-  trees.trunks=trunks;trees.cans=cans;trees.stumps=stumps;
-  for(const t of trees)wTreeMatrix(t,0);
-  trunks.instanceMatrix.needsUpdate=cans.instanceMatrix.needsUpdate=true;
+  const counts=TYPES.map(()=>0);
+  for(const t of trees)t.slot=counts[t.variant]++;
+  trees.inst=TYPES.map((ty,v)=>kayInstanced(ty[0],counts[v],true));
+  const stumpGeo=new THREE.CylinderGeometry(0.3,0.42,0.7,8);stumpGeo.translate(0,0.35,0);
+  const stumps=new THREE.InstancedMesh(stumpGeo,wStd({map:wBarkTex(),roughness:1}),N);
+  stumps.frustumCulled=false;stumps.receiveShadow=true;scene.add(stumps);
+  trees.stumps=stumps;
+  const c=new THREE.Color();
+  for(const t of trees){
+    const warm=Math.random(); /* variacao sutil; rara arvore mais dourada */
+    trees.inst[t.variant].setColorAt(t.slot,warm>0.85?c.setRGB(1.18,1.05,0.72)
+      :c.setRGB(rand(0.9,1.06),rand(0.96,1.08),rand(0.88,1.0)));
+    wTreeMatrix(t,0);
+  }
+  for(const im of trees.inst){im.instanceMatrix.needsUpdate=true;
+    if(im.instanceColor)im.instanceColor.needsUpdate=true;}
   stumps.instanceMatrix.needsUpdate=true;
-  if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
-  if(cans.instanceColor)cans.instanceColor.needsUpdate=true;
-  scene.add(trunks);scene.add(cans);scene.add(stumps);
 }
+
 let lastTreeBreak=null;
 function breakTree(t,dirX,dirZ,power){
   if(!t.alive)return 0;
@@ -1778,10 +1776,7 @@ function breakTree(t,dirX,dirZ,power){
     trees.stumps.setColorAt(t.idx,new THREE.Color(0.16,0.11,0.08));
     if(trees.stumps.instanceColor)trees.stumps.instanceColor.needsUpdate=true;
   }
-  wTreeMatrix(t,0);
-  trees.trunks.instanceMatrix.needsUpdate=true;
-  trees.cans.instanceMatrix.needsUpdate=true;
-  if(trees.stumps)trees.stumps.instanceMatrix.needsUpdate=true;
+  wTreeMatrix(t,0);treesDirty();
   /* tronco parte em 3 pedaços físicos que caem, quicam e rolam */
   let pieces=0;
   const segN=3;
@@ -1789,14 +1784,14 @@ function breakTree(t,dirX,dirZ,power){
     const hgt=(1.1+k*1.65)*t.s;
     const b=spawnDebris(t.x+dx*k*0.4,t.y+hgt,t.z+dz*k*0.4,
       dx*(2.6+power*3.2+k*1.5)+rand(-0.8,0.8),2.2+power*2.4-k*0.5,dz*(2.6+power*3.2+k*1.5)+rand(-0.8,0.8),
-      'trunk',{sx:0.62*t.s,sy:1.75*t.s,sz:0.62*t.s,life:15,rest:0.34,
+      'trunk',{sx:0.8*t.s,sy:1.75*t.s,sz:0.8*t.s,life:15,rest:0.34,
         angVel:{x:dz*(4.5+power*3),y:rand(-1.6,1.6),z:-dx*(4.5+power*3)}});
     if(b)pieces++;
   }
   /* galhos voando */
   for(let k=0;k<4;k++){
     const a=rand(0,6.283);
-    spawnDebris(t.x+Math.cos(a)*0.8,t.y+(4.2+rand(0,1.3))*t.s,t.z+Math.sin(a)*0.8,
+    spawnDebris(t.x+Math.cos(a)*0.8,t.y+(3.8+rand(0,2.2))*t.s,t.z+Math.sin(a)*0.8,
       dx*power*4+Math.cos(a)*rand(1,3.4),rand(2.4,5.2),dz*power*4+Math.sin(a)*rand(1,3.4),
       'branch',{sx:0.16,sy:rand(1.1,1.9),sz:0.16,life:11,rest:0.3});
     pieces++;
@@ -1805,12 +1800,12 @@ function breakTree(t,dirX,dirZ,power){
   let leaves=0;
   for(let k=0;k<9;k++){
     const a=rand(0,6.283),r=rand(0.4,2.1)*t.s;
-    if(spawnDebris(t.x+Math.cos(a)*r,t.y+rand(4.8,6.8)*t.s,t.z+Math.sin(a)*r,
+    if(spawnDebris(t.x+Math.cos(a)*r,t.y+rand(5.5,8.5)*t.s,t.z+Math.sin(a)*r,
       dx*power*3.4+rand(-2.4,2.4),rand(0.6,3.2),dz*power*3.4+rand(-2.4,2.4),
       'leaf',{sx:rand(0.55,1.05),sy:0.14,sz:rand(0.55,1.05),life:6.5,rest:0.08}))leaves++;
   }
-  spawnParticles(t.x,t.y+5.4*t.s,t.z,44,0x5da83a,5.5+power*2.4,1.25,0.18,2.2);
-  spawnParticles(t.x,t.y+6.2*t.s,t.z,24,0xa9d96e,4.5+power*2,1.4,0.16,1.6);
+  spawnParticles(t.x,t.y+6.5*t.s,t.z,44,0x2e7d32,5.5+power*2.4,1.25,0.18,2.2);
+  spawnParticles(t.x,t.y+7.5*t.s,t.z,24,0x66bb4a,4.5+power*2,1.4,0.16,1.6);
   spawnParticles(t.x,t.y+1.1,t.z,18,0x6e4a26,4.4,0.85,0.16,3.4);
   spawnDebrisBurst(t.x,t.y+0.7,t.z,6,'wood',3.6+power*2,4.6,0.55,dx,dz);
   spawnDust(t.x,t.y+0.8,t.z,4,1.7);
@@ -1823,9 +1818,9 @@ function breakTree(t,dirX,dirZ,power){
 function shakeTree(t,dirX,dirZ){ /* soco fraco: balança e solta folhas, não quebra */
   if(!t.alive)return;
   t.shakeT=0.55;t.fallDir=Math.atan2(dirX||0,dirZ||1);
-  spawnParticles(t.x,t.y+5.6*t.s,t.z,16,0x6fb544,3.4,1.1,0.16,0.8);
+  spawnParticles(t.x,t.y+6.8*t.s,t.z,16,0x43a047,3.4,1.1,0.16,0.8);
   for(let k=0;k<3;k++)
-    spawnDebris(t.x+rand(-1.6,1.6),t.y+rand(5,6.6)*t.s,t.z+rand(-1.6,1.6),
+    spawnDebris(t.x+rand(-1.6,1.6),t.y+rand(6,8)*t.s,t.z+rand(-1.6,1.6),
       rand(-1.4,1.4),rand(-0.4,0.8),rand(-1.4,1.4),'leaf',{sx:0.7,sy:0.14,sz:0.7,life:5,rest:0.08});
 }
 function restoreTree(t){
@@ -1848,68 +1843,96 @@ function updateTrees(dt){
       if(t.shakeT===0)wTreeMatrix(t,0);
     }
   }
-  if(dirty){trees.trunks.instanceMatrix.needsUpdate=true;
-    trees.cans.instanceMatrix.needsUpdate=true;
-    if(trees.stumps)trees.stumps.instanceMatrix.needsUpdate=true;}
+  if(dirty)treesDirty();
+}
+function wRockMatrix(r,jx,jz){
+  const d=wRockMatrix._d||(wRockMatrix._d=new THREE.Object3D());
+  d.position.set(r.x+(jx||0),groundH(r.x,r.z)-0.1*r.s,r.z+(jz||0));
+  d.rotation.set(r.tilt,r.rotY,r.tilt*0.7);
+  const sc=r.alive?r.kScale*r._k:0.0001; /* quebrada some; rachada encolhe (_k) */
+  d.scale.set(sc,sc,sc);d.updateMatrix();
+  if(rocks.inst)rocks.inst[r.variant].setMatrixAt(r.slot,d.matrix);
+}
+function rocksDirty(){
+  if(rocks.inst)for(const im of rocks.inst)im.instanceMatrix.needsUpdate=true;
 }
 function buildRocks(){
+  const TYPES=['Rock_1_A','Rock_1_F'];
   rocks=[];
-  const variants=[];
-  for(let v=0;v<3;v++){
-    const g=wDisplace(new THREE.IcosahedronGeometry(1,1),0.3,1.6,v*3.7+1);
-    wPaint(g,(x,y,z)=>{const moss=clamp((y-0.15)*1.4,0,1)*clamp(wFbm(x*2+v,z*2)*1.6-0.4,0,1);
-      return wCol(0xaab2b8).lerp(wCol(0x6da34a),moss*0.55)
-        .multiplyScalar(0.86+wFbm(x*3,z*3+v)*0.3);});
-    variants.push(g);
-  }
-  const rockMat=wStd({map:wStoneTex(),vertexColors:true,flatShading:true,roughness:0.92});
   for(let i=0;i<60;i++){
     const p=scatterPos(10,WORLD+4),s=rand(0.5,1.9);
-    const m=new THREE.Mesh(variants[i%3],rockMat);
-    m.position.set(p.x,groundH(p.x,p.z)+s*0.32,p.z);
-    m.rotation.set(rand(0,3),rand(0,3),rand(0,3));
-    m.scale.set(s,s*rand(0.62,0.95),s*rand(0.8,1.1));
-    m.castShadow=m.receiveShadow=true;scene.add(m);
-    rocks.push({mesh:m,x:p.x,z:p.z,s,alive:true,hp:42+s*46,maxHp:42+s*46,idx:i,crackT:0,baseY:m.position.y});
+    const variant=i%2,model=kayModel(TYPES[variant]);
+    /* altura ~1.55*s (pedra antiga: ~1.2-1.9*s); colisao continua por r.s */
+    rocks.push({x:p.x,z:p.z,s:s,alive:true,hp:42+s*46,maxHp:42+s*46,idx:i,crackT:0,
+      variant:variant,slot:0,kScale:1.55*s/model.h,rotY:rand(0,6.283),
+      tilt:rand(-0.06,0.06),_k:1});
   }
-  /* pedrinhas espalhadas (1 draw call) */
-  const pebN=isTouch?240:420;
-  const peb=new THREE.InstancedMesh(variants[0],rockMat,pebN);
-  peb.frustumCulled=false;peb.receiveShadow=true;
-  const d=new THREE.Object3D();let placed=0;
+  const counts=[0,0];
+  for(const r of rocks)r.slot=counts[r.variant]++;
+  rocks.inst=TYPES.map((ty,v)=>kayInstanced(ty,counts[v],true));
+  const c=new THREE.Color(),d=new THREE.Object3D();
+  for(const r of rocks){
+    rocks.inst[r.variant].setColorAt(r.slot,c.setRGB(rand(0.88,1.08),rand(0.88,1.05),rand(0.9,1.1)));
+    wRockMatrix(r);
+  }
+  for(const im of rocks.inst){im.instanceMatrix.needsUpdate=true;
+    if(im.instanceColor)im.instanceColor.needsUpdate=true;}
+  /* pedrinhas KayKit espalhadas (1 draw call) */
+  const pebN=isTouch?240:420,peb=kayInstanced('Rock_2_A',pebN,false);
+  const pebH=kayModel('Rock_2_A').h;let placed=0;
   for(let i=0;i<pebN;i++){const p=wGrassSpot();if(!p)continue;
-    const s=rand(0.1,0.4);
-    d.position.set(p.x,p.y+s*0.3,p.z);
-    d.rotation.set(rand(0,3),rand(0,3),rand(0,3));
-    d.scale.set(s,s*0.7,s);d.updateMatrix();
-    peb.setColorAt(placed,new THREE.Color().setRGB(rand(0.8,1.12),rand(0.82,1.05),rand(0.85,1.1)));
+    const sc=rand(0.22,0.62)/pebH;
+    d.position.set(p.x,p.y-0.03,p.z);d.rotation.set(0,rand(0,6.283),0);
+    d.scale.set(sc,sc,sc);d.updateMatrix();
+    peb.setColorAt(placed,c.setRGB(rand(0.8,1.12),rand(0.82,1.05),rand(0.85,1.1)));
     peb.setMatrixAt(placed++,d.matrix);}
   peb.count=placed;peb.instanceMatrix.needsUpdate=true;
-  if(peb.instanceColor)peb.instanceColor.needsUpdate=true;scene.add(peb);
-  /* arbustos: margem do lago, caminho e prado */
+  if(peb.instanceColor)peb.instanceColor.needsUpdate=true;
+  /* arbustos KayKit: margem do lago, caminho e prado (mesmas posicoes de antes) */
   const bushN=isTouch?110:170;
-  const bushMat=wAddWind(wStd({map:wLeafClusterTex(),alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,roughness:1,emissive:0x2c5a16,emissiveIntensity:0.03,envMapIntensity:0.2}),0.03,-1,1);
-  const bushes=new THREE.InstancedMesh(wCanopyGeometry(),bushMat,bushN);
-  bushes.frustumCulled=false;bushes.castShadow=false;bushes.receiveShadow=true;
-  const c=new THREE.Color();placed=0;
+  const BTYPES=[['Bush_1_A',1.05],['Bush_2_B',1.25],['Bush_3_A',0.95]]; /* altura alvo x s */
+  const spots=[];
   for(let i=0;i<bushN;i++){
     let x,z;const pick=Math.random();
     if(pick<0.3){const a=rand(0,6.283),r=rand(17.6,24);x=58+Math.cos(a)*r;z=42+Math.sin(a)*r;}
     else if(pick<0.55){z=rand(-150,160);x=Math.sin(z*0.028)*16-6+(Math.random()<0.5?-1:1)*rand(3.2,7);}
     else{const p=scatterPos(12,WORLD);x=p.x;z=p.z;}
     if(pathDist(x,z)<2.6||Math.hypot(x-58,z-42)<16.8)continue;
-    const s=rand(0.5,1.15);
-    d.position.set(x,groundH(x,z)+s*0.5,z);
-    d.rotation.set(0,rand(0,6.283),0);
-    d.scale.set(s,s*0.68,s);d.updateMatrix();
-    bushes.setMatrixAt(placed,d.matrix);
-    bushes.setColorAt(placed,c.setRGB(rand(0.85,1.3),rand(1.0,1.14),rand(0.55,0.8)));
-    placed++;
+    spots.push({x:x,z:z,s:rand(0.5,1.15),variant:spots.length%3,rotY:rand(0,6.283),slot:0});
   }
-  bushes.count=placed;bushes.instanceMatrix.needsUpdate=true;
-  if(bushes.instanceColor)bushes.instanceColor.needsUpdate=true;
-  scene.add(bushes);
+  const bCounts=[0,0,0];
+  for(const b of spots)b.slot=bCounts[b.variant]++;
+  BTYPES.forEach((ty,v)=>{
+    const im=kayInstanced(ty[0],bCounts[v],false),h=kayModel(ty[0]).h;
+    for(const b of spots)if(b.variant===v){
+      const sc=ty[1]*b.s/h;
+      d.position.set(b.x,groundH(b.x,b.z)-0.04,b.z);
+      d.rotation.set(0,b.rotY,0);d.scale.set(sc,sc,sc);d.updateMatrix();
+      im.setMatrixAt(b.slot,d.matrix);
+      im.setColorAt(b.slot,c.setRGB(rand(0.9,1.1),rand(0.97,1.1),rand(0.88,1.02)));
+    }
+    im.instanceMatrix.needsUpdate=true;
+    if(im.instanceColor)im.instanceColor.needsUpdate=true;
+  });
+  /* tufos de grama KayKit perto de onde se joga; a grama densa de laminas
+     continua (vento + desbaste por distancia/tiers). Tufos somem onde o
+     chao e escavado (vegSets) e sao desbastados pelos tiers de FPS. */
+  const tuftN=isTouch?550:1050;
+  ['Grass_1_A','Grass_2_A'].forEach((ty,v)=>{
+    const n=Math.floor(tuftN/2),im=kayInstanced(ty,n,false),h=kayModel(ty).h;
+    let pl=0,guard=0;
+    while(pl<n&&guard++<n*8){
+      const p=wGrassSpot();if(!p)continue;
+      if(Math.hypot(p.x,p.z-26)>72&&Math.hypot(p.x-58,p.z-42)>34)continue;
+      const sc=rand(0.75,1.35)/h;
+      d.position.set(p.x,p.y-0.03,p.z);d.rotation.set(0,rand(0,6.283),0);
+      d.scale.set(sc,sc,sc);d.updateMatrix();im.setMatrixAt(pl++,d.matrix);
+    }
+    im.count=pl;im.instanceMatrix.needsUpdate=true;
+    vegRegister('kaygrass'+v,im,pl);
+  });
 }
+
 function buildLake(){
   const R=16.5,SEG=72,RINGS=22;
   const pos=[],uv=[],idx=[];
@@ -2019,28 +2042,25 @@ function buildLake(){
   bed.rotation.x=-Math.PI/2;bed.position.set(58,-1.5,42);
   bed.receiveShadow=true;scene.add(bed);
   const d=new THREE.Object3D();const c=new THREE.Color();
-  /* pedras na margem */
-  const shoreGeo=wDisplace(new THREE.IcosahedronGeometry(1,0),0.28,1.8,2.9);
+  /* pedras KayKit na margem */
   const shoreN=isTouch?60:95;
-  const shore=new THREE.InstancedMesh(shoreGeo,
-    wStd({map:wStoneTex(),color:0x9aa4aa,flatShading:true,roughness:1}),shoreN);
-  shore.frustumCulled=false;shore.receiveShadow=true;shore.castShadow=false;
+  const shore=kayInstanced('Rock_1_A',shoreN,false);
+  const shoreH=kayModel('Rock_1_A').h;
   let placed=0;
   for(let i=0;i<shoreN;i++){
     const a=rand(0,6.283),rr=rand(16.8,18.7);
     const x=58+Math.cos(a)*rr,z=42+Math.sin(a)*rr;
     if(pathDist(x,z)<2.6)continue;
-    const sc=rand(0.18,0.55);
-    d.position.set(x,groundH(x,z)+sc*0.25,z);
-    d.rotation.set(rand(0,3),rand(0,3),rand(0,3));
-    d.scale.set(sc,sc*0.65,sc);d.updateMatrix();
+    const sc=rand(0.3,0.85)/shoreH;
+    d.position.set(x,groundH(x,z)-0.05,z);
+    d.rotation.set(0,rand(0,6.283),0);
+    d.scale.set(sc,sc,sc);d.updateMatrix();
     shore.setMatrixAt(placed,d.matrix);
     shore.setColorAt(placed,c.setRGB(rand(0.85,1.1),rand(0.88,1.05),rand(0.9,1.08)));
     placed++;
   }
   shore.count=placed;shore.instanceMatrix.needsUpdate=true;
   if(shore.instanceColor)shore.instanceColor.needsUpdate=true;
-  scene.add(shore);
   /* juncos em moitas (não anel fechado) */
   const reedParts=[];
   reedParts.push({g:new THREE.CylinderGeometry(0.014,0.026,1.35,4),
@@ -2617,25 +2637,45 @@ function buildWarrior(colorIdx, hairStyle) {
 
   /* ----- aura: chama shader (externa + núcleo) + partículas do jogo ------- */
   var auraG = new THREE.Group(); root.add(auraG);
-  var auraMat = _chFlameMat(0x9fd8ff, 0.62);
-  var auraCone = new THREE.Mesh(_chFlameGeo(1.38, 5.6), auraMat); /* aura maior, com folga do corpo */
-  auraCone.position.y = 0.02; auraCone.frustumCulled = false; auraG.add(auraCone);
-  var auraCoreMat = _chFlameMat(0x9fd8ff, 0.30);
-  var auraCore = new THREE.Mesh(_chFlameGeo(0.92, 4.6), auraCoreMat);
-  auraCore.position.y = 0.05; auraCore.frustumCulled = false; auraG.add(auraCore);
-  auraCone.onBeforeRender = function () { auraMat.userData.uniforms.uTime.value = performance.now() / 1000; };
-  auraCore.onBeforeRender = function () { auraCoreMat.userData.uniforms.uTime.value = performance.now() / 1000; };
+  var auraMat = _chFlameMat(0x9fd8ff, 0.80, 0.0);
+  var auraCone = new THREE.Mesh(_chFlameGeo(1.58, 6.1), auraMat); /* aura maior, com folga do corpo */
+  auraCone.position.y = 0.02; auraCone.frustumCulled = false; auraCone.renderOrder = 6; auraG.add(auraCone);
+  var auraMidMat = _chFlameMat(0x9fd8ff, 0.62, 0.37);
+  var auraMid = new THREE.Mesh(_chFlameGeo(1.24, 5.3), auraMidMat);
+  auraMid.position.y = 0.04; auraMid.frustumCulled = false; auraMid.renderOrder = 6; auraG.add(auraMid);
+  var auraCoreMat = _chFlameMat(0x9fd8ff, 0.45, 0.71);
+  var auraCore = new THREE.Mesh(_chFlameGeo(0.88, 4.4), auraCoreMat);
+  auraCore.position.y = 0.05; auraCore.frustumCulled = false; auraCore.renderOrder = 6; auraG.add(auraCore);
+  var auraGroundMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uColor: { value: new THREE.Color(0x9fd8ff) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uColor; varying vec2 vUv;' +
+      'void main(){ float d = length(vUv - 0.5) * 2.0;' +
+      ' float a = pow(max(0.0, 1.0 - d), 1.8) * 0.42;' +
+      ' gl_FragColor = vec4(uColor * 1.3, a);' +
+      '\n#include <tonemapping_fragment>' +
+      '\n#include <colorspace_fragment>' +
+      '}' });
+  auraGroundMat.color = auraGroundMat.uniforms.uColor.value;
+  var auraGround = new THREE.Mesh(new THREE.CircleGeometry(2.35, 36), auraGroundMat);
+  auraGround.rotation.x = -Math.PI / 2; auraGround.position.y = 0.07;
+  auraGround.frustumCulled = false; auraGround.renderOrder = 5; auraG.add(auraGround);
+  [auraCone, auraMid, auraCore].forEach(function (mesh) {
+    mesh.onBeforeRender = function () {
+      mesh.material.userData.uniforms.uTime.value = performance.now() / 1000; };
+  });
   var auraPts;
   if (typeof makePoints === 'function') {
-    auraPts = makePoints(90, 0.14, 0x9fd8ff);
+    auraPts = makePoints(150, 0.20, 0x9fd8ff);
   } else { // fallback com a mesma forma {points,pos,seed,n,material}
     var pGeo = new THREE.BufferGeometry();
-    var pPos = new Float32Array(90 * 3), pSeed = new Float32Array(90);
-    for (var pi = 0; pi < 90; pi++) pSeed[pi] = Math.random();
+    var pPos = new Float32Array(150 * 3), pSeed = new Float32Array(150);
+    for (var pi = 0; pi < 150; pi++) pSeed[pi] = Math.random();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     var pMat = new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.14, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false });
-    auraPts = { points: new THREE.Points(pGeo, pMat), pos: pPos, seed: pSeed, n: 90, material: pMat };
+    auraPts = { points: new THREE.Points(pGeo, pMat), pos: pPos, seed: pSeed, n: 150, material: pMat };
   }
   auraPts.points.frustumCulled = false;
   auraG.add(auraPts.points);
@@ -2710,7 +2750,8 @@ function buildWarrior(colorIdx, hairStyle) {
   return { root: root, body: body, bulk: bulk, torsoG: torsoG, headG: headG,
     legL: legL, legR: legR, armL: armL, armR: armR, hairGroup: hairGroup,
     tailSegs: tailSegs, auraG: auraG, auraMat: auraMat, auraCone: auraCone,
-    auraCore: auraCore, auraCoreMat: auraCoreMat, auraPts: auraPts, chargeBall: chargeBall,
+    auraCore: auraCore, auraCoreMat: auraCoreMat, auraMid: auraMid, auraMidMat: auraMidMat,
+    auraGroundMat: auraGroundMat, auraPts: auraPts, chargeBall: chargeBall,
     chargeGlow: chargeGlow, ring: ring, nameSprite: nameSprite, fur: fur,
     eyes: eyes, blobMat: blobMat, giMats: [giMat, pantsMat, trimMat], colorIdx: colorIdx,
     hairStyle: hairStyle, sashEnds: sashEnds };
@@ -2848,9 +2889,9 @@ function debrisAssets(){
     rock:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x9aa2a8,flatShading:true}),
     dirt:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x7a5530,flatShading:true}),
     wood:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0xa97c4c,flatShading:true}),
-    trunk:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x7d5a38,flatShading:true}),
+    trunk:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x6d4c2f,flatShading:true}),
     branch:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x8a6a42,flatShading:true}),
-    leaf:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x5da83a,flatShading:true}),
+    leaf:new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,color:0x2e7d32,flatShading:true}),
   };
 }
 function spawnDebris(x,y,z,vx,vy,vz,kind,opts){
@@ -3008,7 +3049,7 @@ function updateDust(dt){
 /* ================= Lutadores ================= */
 let fighterSeq=0;
 
-/* ===== Guerreiro 3D (warrior2.glb: modelo gerado com imageto3dgenerator.net, CC BY 4.0; rig/animações próprios) ===== */
+/* ===== Personagem Ninja (Quaternius Ultimate Animated Character Pack, CC0) ===== */
 let warriorTpl=null;
 function b64ToBuf(b64){const bin=atob(b64);const buf=new ArrayBuffer(bin.length);const u=new Uint8Array(buf);
   for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return buf;}
@@ -3018,15 +3059,14 @@ function loadWarrior(){
     warriorTpl=g;
     for(const f of fighters)attachWarrior(f);
     if(previewFighter&&!fighters.includes(previewFighter))attachWarrior(previewFighter);
-  },e=>console.warn('warrior.glb',e));
+  },e=>console.warn('ninja.glb',e));
 }
 function attachWarrior(f){
   if(!warriorTpl||f.vis.glb)return;
   const root=SkeletonUtils.clone(warriorTpl.scene);
-  // warrior2: frente +Z (rosto em z>0, igual ao yaw do jogo), altura ~1,95 c/ cabelo
-  // -> escala 2,30 = ~4,49 unidades, pés na origem.
-  const S=2.30; root.scale.setScalar(S);
-  const mats={},defaults={},hairs={};
+  // Ninja (Quaternius CC0): frente +Z, altura ~3,19 -> escala 1,32 = ~4,2 unidades, pés na origem.
+  const S=1.32; root.scale.setScalar(S);
+  const mats={},defaults={},hairs={},bones={};
   root.traverse(o=>{
     if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
       const ms=Array.isArray(o.material)?o.material:[o.material];
@@ -3046,24 +3086,31 @@ function attachWarrior(f){
           mm.customProgramCacheKey=()=>'warrior-rim';}
         return mats[mn];});
       if(o.material.length===1)o.material=o.material[0];}
-    if(/^Hair/.test(o.name))hairs[o.name]=o;   // HairBase / HairLong / HairEgo
+    if(o.isBone)bones[o.name]=o;
   });
   // ATENÇÃO: a cor padrão de MatHair/MatHairAlt/MatGi NÃO é a cor final: é um tom
   // claro (~#627493) que, multiplicado pela textura clara, restaura o original.
   // Por isso guardamos o clone do padrão (defaults) e restauramos a partir dele.
   // Gi só tinge pela cor do menu se colorIdx!==0 (0 = marinho+faixa laranja do alvo).
-  if(mats.MatGi){
-    if(f.colorIdx!==0)mats.MatGi.color.copy(defaults.MatGi).lerp(new THREE.Color(COLORS[f.colorIdx]),0.35);
-    else mats.MatGi.color.copy(defaults.MatGi);
-  }
+  // roupa tingivel pela cor escolhida: Main = tom escuro da cor, Details = cor viva
+  if(mats.Main)mats.Main.color.set(COLORS[f.colorIdx]).lerp(new THREE.Color(0x0a0a12),0.62);
+  if(mats.Details)mats.Details.color.set(COLORS[f.colorIdx]).lerp(new THREE.Color(0x000000),0.15);
   f.vis.body.add(root);
   f.vis.bulk.visible=false;
   const mixer=new THREE.AnimationMixer(root);
   const actions={};
-  for(const clip of warriorTpl.animations){
-    const a=mixer.clipAction(clip);a.enabled=true;actions[clip.name]=a;
+  // poses do jogo -> clips do Ninja (sem defesa/voo/feixe proprios: pose procedural
+  // por cima em poseNinjaOverlay). Clips clonados p/ aliases terem actions distintas.
+  const CLIP_MAP={idle:'Idle',walk:'Walk',run:'Run',fly:'Jump',punch:'Punch',
+    punchCharge:'Punch',beamCharge:'Shoot_OneHanded',beamFire:'Shoot_OneHanded',
+    defend:'Idle',kiCharge:'Victory',down:'Death',transform:'Victory'};
+  for(const name in CLIP_MAP){
+    const src=warriorTpl.animations.find(c=>c.name===CLIP_MAP[name]);
+    if(!src)continue;
+    const clip=src.clone();clip.name=name;
+    const a=mixer.clipAction(clip);a.enabled=true;actions[name]=a;
   }
-  f.vis.glb={root,mixer,actions,cur:null,mats,defaults,hairs,baseScale:S};
+  f.vis.glb={root,mixer,actions,cur:null,mats,defaults,hairs,bones,baseScale:S};
   applyForm(f,true);
   playClip(f,'idle',0);
 }
@@ -3131,27 +3178,16 @@ function applyForm(f,silent){
     e.material=mat(form.ego?0xff2ea6:(form.fur?0xffd83d:0x14181f)); });
   if(vis.glb){
     const g=vis.glb;
-    // HairBase = cabelo normal; HairLong = juba SSJ3/SSJ4 (único cabelo); HairEgo = Ultra Ego
-    const active=form.mane?'HairLong':(form.ego?'HairEgo':'HairBase');
-    for(const n in g.hairs)g.hairs[n].visible=(n===active);
-    // estilos do menu: um só mesh de cabelo -> variação leve de escala (pivô na base da cabeça)
-    if(g.hairs.HairBase){
-      const HS=[[1,1,1],[0.88,1.22,0.92],[1.02,0.78,1.02],[1.06,0.9,0.96],[1.18,1.08,1.12],
-                [0.95,1.12,1.05],[0.45,1.15,1.05],[0.92,0.95,1.18],[0.96,0.55,0.96]];
-      const hs=HS[f.hairStyle]||HS[0];
-      g.hairs.HairBase.scale.set(hs[0],hs[1],hs[2]);
-      g.hairs.HairBase.position.y=1.5*(1-hs[1]);
+    // cabelo unico do Ninja (material Hair, branco no arquivo) tinge pela forma:
+    // preto base, dourado SSJ (longo = juba SSJ3, preto longo SSJ4), azul Blue, roxo Ego.
+    if(g.mats.Hair){
+      g.mats.Hair.color.set(form.hair);
+      if(g.mats.Hair.emissive)g.mats.Hair.emissive.set(form.hair).multiplyScalar(form.mult>1?0.14:0.03);
     }
-    // MatHair+MatHairAlt tingem juntos pela cor da forma; base/fúria restauram o
-    // padrão guardado (preto-azulado original do modelo, ver attachWarrior).
-    for(const mn of['MatHair','MatHairAlt'])if(g.mats[mn]){
-      if(form.hair===0x181818)g.mats[mn].color.copy(g.defaults[mn]);
-      else g.mats[mn].color.set(form.hair);
-    }
-    if(g.mats.MatEyes){
-      if(form.ego)g.mats.MatEyes.color.set(0xff2ea6);
-      else if(form.fur)g.mats.MatEyes.color.set(0xffd83d);
-      else g.mats.MatEyes.color.copy(g.defaults.MatEyes);
+    if(g.mats.Face){ /* olhos: magenta no Ultra Ego, amarelos no SSJ4 */
+      if(form.ego)g.mats.Face.color.set(0xff2ea6);
+      else if(form.fur)g.mats.Face.color.set(0xffd83d);
+      else g.mats.Face.color.copy(g.defaults.Face);
     }
     g.root.scale.setScalar(g.baseScale*(form.bulk||1));
   }
@@ -3290,16 +3326,16 @@ function damageRock(r,dmg,dirX,dirZ){
   const gy=groundH(r.x,r.z);
   /* racha antes de quebrar: treme, solta lascas e poeira */
   r.crackT=0.35;
-  r.mesh.position.x=r.x+rand(-0.07,0.07);r.mesh.position.z=r.z+rand(-0.07,0.07);
+  wRockMatrix(r,rand(-0.07,0.07),rand(-0.07,0.07));rocksDirty();
   spawnParticles(r.x,gy+r.s*0.8,r.z,Math.min(16,5+dmg*0.12),0xb8a888,4.2,0.6,0.17,4);
   spawnDebrisBurst(r.x,gy+r.s*0.7,r.z,2,'rock',2.6,3.4,0.3,dirX||0,dirZ||0);
-  if(r.hp<=r.maxHp*0.45&&!r.cracked){r.cracked=true;r.mesh.scale.multiplyScalar(0.93);
+  if(r.hp<=r.maxHp*0.45&&!r.cracked){r.cracked=true;r._k=0.93;wRockMatrix(r);rocksDirty();
     spawnDust(r.x,gy+0.7,r.z,3,1.5);SFX.crack();}
   if(r.hp<=0){breakRock(r,dirX,dirZ);return true;}
   return false;
 }
 function breakRock(r,dirX,dirZ){
-  if(!r.alive)return 0;r.alive=false;r.mesh.visible=false;
+  if(!r.alive)return 0;r.alive=false;wRockMatrix(r);rocksDirty();
   const gy=groundH(r.x,r.z),dx=dirX||rand(-1,1),dz=dirZ||rand(-1,1);
   spawnParticles(r.x,gy+1,r.z,42,0xa89880,7,1.1,0.24,4);
   spawnParticles(r.x,gy+0.8,r.z,20,0x6e4a26,5,0.9,0.2,4);
@@ -4363,12 +4399,12 @@ function syncVisual(f,dt){
     if(auraOn){
       const s=(1.14+FORMS[f.form].mult*0.018+Math.max(0,f.over-1)*0.9)*(1+Math.sin(gameTime*17+f.id)*0.07);
       vis.auraG.scale.set(s,s*0.94,s); /* escala com forma/Ki, sempre folgada */
-      vis.auraMat.color.set(FORMS[f.form].aura);if(vis.auraCoreMat)vis.auraCoreMat.color.set(FORMS[f.form].aura).lerp(new THREE.Color(0xffffff),0.30);
+      vis.auraMat.color.set(FORMS[f.form].aura);if(vis.auraMidMat)vis.auraMidMat.color.set(FORMS[f.form].aura);if(vis.auraCoreMat)vis.auraCoreMat.color.set(FORMS[f.form].aura).lerp(new THREE.Color(0xffffff),0.18);if(vis.auraGroundMat)vis.auraGroundMat.color.set(FORMS[f.form].aura);
       vis.auraPts.material.color.set(FORMS[f.form].aura);
     }
   }
   vis.auraG.position.y=f.fly?f.flyH:0;
-  vis.auraCone.rotation.y+=dt*7;vis.auraCore.rotation.y-=dt*10;
+  vis.auraCone.rotation.y+=dt*2.6;if(vis.auraMid)vis.auraMid.rotation.y-=dt*3.8;vis.auraCore.rotation.y+=dt*5.2;
   if(vis.auraG.visible) /* aura ilumina o entorno (transformação = flash forte) */
     fxLightSet('aura'+f.id,f.pos.x,f.pos.y+(f.fly?f.flyH:0)+2.3,f.pos.z,FORMS[f.form].aura,
       f.transforming>0?26:(f.chargingKi?16:9),24);
@@ -4395,14 +4431,41 @@ function updateAuraPoints(f,dt){
   const P=vis.auraPts;
   for(let i=0;i<P.n;i++){
     const seed=P.seed[i];
-    const u=((gameTime*(0.9+seed*0.8)+seed*7)%1);
+    const u=((gameTime*(1.25+seed*1.1)+seed*7)%1);
     const a=seed*40+gameTime*3.2;
-    const r=1.55*(1-u*0.7);
+    const r=1.75*(1-u*0.72);
     P.pos[i*3]=Math.cos(a)*r;
-    P.pos[i*3+1]=u*5.6;
+    P.pos[i*3+1]=u*6.2;
     P.pos[i*3+2]=Math.sin(a)*r;
   }
   P.points.geometry.attributes.position.needsUpdate=true;
+}
+/* Poses que o Ninja nao tem clip: gira bracos/tronco por cima do clip base.
+   Eixos locais dos bones Quaternius: X = balanco frente/tras do membro. */
+function poseNinjaOverlay(f,clip,t){
+  const b=f.vis.glb&&f.vis.glb.bones;if(!b)return;
+  const rot=(n,x,y,z)=>{const o=b[n];if(o)o.rotation.set(o.rotation.x+x,o.rotation.y+(y||0),o.rotation.z+(z||0));};
+  if(clip==='defend'){ /* bracos cruzados na frente do rosto */
+    rot('UpperArmL',-1.85,0,0.45);rot('UpperArmR',-1.85,0,-0.45);
+    rot('LowerArmL',-0.55,0,0.65);rot('LowerArmR',-0.55,0,-0.65);
+    rot('Torso',0.22,0,0);rot('Head',0.18,0,0);
+  }else if(clip==='beamCharge'||clip==='beamFire'){ /* duas maos pra frente */
+    const trem=clip==='beamFire'?Math.sin(t*40)*0.03:Math.sin(t*22)*0.02;
+    rot('UpperArmL',-1.45+trem,0,0.28);rot('UpperArmR',-1.45-trem,0,-0.28);
+    rot('LowerArmL',-0.25,0,0.15);rot('LowerArmR',-0.25,0,-0.15);
+    rot('Torso',0.28,0,0);
+  }else if(clip==='kiCharge'||clip==='transform'){ /* bracos abertos pra cima */
+    rot('UpperArmL',-0.5,0,1.5);rot('UpperArmR',-0.5,0,-1.5);
+    rot('LowerArmL',-0.7,0,0);rot('LowerArmR',-0.7,0,0);
+    rot('Head',-0.35,0,0);rot('Torso',-0.15,0,0);
+  }else if(clip==='punchCharge'){ /* braco recuado carregando */
+    rot('UpperArmR',0.75,0,-0.3);rot('LowerArmR',-1.9,0,0);rot('Torso',0,-0.45,0);
+  }else if(clip==='fly'){ /* corpo inclinado, bracos pra tras */
+    const lean=clamp(f.speedNow/26,0,1);
+    rot('Torso',lean*0.85,0,0);rot('Abdomen',lean*0.4,0,0);
+    rot('UpperArmL',lean*0.9,0,0.25);rot('UpperArmR',lean*0.9,0,-0.25);
+    rot('Head',-lean*0.6,0,0);
+  }
 }
 function poseFighter(f,dt){
   const vis=f.vis,t=f.animT;
@@ -4411,9 +4474,11 @@ function poseFighter(f,dt){
     /* timeScale casado com a velocidade real p/ o pé não patinar (ciclos novos: walk 3,45 u/s, run 10,6 u/s em timeScale=1) */
     const act=vis.glb.actions[clip];
     if(act){const bulk=(FORMS[f.form]&&FORMS[f.form].bulk)||1;
-      const ts=clip==='walk'?clamp(f.speedNow/3.45/bulk,0.35,3.5):clip==='run'?clamp(f.speedNow/10.6/bulk,0.35,3.5):1;
+      const ts=clip==='walk'?clamp(f.speedNow/4.2/bulk,0.4,3.2):clip==='run'?clamp(f.speedNow/11.5/bulk,0.4,3.2)
+        :clip==='punchCharge'?0.4:clip==='beamCharge'?0.55:clip==='fly'?0.7:1;
       act.setEffectiveTimeScale(ts);}
     vis.glb.mixer.update(dt);
+    poseNinjaOverlay(f,clip,t);
     const flyY2=f.fly?f.flyH:0;
     let y=flyY2;
     if(f.transforming>0){const u=clamp(f.transT/(f.transDur||1.15),0,1);y=flyY2+Math.sin(u*Math.PI)*0.85;}
@@ -5039,7 +5104,7 @@ function setCoopBots(on){
       let i=0;
       while(fighters.length<4){
         const b=createFighter(BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)],
-          Math.floor(rand(0,7)),Math.floor(rand(0,9)),true,spots[i%4][0],spots[i%4][1]);
+          Math.floor(rand(0,7)),0,true,spots[i%4][0],spots[i%4][1]);
         b.bp=rand(950,1500);i++;
       }
       banner('Bots ativados!','#ffd83d',2000);
@@ -5056,10 +5121,9 @@ function startGame(kind,welcome){
     for(const v of waterUniforms.uImpacts.value)v.set(0,0,-99,0);
   // restaura cenário
   for(const t of trees)restoreTree(t);
-  trees.trunks.instanceMatrix.needsUpdate=true;
-  trees.cans.instanceMatrix.needsUpdate=true;
-  if(trees.stumps)trees.stumps.instanceMatrix.needsUpdate=true;
-  for(const r of rocks){r.alive=true;r.hp=r.maxHp;r.cracked=false;r.mesh.visible=true;r.mesh.position.set(r.x,groundH(r.x,r.z)+r.s*0.32,r.z);}
+  treesDirty();
+  for(const r of rocks){r.alive=true;r.hp=r.maxHp;r.cracked=false;r._k=1;wRockMatrix(r);}
+  rocksDirty();
   waterMesh.material.color.set(0x0e74d6);
   ENV.dark=0;if(net.role!=='guest')envSetWeather('sol');
   scene.fog.color.set(0x8fbdf6);sun.color.set(0xfff0d2);sun.intensity=2.45;hemi.intensity=0.85;
@@ -5102,6 +5166,7 @@ function backToMenu(){
   resetTerrain();
   clearDebris();
   for(const t of trees)restoreTree(t);
+  treesDirty();
   planetStage=0;planetT=0;
   $('endScreen').style.display='none';
   $('hud').classList.add('hidden');
@@ -5224,6 +5289,9 @@ function setupMenu(){
     sw.appendChild(d);
   });
   const hs=$('hairs');
+  const cred=document.createElement('div');cred.style.cssText='font-size:11px;opacity:.65;margin-top:8px';
+  cred.textContent='Personagem Ninja: Quaternius (CC0) · Cenário: KayKit Forest (CC0)';
+  document.querySelector('#menuCard .help').appendChild(cred);
   HAIR_STYLES.forEach((h,i)=>{
     const b=document.createElement('button');
     b.className='hairBtn'+(i===myHair?' sel':'');b.textContent=h;
@@ -5272,7 +5340,7 @@ loadWarrior();
 window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,
-  get trees(){return trees},breakTree,get lastTreeBreak(){return lastTreeBreak},
+  get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
   get rocks(){return rocks},damageRock,breakRock,get lastRockBreak(){return lastRockBreak},deformTo,baseGroundH,
   maxNeighborDiff,groundH,explodeAt,get ENV(){return ENV},envSetWeather,envStrike,updateEnv,vegClearedNear,clearVegetation,fxRender,fxResize,fxApplyTier,get sun(){return sun},get fx(){return fx},get FXQ(){return FXQ},get fxLights(){return fxLights},get clash(){return clash}};
 boot();
@@ -5283,6 +5351,12 @@ async function runAutotest(){
   try{
     myName='Teste';startGame('solo');log.push('start ok fighters='+fighters.length);
     assert('bloom-ativo',!!(fx&&fx.bloomActive&&fx.postActive&&fx.rtScene),'tier='+FXQ.tier+' rt='+(fx&&fx.rtScene?fx.rtScene.width+'x'+fx.rtScene.height:0));
+    assert('ninja-carregado',!!(player.vis.glb&&player.vis.glb.mats.Hair&&player.vis.glb.actions.idle&&player.vis.glb.actions.walk&&player.vis.glb.actions.defend),
+      'mats='+(player.vis.glb?Object.keys(player.vis.glb.mats).join(','):'sem glb'));
+    {const antes=player.vis.glb.mats.Hair.color.getHex();player.form=2;applyForm(player,true);
+     const dourado=player.vis.glb.mats.Hair.color.getHex();player.form=0;applyForm(player,true);
+     assert('ninja-cabelo-tinge',dourado===0xffd83d&&player.vis.glb.mats.Hair.color.getHex()===0x181818,
+       'antes='+antes.toString(16)+' ssj='+dourado.toString(16));}
     player.invuln=9999;
     fighters.slice(1).forEach((b,i)=>{b.pos.set(-140+i*20,groundH(-140+i*20,-140),-140);b.aiTarget=null;});
     await wait(600);
@@ -5466,6 +5540,12 @@ async function runAutotest(){
     assert('arvore-quebra-pedacos',!treeT.alive&&treeT._stump&&treeT._broken&&pieces>=6&&
       trunkPieces.length>=trunkBefore+2&&lastTreeBreak.leaves>=5&&pieceMoved,
       'pecas='+pieces+' troncos='+(trunkPieces.length-trunkBefore)+' folhas='+lastTreeBreak.leaves+' toco='+treeT._stump);
+    // KayKit: 6 tipos instanciados somam todas as arvores; a quebrada zerou a instancia
+    const _tm=new THREE.Matrix4();trees.inst[treeT.variant].getMatrixAt(treeT.slot,_tm);
+    assert('kaykit-arvores-instanciadas',!!window.KAYKIT_DATA&&trees.inst.length===6&&
+      trees.inst.reduce((a,im)=>a+im.count,0)===trees.length&&
+      Math.hypot(_tm.elements[0],_tm.elements[1],_tm.elements[2])<0.01,
+      'tipos='+trees.inst.length+' total='+trees.inst.reduce((a,im)=>a+im.count,0)+'/'+trees.length);
     log.push('frenteA debrisAtivos='+debris.length+' dust='+dustPuffs.length);
 
     // ===== Rodada 2: grama some, clima/dia-noite, transformação épica =====
@@ -5515,6 +5595,17 @@ async function runAutotest(){
     damageRock(rockT,9999,1,0.3);
     assert('pedra-quebra-pedacos',!rockT.alive&&lastRockBreak.pieces>=8&&debris.filter(d=>d.kind==='rock').length>=rockDebris0+3,
       'pecas='+lastRockBreak.pieces);
+    // KayKit: 2 tipos de pedra instanciados; a quebrada zerou a instancia
+    const _rm=new THREE.Matrix4();rocks.inst[rockT.variant].getMatrixAt(rockT.slot,_rm);
+    assert('kaykit-pedras-instanciadas',rocks.inst.length===2&&
+      rocks.inst.reduce((a,im)=>a+im.count,0)===rocks.length&&
+      Math.hypot(_rm.elements[0],_rm.elements[1],_rm.elements[2])<0.01,
+      'tipos='+rocks.inst.length+' total='+rocks.inst.reduce((a,im)=>a+im.count,0)+'/'+rocks.length);
+    // pedra racha antes de quebrar: dano parcial encolhe e continua viva
+    const rockC=rocks.find(r=>r.alive);
+    damageRock(rockC,rockC.maxHp*0.6,1,0);
+    assert('pedra-racha-antes',rockC.alive&&rockC.cracked&&rockC._k<1,
+      'hp='+rockC.hp.toFixed(0)+'/'+rockC.maxHp.toFixed(0));
     player.chargingKi=true;await wait(350);
     const auraScale=player.vis.auraG.scale.x;
     player.chargingKi=false;
