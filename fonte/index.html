@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Mini Sayans</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script> <!-- defer: loading aparece antes; Peer só é usado ao criar/entrar na sala -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#173d1e; }
@@ -198,6 +198,24 @@
     #joyBase { opacity:.55; } .abtn { opacity:.88; }
   }
 
+  /* ---------- Loading (porte do Godot: splash c/ progresso real) ---------- */
+  #loading {
+    position:fixed; inset:0; z-index:30; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:24px;
+    background:radial-gradient(ellipse 90% 70% at 50% 32%, rgba(255,170,40,.28), rgba(0,0,0,0) 60%),
+      linear-gradient(180deg,#0a2e16,#06180c 70%,#04120a);
+    transition:opacity .45s ease;
+  }
+  #loading.done { opacity:0; pointer-events:none; }
+  #loading h1 { font-size:clamp(42px,11vw,68px); }
+  #loadSub { color:#d7efc9; font-weight:800; letter-spacing:.28em; font-size:13px; }
+  #loadTrack { width:min(420px,86vw); height:18px; border-radius:999px; overflow:hidden;
+    background:rgba(0,0,0,.55); border:2px solid rgba(255,226,122,.65); }
+  #loadFill { height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#ffb300,#ff7043,#fff59d); transition:width .18s ease; }
+  #loadPct { color:#ffe27a; font-weight:900; font-size:18px; }
+  #loadTip { color:#cfe8cf; font-size:13.5px; text-align:center; max-width:440px; line-height:1.5; }
+
   /* ---------- Start screen ---------- */
   #menu {
     position:fixed; inset:0; z-index:10; overflow-y:auto; touch-action:pan-y;
@@ -254,6 +272,11 @@
   }
   .bigbtn:disabled { opacity:.55; }
   #btnCreate { background:linear-gradient(180deg,#ffa726,#e65100); }
+  .checkRow { display:flex; align-items:center; gap:10px; margin-top:12px; padding:11px 13px;
+    background:rgba(0,0,0,.34); border:1px solid rgba(255,226,122,.35); border-radius:12px;
+    color:#e4f3dc; font-weight:800; font-size:14px; text-align:left; cursor:pointer; min-height:48px; }
+  .checkRow input { width:22px; height:22px; accent-color:#ffb300; flex:none; }
+  .checkRow small { display:block; font-weight:600; color:#b9d8b2; font-size:12px; margin-top:2px; }
   #btnJoin { background:linear-gradient(180deg,#42a5f5,#0d47a1); }
   #btnSolo { background:linear-gradient(180deg,#66bb6a,#1b5e20); }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -296,6 +319,14 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+
+<div id="loading" role="status" aria-label="Carregando Mini Sayans">
+  <h1>MINI SAYANS</h1>
+  <div id="loadSub">CARREGANDO</div>
+  <div id="loadTrack"><div id="loadFill"></div></div>
+  <div id="loadPct">0%</div>
+  <div id="loadTip">Dica: apanhar aumenta seu poder base para sempre. Segure CARREGAR KI com o Ki cheio para passar de 100% e desbloquear transformações!</div>
+</div>
 
 <div id="hud">
   <div id="stats">
@@ -372,6 +403,10 @@
     </div>
 
     <button class="bigbtn" id="btnCreate">🌐 Criar sala (jogar com amigo)</button>
+    <label class="checkRow" for="coopBotsChk">
+      <input type="checkbox" id="coopBotsChk" checked />
+      <span>Completar vagas com bots<small>Na sua sala, bots lutam junto até completar 4 — quando um amigo entra, um bot sai.</small></span>
+    </label>
     <div class="row2">
       <div>
         <label class="fld" for="roomCodeInput">CÓDIGO DA SALA</label>
@@ -400,7 +435,8 @@
       <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> ou quem <b>ficar sem Ki por último</b> — e o <b>quão carregado estava o seu poder</b> ao disparar pesa muito no cálculo: soltar o feixe no máximo entra na disputa bem mais forte do que um poder quase sem carga. Enquanto isso, o <b>centro do choque vai destruindo o mapa</b>: abre uma cratera que cresce, quebra árvores e pedras e racha o chão em volta. E cuidado: em choque entre <b>guerreiros fortes (Blue pra cima dos dois lados)</b> há <b>30% de chance de o planeta não aguentar</b> a cada choque — choque de fracos nunca destrói o mapa — o mapa inteiro vira <b>pedra e lava</b>, todo mundo cai (e volta mais forte) e a luta continua no mapa destruído. Se acontecer <b>de novo</b> no mapa de lava, começa a <b>morte do planeta</b>: são <b>60 segundos</b> de destruição lenta e dramática — <b>rachaduras de lava se espalhando</b>, a <b>lava subindo</b>, <b>explosões cada vez maiores</b> pelo mapa, <b>tremores crescendo</b>, o <b>céu escurecendo</b>, pedaços do chão voando e cinzas caindo — com todo mundo <b>ainda vivo lutando ou fugindo</b> no mapa morrendo (o contador aparece no topo da tela). Quando o tempo acaba vem a <b>EXPLOSÃO TOTAL</b>: <b>todo mundo morre e o jogo termina de vez</b>, sem voltar — aparece o placar final com opção de <b>voltar ao início</b>, <b>criar uma nova sala</b>, entrar em outra sala ou jogar sozinho de novo. <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
       <p><b>Transformar</b> (toque rápido): durante <b>toda a transformação você fica invulnerável</b> — soco, poder e arremesso batem no escudo de aura e não tiram HP nem te empurram. A <b>primeira vez em cada forma</b> (para cada jogador) é <b>bem mais dramática e demora mais</b>, igual ao anime: grito longo, <b>raios de verdade caindo do céu ao redor</b> (os mesmos da tempestade, com clarão e trovão, tingidos na cor da forma e queimando o chão onde caem), chão rachando, pedras levitando e explosão de aura no pico. Nas <b>próximas vezes na mesma forma</b>, a transformação é <b>bem mais rápida</b>. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b> (disputa de socos): os dois somem e reaparecem se teleportando pelo mapa trocando golpes, e <b>cada shock do teleporte destrói o mapa</b> onde eles reaparecem — quebra árvores e pedras, queima e racha o chão. Segue a <b>mesma lógica do choque de poderes</b>: <b>segure o botão de SOCO para injetar mais Ki nos golpes</b> (força bem maior, mas o Ki esgota mais rápido; soltar economiza Ki e perde força), o <b>poder base e a forma</b> contam no cálculo, e <b>a disputa acaba quando o Ki de alguém acabar</b> — quem ficar sem Ki perde e é jogado no chão abrindo uma <b>cratera</b>, mas continua transformado.</p>
       <p><b>Boneco de treino:</b> no <b>centro do mapa</b> (na cratera grande, marcado no minimapa) fica um <b>boneco de treino</b> indestrutível. <b>Bater nele</b> — soco, soco carregado ou poder — faz você <b>ganhar poder de luta</b>, do mesmo jeito que apanhar aumenta o seu poder, mas sem perder HP. É o jeito de treinar e ficar mais forte jogando com um amigo (ou sozinho) antes de sair na porrada. O feixe para no boneco, então treine de perto ou de longe!</p>
-      <p>Para jogar com um amigo: um cria a sala e passa o <b>código de 5 letras</b>; o outro digita o código e entra. Até 4 jogadores.</p>
+      <p><b>Montanhas no limite do mapa:</b> o mapa é cercado por uma <b>cordilheira</b>. Se você for <b>arremessado muito forte</b> contra ela (soco carregado ou poder de um guerreiro forte), bate num <b>pedregulho gigante</b> com direito a <b>cinemática anime só na sua tela</b> — <b>BOOMMM!</b> — e fica caído um tempo no buraco da pedra. Bater fraco só para na montanha.</p>
+      <p>Para jogar com um amigo: um cria a sala e passa o <b>código de 5 letras</b>; o outro digita o código e entra. Até 4 jogadores. Ao criar a sala você pode marcar <b>“Completar vagas com bots”</b>: bots lutam junto até completar 4, e quando um amigo entra, um bot sai para dar lugar.</p>
     </details>
     <button id="srcBtn">⬇ Baixar código-fonte (.html)</button>
   </div>
@@ -560,7 +596,35 @@ const TILE_FILES = {
   power: "assets/tiles/power.webp", aura: "assets/tiles/aura.webp"
 };
 const TILE_IMG = {};
-Object.keys(TILE_FILES).forEach(k => { const img = new Image(); img.src = TILE_FILES[k]; TILE_IMG[k] = img; });
+/* Loading com progresso REAL (porte da splash do Godot): cada uma das
+   6 tilesheets conta quando termina de carregar (ou falha — aí o jogo
+   entra com os fallbacks, sem travar). Fica no mínimo ~0,7s p/ não
+   piscar, e some em fade revelando o menu já pronto. */
+const LOAD_T0 = performance.now();
+let tilesSettled = 0, loadingDone = false;
+function updateLoading() {
+  const pct = Math.round(tilesSettled / Object.keys(TILE_FILES).length * 100);
+  const fill = $("loadFill"), label = $("loadPct");
+  if (fill) fill.style.width = pct + "%";
+  if (label) label.textContent = pct + "%";
+  if (tilesSettled >= Object.keys(TILE_FILES).length && !loadingDone) {
+    loadingDone = true;
+    const wait = Math.max(0, 700 - (performance.now() - LOAD_T0));
+    setTimeout(() => {
+      const el = $("loading");
+      if (el) { el.classList.add("done"); setTimeout(() => el.remove(), 550); }
+    }, wait);
+  }
+}
+Object.keys(TILE_FILES).forEach(k => {
+  const img = new Image();
+  img.addEventListener("load", () => { tilesSettled++; updateLoading(); });
+  img.addEventListener("error", () => { tilesSettled++; updateLoading(); });
+  img.src = TILE_FILES[k]; TILE_IMG[k] = img;
+  if (img.complete && img.naturalWidth > 0) { tilesSettled++; updateLoading(); }
+});
+updateLoading();
+setTimeout(() => { tilesSettled = Object.keys(TILE_FILES).length; updateLoading(); }, 9000); // nunca trava no loading
 const CELL = 256;
 const SC = { grass: 0, grassFlower: 1, dirt: 2, crater: 3, craterEdge: 4, cracked: 5,
   water: 6, shore: 7, sand: 8, burnt: 9, bigTree: 10, pine: 11, stump: 12,
@@ -1813,16 +1877,27 @@ function syncMaxHp(e, preserveFrac) {
 function damageRatio(attacker, victim) {
   return clamp(Math.pow(effPower(attacker) / Math.max(effPower(victim), 1), .22), .38, 1.6);
 }
-function punchDamage(e) { return 9 + Math.sqrt(effPower(e)) * .34; }
+/* Balanceamento NORMALIZADO (porte do Godot v1.7, medido): o dano é
+   fração do HP máximo de quem bate, corrigida pelo % de poder atual
+   (62% no spawn -> 125% no overcharge). Assim soco e poder mantêm a
+   MESMA força relativa em qualquer forma — o poder não fica para trás
+   do soco conforme o jogo escala (feedback do João). Entre iguais:
+   soco rápido ~5,5% do HP, soco carregado máximo ~21%, poder máximo
+   ~15,5%/s (1,5s de feixe já passa o soco carregado; nunca mata um
+   igual de vida cheia num hit só). */
+function dmgScale(e) { return e.maxHp * Math.sqrt(clamp(powerPct(e), .62, 1.25)); }
+function punchDamage(e, charge) {
+  return dmgScale(e) * (.055 + Math.pow(charge || 0, 1.15) * .155);
+}
 function beamDps(e, charge) {
-  return (9 + Math.sqrt(effPower(e)) * .32) * (.34 + Math.pow(charge, 1.3) * 1.81);
+  return dmgScale(e) * (.010 + Math.pow(charge, 1.3) * .145);
 }
 /* Equivalente p/ GANHO de poder (apanhar do feixe / treinar no boneco):
    mantém o ritmo de progressão de antes do rebalanceamento do dano. */
 function beamGainDps(e, charge) {
   return (13 + Math.sqrt(effPower(e)) * .38) * (.4 + Math.pow(charge, 1.3) * 2.1);
 }
-function isInvulnerable(e) { return e.transT > 0; } // transformando = invulnerável
+function isInvulnerable(e) { return e.transT > 0 || e.cineT > 0; } // transformando / na cinemática do pedregulho = invulnerável
 /* Aumentar o poder (segurar CARREGAR KI com o Ki cheio) vai até 125% da
    forma atual — qualquer forma, até a base. Acima de 100% a aura fica
    acesa o tempo todo. O decaimento de volta é BEM lento: 0,45% da base
@@ -1874,6 +1949,7 @@ function makeEntity(name, isBot, bp, beamColor, hairStyle) {
     seenForms: Array(FORM.length).fill(false), // 1ª vez em cada forma = dramática
     dashT: 0, dashDirX: 0, dashDirY: 1, deflectAt: -99, deflectTextAt: -99,
     downT: 0, hurtPoseT: 0, crashT: 0, crashDur: 0, crashPower: 0, dragInfo: null, winT: 0, pushing: false,
+    boomAt: -99, cineT: 0,
     guarding: false, guardHitT: 0, guardTextAt: -99,
     vanish: false, vanishHidden: false, punchChain: { id: null, n: 0, at: -99 }, aimPoint: null, punchCharge: 0,
     punchHoldT: 0, punchQueued: 0, punchQueueT: 0, punchAlt: 0, punchDur: .22,
@@ -2353,6 +2429,8 @@ function enterGame() {
   $("bigText").classList.remove("show"); clearTimeout(bigTextTimer);
   $("toast").classList.remove("show"); clearTimeout(toastTimer);
   flashT = 0;
+  if (cine) endCinematic(); // nunca entra em partida com HUD escondido pela cinemática
+  $("hud").style.visibility = ""; $("controls").style.visibility = "";
   $("menu").classList.add("hidden");
   $("gameOver").classList.remove("on");
   $("hud").classList.add("on"); $("controls").classList.add("on");
@@ -2363,6 +2441,8 @@ function updateRoomChip() {
   if (mode === "host") { $("roomTxt").innerHTML = "Sala <b>" + roomCode + "</b> · " + players + "/4 jogadores"; $("copyCodeBtn").style.display = ""; }
   else if (mode === "guest") { $("roomTxt").innerHTML = "Sala <b>" + roomCode + "</b> · " + players + " jogadores"; $("copyCodeBtn").style.display = "none"; }
   else { $("roomTxt").textContent = "Solo · você + " + entities.filter(e => e.isBot).length + " bots"; $("copyCodeBtn").style.display = "none"; }
+  if (mode === "host" && entities.some(e => e.isBot))
+    $("roomTxt").innerHTML += " · +" + entities.filter(e => e.isBot).length + " bots";
 }
 
 /* ---------------- Início de partida ---------------- */
@@ -2378,10 +2458,27 @@ function startSolo() {
   addFeed("🥋 Boneco de treino no centro do mapa: bata nele p/ ganhar poder!");
   toast("Treine no boneco (centro), apanhe, fique forte, transforme-se!");
 }
+let coopBotsFill = true; // checkbox do menu (porte do lobby do Godot)
+const COOP_BOT_BP = [1700, 2800, 1300], COOP_BOT_BEAM = [1, 3, 5], COOP_BOT_HAIR = [1, 3, 4];
+function addCoopBot() {
+  const used = new Set(entities.filter(e => e.isBot).map(e => e.name));
+  const i = BOT_NAMES.findIndex(n => !used.has(n));
+  const idx = i < 0 ? entities.length % 3 : i % 3;
+  const bot = makeEntity(BOT_NAMES[i < 0 ? idx : i], true, COOP_BOT_BP[idx], COOP_BOT_BEAM[idx], COOP_BOT_HAIR[idx]);
+  entities.push(bot);
+  return bot;
+}
+function refillCoopBots() {
+  if (mode !== "host" || !coopBotsFill) return;
+  while (entities.length < 4) addCoopBot();
+  updateRoomChip();
+}
 function startHost(code) {
   mode = "host"; roomCode = code; entities = []; particles = []; floaters = []; clashes = []; vanish = null; projectiles = []; resetDestruction(); resetWeather(); resetDummy(true); resetPlanet(); nextId = 1;
+  coopBotsFill = $("coopBotsChk") ? $("coopBotsChk").checked : true;
   const me = makeEntity(playerName(), false, 1000, selBeamColor, selHairStyle);
   localId = me.id; entities.push(me);
+  if (coopBotsFill) while (entities.length < 4) addCoopBot(); // sala já nasce cheia, igual ao Godot
   enterGame(); updateRoomChip(); sfx("join");
   addFeed("Sala " + code + " criada. Passe o código para seu amigo!");
   addFeed("🥋 Boneco de treino no centro do mapa: bata nele p/ ganhar poder!");
@@ -2414,6 +2511,7 @@ function disconnectPeer() {
   peer = null;
 }
 function backToMenu() {
+  if (cine) endCinematic();
   disconnectPeer();
   mode = "menu"; localId = null; roomCode = "";
   $("gameOver").classList.remove("on");
@@ -2463,6 +2561,11 @@ function hostAccept(conn) {
       const e = makeEntity(String(msg.name || "Sayan").slice(0, 14), false, 1000,
         clamp(msg.bcol | 0, 0, BEAM_COLORS.length - 1), clamp(msg.hstyle | 0, 0, HAIR_STYLES.length - 1));
       entities.push(e); conns.set(conn, e.id);
+      if (coopBotsFill && entities.length > 4) { // amigo entrou: um bot cede a vaga
+        const bot = entities.find(x => x.isBot);
+        if (bot) { entities = entities.filter(x => x.id !== bot.id);
+          addFeed(bot.name + " (bot) saiu para dar lugar a " + e.name + "."); }
+      }
       conn.send({ type: "welcome", id: e.id });
       addFeed(e.name + " entrou na sala!"); toast(e.name + " entrou!"); sfx("join");
       updateRoomChip(); pushEvent({ k: "feed", msg: e.name + " entrou na sala!" });
@@ -2474,7 +2577,7 @@ function hostAccept(conn) {
   conn.on("close", () => {
     const id = conns.get(conn); conns.delete(conn);
     const e = entities.find(x => x.id === id);
-    if (e) { addFeed(e.name + " saiu da sala."); pushEvent({ k: "feed", msg: e.name + " saiu da sala." }); entities = entities.filter(x => x.id !== id); updateRoomChip(); }
+    if (e) { addFeed(e.name + " saiu da sala."); pushEvent({ k: "feed", msg: e.name + " saiu da sala." }); entities = entities.filter(x => x.id !== id); refillCoopBots(); updateRoomChip(); }
   });
 }
 function sanitizeInput(i) {
@@ -2758,6 +2861,7 @@ function handleEvent(ev) {
     updateDoomChip();
   }
   else if (ev.k === "water") { spawnWaterFx(ev.x, ev.y, ev.str || .5, ev.ang || 0); }
+  else if (ev.k === "boomrock") { applyBoomRock(ev); }
   else if (ev.k === "shock") { // onda de impacto da defesa
     particles.push({ kind: "shock", x: ev.x, y: ev.y, r: 12, vr: ev.vr || 560, t: 0, life: .42, c: ev.c || "#a7ffeb" });
     spawnSparks(ev.x, ev.y, ev.c || "#a7ffeb", ev.n || 14);
@@ -2984,8 +3088,25 @@ function disturbWater(x, y, str, ang) {
   pushEvent({ k: "water", x: Math.round(x), y: Math.round(y), str: +clamp(str, .1, 1.4).toFixed(2), ang: +(ang || 0).toFixed(2) });
 }
 function spawnWaterFx(x, y, str, ang) {
-  waterFx.push({ x, y, ang, str, r: 36 + str * 88, t: 0, life: 2.7 + str * 1.5 });
-  if (waterFx.length > 90) waterFx.splice(0, waterFx.length - 90);
+  /* Porte do Godot (v1.9, anti-lag): abertura nova perto de uma recente
+     FUNDE nela (renova e reforça) em vez de empilhar dezenas de
+     aberturas sobrepostas quando o feixe fica parado no lago. */
+  let merged = null;
+  for (let i = waterFx.length - 1; i >= 0; i--) {
+    const w = waterFx[i];
+    if (w.t < 1.4 && (w.x - x) ** 2 + (w.y - y) ** 2 < 130 ** 2) { merged = w; break; }
+  }
+  if (merged) {
+    merged.t = Math.min(merged.t, .25);
+    merged.str = Math.max(merged.str, str);
+    merged.r = Math.max(merged.r, 36 + str * 88);
+    merged.life = Math.max(merged.life, 2.7 + str * 1.5);
+    merged.x = lerp(merged.x, x, .35); merged.y = lerp(merged.y, y, .35); merged.ang = ang;
+    str *= .45; // spray reduzido no reforço: a água já está aberta ali
+  } else {
+    waterFx.push({ x, y, ang, str, r: 36 + str * 88, t: 0, life: 2.7 + str * 1.5 });
+    if (waterFx.length > 80) waterFx.splice(0, waterFx.length - 80);
+  }
   const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
   const drops = Math.round(7 + str * 24);
   for (let i = 0; i < drops && particles.length < 470; i++) { // spray subindo e caindo de volta
@@ -2999,6 +3120,7 @@ function spawnWaterFx(x, y, str, ang) {
     particles.push({ kind: "foam", x: x + rand(-26, 26) * str, y: y + rand(-14, 14) * str,
       r: 12 + str * 24, vr: 55 + str * 95, t: 0, life: rand(.9, 1.8) });
   if (gameTime - lastSplashAt > .16) { lastSplashAt = gameTime; sfx("splash", { x, y, vol: .35 + str * .55 }); }
+  return waterFx.length;
 }
 
 /* Efeitos de carregar Ki (encher e aumentar o poder) / transformar: aura em chamas subindo,
@@ -3279,7 +3401,7 @@ function doTransform(e, target) {
   e.transFrom = e.form; e.transTarget = target; e.transFirst = first;
   e.transSwitchAt = first ? .68 : .52; // 1ª vez: o pico (cabelo muda) vem mais tarde
   e.transStage = 0; e.transFxAt = 0; e.transBoltStage = 0;
-  e.transDur = first ? 2.55 + target * .24 : .95 + target * .07;
+  e.transDur = first ? Math.min(4.4 + target * .22, 6.2) : 1.15; // 1ª vez épica e longa (Godot); repetida, rápida
   e.transT = e.transDur; e.transSwitched = false;
   e.chargeBeam = 0; e.punchCharge = 0; e.dashT = 0; e.dragInfo = null;
   e.stunT = 0; e.hurtPoseT = 0; e.vx = e.vy = 0;
@@ -3566,7 +3688,7 @@ function damage(victim, dmg, attacker, kx, ky, gainAmt) {
 }
 function kill(victim, attacker) {
   victim.hp = 0; victim.dead = true; victim.respawnT = 3.2; victim.beam = null; victim.chargeBeam = 0;
-  victim.transT = 0; victim.crashT = 0; victim.crashDur = 0; victim.dragInfo = null; victim.downT = 0; victim.pushing = false; victim.guarding = false;
+  victim.transT = 0; victim.cineT = 0; victim.crashT = 0; victim.crashDur = 0; victim.dragInfo = null; victim.downT = 0; victim.pushing = false; victim.guarding = false;
   removeFromClashes(victim);
   victim.bpBase += Math.max(150, victim.bpBase * .05); // zenkai: volta mais forte
   syncMaxHp(victim, false);
@@ -3583,7 +3705,7 @@ function respawn(e) {
   e.form = 0; syncMaxHp(e, false); // volta na base: resistência da base c/ o poder base atual
   e.hp = e.maxHp; e.ki = e.maxKi; e.dead = false;
   e.flying = planetStage === 2; e.z = planetStage === 2 ? 1 : 0; // no espaço já volta flutuando
-  e.transT = 0; e.downT = 0; e.hurtPoseT = 0; e.crashT = 0; e.crashDur = 0; e.dragInfo = null; e.winT = 0; e.vanish = false; e.vanishHidden = false;
+  e.transT = 0; e.cineT = 0; e.downT = 0; e.hurtPoseT = 0; e.crashT = 0; e.crashDur = 0; e.dragInfo = null; e.winT = 0; e.vanish = false; e.vanishHidden = false;
   e.punchCharge = 0; e.punchHoldT = 0; e.punchQueued = 0; e.punchCd = 0; e.punchT = 0; e.guarding = false; e.guardHitT = 0;
   e.bpCur = Math.round(e.bpBase * .62);
   pushEvent({ k: "ring", x: e.x, y: e.y, c: "#a5d6a7" });
@@ -3716,7 +3838,7 @@ function chargedPunch(e, ch) {
     if (d > 10 && (dx * e.faceX + dy * e.faceY) / d < .05) return;
     hitAny = true;
     if (isInvulnerable(o)) { deflectHit(o, o.x, o.y - 44 - o.z * 46, FORM_HEX[o.transTarget]); return; }
-    const dmg = (15 + Math.sqrt(effPower(e)) * .52) * (.55 + ch * 1.85) * rand(.9, 1.12);
+    const dmg = punchDamage(e, ch) * rand(.9, 1.12);
     if (guardBlockPunch(o, e, dmg, ch)) return; // defesa segura até o soco carregado (sem arremesso)
     const ratio = clamp(Math.sqrt(effPower(e) / Math.max(effPower(o), 1)), .5, 2.3);
     const ux = d > 4 ? dx / d : e.faceX, uy = d > 4 ? dy / d : e.faceY;
@@ -3751,7 +3873,7 @@ function chargedPunch(e, ch) {
     const dx = DUMMY.x - e.x, dy = DUMMY.y - e.y, d = Math.hypot(dx, dy);
     if (d <= 94 && (d <= 12 || (dx * e.faceX + dy * e.faceY) / d > .02)) {
       hitAny = true;
-      const dmg = (15 + Math.sqrt(effPower(e)) * .52) * (.55 + ch * 1.85) * rand(.9, 1.12);
+      const dmg = punchDamage(e, ch) * rand(.9, 1.12);
       hitDummy(e, dmg, d > 4 ? dx / d : e.faceX, 3.4 + ch * 4.6 + e.form * .3, true, undefined, d > 4 ? dy / d : e.faceY);
       pushEvent({ k: "ring", x: DUMMY.x, y: DUMMY.y - 60, c: "#ffd54f" });
       if (ch > .45) destroyAt(DUMMY.x, DUMMY.y + 6, 30 + ch * 36, ch); // pressão racha o chão da base
@@ -3860,14 +3982,14 @@ function updateBeam(e, dt) {
     const inp = e.input, m = Math.hypot(inp.mx, inp.my);
     const weight = clamp(b.charge * .62 + clamp(((b.ps || 1) - .35) / 2.3, 0, 1) * .38, 0, 1);
     b.steerW = weight;
-    const maxTurn = lerp(.58, .22, weight); // rad/s — bem mais lento que antes (1.1)
+    const maxTurn = lerp(.50, .19, weight); // rad/s — peso do poder (números do Godot)
     let steerDiff = 0;
     if (m > .35) {
       let want = Math.atan2(inp.my, inp.mx); steerDiff = want - b.angle;
       while (steerDiff > Math.PI) steerDiff -= Math.PI * 2;
       while (steerDiff < -Math.PI) steerDiff += Math.PI * 2;
-      const wantVel = clamp(steerDiff * 1.7, -maxTurn, maxTurn);
-      b.turnVel = lerp(b.turnVel || 0, wantVel, 1 - Math.exp(-dt * (3.8 - weight * 1.6)));
+      const wantVel = clamp(steerDiff * 1.55, -maxTurn, maxTurn);
+      b.turnVel = lerp(b.turnVel || 0, wantVel, 1 - Math.exp(-dt * (3.5 - weight * 1.5)));
     } else b.turnVel = lerp(b.turnVel || 0, 0, 1 - Math.exp(-dt * 4.2));
     if (Math.abs(b.turnVel) > .0004) {
       b.angle += b.turnVel * dt;
@@ -4281,10 +4403,343 @@ function checkBeamClashes(dt) {
   });
 }
 
+/* ---- Montanhas no limite + cinemática do pedregulho (porte Godot) ----
+   Arremessado MUITO forte contra a cordilheira que cerca o mapa:
+   impacto com rachaduras/poeira/cratera no mundo (todos veem) e, se a
+   vítima é jogador humano, uma CINEMÁTICA anime só na tela dela
+   (letterbox, personagem grande voando de costas girando, pedregulho
+   gigante, freeze, BOOMMM!, caído no buraco da pedra). Dano extra
+   proporcional, sem matar injustamente quem estava cheio. */
+let boomFx = null;   // impacto no mundo: {x,y,t,dur,frac}
+let cine = null;     // cinemática local: {t,dur,sx,form,color,hair,name,seed,boomed}
+function mountainBoom(e, atX, atY, ux, uy, speed) {
+  e.boomAt = gameTime;
+  const frac = clamp((speed - 950) / 2600, 0, 1);
+  const impactX = atX + ux * 60, impactY = atY + uy * 60 - 50;
+  e.crashT = 0; e.crashDur = 0;
+  if (!e.isBot) { e.cineT = 3.4; e.downT = Math.max(e.downT, 3.4); e.stunT = Math.max(e.stunT, 3.4); }
+  else { e.downT = Math.max(e.downT, 1.5 + frac * .7); e.stunT = Math.max(e.stunT, 1.2); }
+  e.vx = -ux * 260; e.vy = -uy * 260; // ricocheteia pra dentro do mapa
+  const extra = e.maxHp * (.04 + frac * .10);
+  e.hp = e.hp > extra + 1 ? e.hp - extra : Math.max(1, e.hp - extra * .5);
+  e.hurtT = .4; e.lastHurtAt = gameTime;
+  pushEvent({ k: "boomrock", id: e.id, x: Math.round(atX), y: Math.round(atY),
+    dx: +ux.toFixed(2), dy: +uy.toFixed(2), speed: Math.round(speed) });
+  destroyAt(atX, atY, 150, 1);
+  if (e.id === localId) { cam.shake = Math.max(cam.shake, 18); startCinematic(e, ux, uy, frac); }
+  else if (nearLocal(atX, atY, 900)) {
+    cam.shake = Math.max(cam.shake, 9);
+    showBigText("BOOMMM!", e.name + " bateu na montanha!", "#ffc46b");
+  }
+}
+function applyBoomRock(ev) { // mundo: poeira, pedras, cratera, rachaduras (todos os clientes)
+  const frac = clamp(((ev.speed || 1200) - 950) / 2600, 0, 1);
+  const ix = ev.x + (ev.dx || 0) * 60, iy = ev.y + (ev.dy || 0) * 60 - 50;
+  boomFx = { x: ix, y: iy, t: 0, dur: 1.7, frac };
+  dynCraters.push({ x: ev.x + (ev.dx || 0) * 26, y: ev.y + (ev.dy || 0) * 26 + 10,
+    rx: 120 + frac * 90, ry: (120 + frac * 90) * .62, t: 0, life: 99999 });
+  if (dynCraters.length > 34) dynCraters.shift();
+  for (let i = 0; i < 46 && particles.length < 480; i++)
+    particles.push({ kind: "smoke", x: ix + rand(-70, 70), y: iy + rand(-46, 46),
+      vx: rand(-330, 330), vy: rand(-240, 30), t: 0, life: rand(.7, 1.6), r: rand(13, 30) });
+  for (let i = 0; i < 26; i++)
+    particles.push({ kind: "pebble", x: ix + rand(-40, 40), y: iy + rand(-30, 30),
+      vx: rand(-420, 420), vy: rand(-460, -90), t: 0, life: rand(.6, 1.4),
+      c: ["#8a7a66", "#6e5f4c", "#a08b6d"][i % 3], r: rand(3, 8), rot: rand(0, 6), vr: rand(-10, 10) });
+  spawnSparks(ix, iy, "#ffd9a0", 18);
+  sfx("boom", { x: ix, y: iy, vol: 1 });
+  if (nearLocal(ix, iy, 900)) cam.shake = Math.max(cam.shake, 10);
+  // guest vítima: a cinemática roda na tela DELE (host já decidiu o estado)
+  if (mode === "guest" && ev.id === localId) {
+    const me = localPlayer();
+    if (me) startCinematic(me, ev.dx || 1, ev.dy || 0, frac);
+  }
+}
+function startCinematic(e, ux, uy, frac) {
+  if (cine) return;
+  let sx = 1;
+  if (Math.abs(ux) >= .3) sx = Math.sign(ux);
+  else if (e.faceX < 0) sx = -1;
+  cine = { t: 0, dur: 3.2, sx, frac: frac || 0, form: e.form, color: e.beamColor,
+    hair: e.hairStyle, name: e.name, seed: Math.floor(rand(1, 1e9)), boomed: false,
+    ent: { beamColor: e.beamColor, hairStyle: e.hairStyle, cloth: e.cloth, skin: e.skin } };
+  sfx("repel", { x: e.x, y: e.y, vol: .8 }); // assobio do voo
+  $("hud").style.visibility = "hidden"; $("controls").style.visibility = "hidden";
+}
+function endCinematic() {
+  cine = null;
+  $("hud").style.visibility = ""; $("controls").style.visibility = "";
+}
+let mountainRocks = null; // pedregulho pré-tingido em 4 tons (sem filter por frame)
+function mountainRock(shade) {
+  if (!mountainRocks) {
+    mountainRocks = [.62, .78, .9, 1].map(b => {
+      const c = document.createElement("canvas"); c.width = c.height = CELL;
+      const g = c.getContext("2d");
+      try { g.filter = "brightness(" + b + ")"; } catch (err) { }
+      g.drawImage(TILE_IMG.scenery, (SC.bigRock % 6) * CELL, Math.floor(SC.bigRock / 6) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+      return c;
+    });
+  }
+  return mountainRocks[clamp(Math.round((shade - .55) / .16), 0, 3)];
+}
+function drawMountains(vx0, vy0, vx1, vy1, south) {
+  if (planetStage >= 2 || !sceneryReady()) return;
+  const spots = [];
+  for (let x = -260; x < WORLD.w + 260; x += 340) {
+    spots.push([x, -150]); spots.push([x + 170, -330]);
+    spots.push([x, WORLD.h + 170]); spots.push([x + 170, WORLD.h + 350]);
+  }
+  for (let y = -60; y < WORLD.h + 60; y += 340) {
+    spots.push([-170, y]); spots.push([-360, y + 170]);
+    spots.push([WORLD.w + 170, y]); spots.push([WORLD.w + 360, y + 170]);
+  }
+  spots.forEach(([x, y]) => {
+    const isSouth = y > WORLD.h;
+    if (isSouth !== south) return;
+    if (x < vx0 - 520 || x > vx1 + 520 || y < vy0 - 520 || y > vy1 + 520) return;
+    const rng = mulberry(Math.abs(Math.floor(x * 7 + y * 13)) + 11);
+    const sz = 430 + rng() * 210;
+    let shade = .72 + rng() * .28;
+    if (planetStage === 1) shade *= .55;
+    ctx.fillStyle = "rgba(10,18,12,.5)";
+    ctx.beginPath(); ctx.ellipse(x, y + sz * .30, sz * .52, sz * .16, 0, 0, 7); ctx.fill();
+    ctx.drawImage(mountainRock(shade), x - sz / 2, y - sz * .56, sz, sz * 1.12);
+    if (rng() < .6) drawSceneryCell(SC.pine, x + (rng() * 180 - 90), y + sz * .24, 120, 190);
+  });
+}
+function drawBoomFx() {
+  if (!boomFx) return;
+  const k = clamp(boomFx.t / boomFx.dur, 0, 1);
+  const rng = mulberry(4242);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 0; i < 14; i++) {
+    let a = rng() * Math.PI * 2, px = boomFx.x, py = boomFx.y;
+    const pts = [[px, py]];
+    for (let j = 0; j < 5; j++) {
+      a += rng() * .9 - .45;
+      px += Math.cos(a) * (20 + k * 36); py += Math.sin(a) * .75 * (20 + k * 36);
+      pts.push([px, py]);
+    }
+    const path = () => { ctx.beginPath(); pts.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+    ctx.strokeStyle = "rgba(20,15,12," + .9 * (1 - k * .5) + ")"; ctx.lineWidth = 4.5; path(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,191,102," + .5 * (1 - k) + ")"; ctx.lineWidth = 1.8; path(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawCinematic() {
+  if (!cine) return;
+  const t = cine.t, sx = cine.sx, form = cine.form;
+  const formCol = form > 0 ? FORM_HEX[form] : "#bfd9ff";
+  let shakeAmp = 0;
+  if (t >= 1.15 && t < 1.85) shakeAmp = 16 * (1 - (t - 1.15) / .7);
+  const ox = Math.sin(t * 97) * shakeAmp, oy = Math.cos(t * 83) * shakeAmp * .7;
+  ctx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR);
+  const sky = ctx.createLinearGradient(0, 0, 0, H * .82);
+  sky.addColorStop(0, "#214d9e"); sky.addColorStop(.62, "#6ba8eb"); sky.addColorStop(1, "#fcca85");
+  ctx.fillStyle = sky; ctx.fillRect(-30, -30, W + 60, H * .85 + 30);
+  const sunX = W * (.5 - sx * .34), sunY = H * .20;
+  ctx.fillStyle = "rgba(255,230,153,.20)"; ctx.beginPath(); ctx.arc(sunX, sunY, H * .16, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,242,199,.92)"; ctx.beginPath(); ctx.arc(sunX, sunY, H * .075, 0, 7); ctx.fill();
+  for (let layer = 0; layer < 2; layer++) { // montanhas em parallax
+    const baseY = H * (.66 + layer * .10), peakH = H * (.30 - layer * .07);
+    const speed = 240 + layer * 260;
+    let off = (-sx * t * speed) % 420; if (off > 0) off -= 420;
+    ctx.fillStyle = layer === 0 ? "rgba(77,107,153,.85)" : "rgba(51,87,77,.95)";
+    ctx.beginPath(); ctx.moveTo(-460 + off, baseY);
+    let mx = -460 + off, mi = 0;
+    while (mx < W + 460) {
+      ctx.lineTo(mx + 130, baseY - peakH * (.65 + .35 * Math.sin(mi * 2.3 + layer * 5)));
+      ctx.lineTo(mx + 270, baseY - peakH * .38);
+      ctx.lineTo(mx + 420, baseY);
+      mx += 420; mi++;
+    }
+    ctx.lineTo(W + 460, H * .84); ctx.lineTo(-460, H * .84); ctx.closePath(); ctx.fill();
+  }
+  const crng = mulberry(777);
+  ctx.fillStyle = "rgba(255,255,255,.38)";
+  for (let i = 0; i < 9; i++) {
+    const cy = H * (.10 + crng() * .32), cw = 130 + crng() * 190;
+    let cx = (crng() * (W + 600) - sx * t * 1050) % (W + 600); if (cx < -300) cx += W + 600;
+    ctx.beginPath(); ctx.ellipse(cx, cy, cw * .42, H * .016, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - sx * cw * .30, cy + 5, cw * .24, H * .011, 0, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#296129"; ctx.fillRect(-30, H * .80, W + 60, H * .22);
+  ctx.fillStyle = "#599e47"; ctx.fillRect(-30, H * .80, W + 60, 6);
+  ctx.strokeStyle = "rgba(26,66,28,.8)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  let goff = (-sx * t * 1500) % 180; if (goff > 0) goff -= 180;
+  for (let gx = -200 + goff; gx < W + 200; gx += 180) {
+    ctx.beginPath(); ctx.moveTo(gx, H * .86); ctx.lineTo(gx - sx * 70, H * .86); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx + 60, H * .93); ctx.lineTo(gx + 60 - sx * 110, H * .93); ctx.stroke();
+  }
+  // pedregulho gigante aproximando
+  let approach = clamp((t - .15) / 1.0, 0, 1);
+  approach = approach * approach * (3 - 2 * approach);
+  const rockX = lerp(W * (sx > 0 ? 1.22 : -.22), W * (sx > 0 ? .84 : .16), approach);
+  const rockY = H * .50, rockS = H * 1.28;
+  ctx.fillStyle = "rgba(13,26,13,.55)";
+  ctx.beginPath(); ctx.ellipse(rockX, H * .83, rockS * .42, H * .05, 0, 0, 7); ctx.fill();
+  drawSceneryCell(SC.bigRock, rockX, rockY, rockS, rockS * 1.12);
+  for (let i = 0; i < 3; i++) {
+    const px = rockX - sx * rockS * (.30 + i * .13), ps = H * (.30 - i * .06);
+    drawSceneryCell(SC.smallRock, px, H * .80, ps, ps);
+  }
+  const impactX = rockX - sx * rockS * .30, impactY = H * .50;
+  const csize = H * .50;
+  let cx, cy, tilt, frame = frameIndex("hurt", 0);
+  if (t < 1.15) {
+    const k = t / 1.15, ease = k * k * .55 + k * .45;
+    cx = lerp(W * (sx > 0 ? .24 : .76), impactX - sx * csize * .24, ease);
+    cy = H * .56 - Math.sin(k * Math.PI) * H * .05 + k * H * .01;
+    tilt = sx * (-.55 + ease * 1.95);
+  } else if (t < 2.0) {
+    cx = impactX - sx * csize * .24; cy = impactY + csize * .16; tilt = sx * 1.42;
+  } else {
+    let k2 = clamp((t - 2.0) / .85, 0, 1); k2 = k2 * k2 * (3 - 2 * k2);
+    cx = lerp(impactX - sx * csize * .24, impactX - sx * csize * .44, k2);
+    cy = lerp(impactY + csize * .16, H * .83, k2);
+    tilt = sx * lerp(1.42, .12, k2);
+    if (t >= 2.35) frame = frameIndex("down", 0);
+  }
+  if (t >= 1.15) { // buraco na pedra
+    const hk = clamp((t - 1.15) / .5, 0, 1);
+    ctx.fillStyle = "rgba(41,31,23,.82)";
+    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .10, impactY + csize * .12, csize * .15 * hk, csize * .21 * hk, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(13,10,8,.90)";
+    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .10, impactY + csize * .12, csize * .09 * hk, csize * .13 * hk, 0, 0, 7); ctx.fill();
+  }
+  if (t < 1.15) { // linhas de velocidade + rastro de aura
+    const lrng = mulberry(31337);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 42; i++) {
+      const ly = H * (.13 + lrng() * .67), llen = 90 + lrng() * 250;
+      let lx = (lrng() * (W + 500) - sx * t * 2600) % (W + 500); if (lx < -250) lx += W + 500;
+      const near = clamp(1 - Math.abs(ly - cy) / (H * .42), .15, 1);
+      ctx.strokeStyle = "rgba(255,255,255," + .34 * near + ")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - sx * llen, ly); ctx.stroke();
+    }
+    ctx.strokeStyle = formCol; ctx.lineWidth = 5;
+    for (let i = 0; i < 7; i++) {
+      const by = cy - csize * (.55 - i * .13), bx = cx - sx * csize * .26;
+      ctx.globalAlpha = .42 - i * .05;
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.lineTo(bx - sx * csize * (.55 - i * .05), by + Math.sin(t * 9 + i) * 8); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (t >= 1.15 && t < 1.55) { // linhas radiais do impacto
+    const rk = 1 - (t - 1.15) / .4;
+    ctx.strokeStyle = "rgba(255,235,179," + .85 * rk + ")"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const a = Math.PI * 2 * i / 26 + .12;
+      ctx.beginPath();
+      ctx.moveTo(impactX + Math.cos(a) * csize * .34, impactY + Math.sin(a) * csize * .34);
+      ctx.lineTo(impactX + Math.cos(a) * csize * (.34 + .55 * rk), impactY + Math.sin(a) * csize * (.34 + .55 * rk));
+      ctx.stroke();
+    }
+  }
+  if (form > 0) { // aura da forma atrás dele (camada separada)
+    const af = Math.floor(t * 11) % 4;
+    const aAlpha = t < 1.15 ? .62 : Math.max(0, .62 - (t - 1.15) * .55);
+    if (aAlpha > .02) {
+      ctx.save(); ctx.translate(cx, cy - csize * .30); ctx.rotate(tilt);
+      drawAuraSprite(ctx, "form" + form, af, 0, -csize * .10, csize * .92, csize * 1.22, aAlpha, 0);
+      ctx.restore();
+    }
+  }
+  ctx.save(); // O PERSONAGEM DELE, grande, em camadas (cabelo da forma atual)
+  ctx.translate(cx, cy + csize * .34); ctx.rotate(tilt); ctx.scale(sx < 0 ? -1 : 1, 1);
+  if (t >= 1.15 && t < 1.30) { try { ctx.filter = "brightness(1.55)"; } catch (err) { } }
+  drawWarrior(cine.ent, frame, form, csize * 1.28, ctx);
+  ctx.restore();
+  if (t >= 1.15) { // rachaduras + destroços + poeira
+    const ck = clamp((t - 1.15) / .85, 0, 1);
+    const krng = mulberry(cine.seed);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let i = 0; i < 13; i++) {
+      let a = krng() * Math.PI * 2, px = impactX, py = impactY;
+      const pts = [[px, py]];
+      for (let j = 0; j < 6; j++) {
+        a += krng() * 1.0 - .5;
+        px += Math.cos(a) * (12 + ck * 30) * (.6 + krng() * .6);
+        py += Math.sin(a) * (12 + ck * 30) * (.6 + krng() * .6);
+        pts.push([px, py]);
+      }
+      const path = () => { ctx.beginPath(); pts.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+      ctx.strokeStyle = "rgba(18,13,10,.92)"; ctx.lineWidth = 3.6; path(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,184,97," + .45 * (1 - ck) + ")"; ctx.lineWidth = 2; path(); ctx.stroke();
+    }
+    const drng = mulberry(cine.seed + 99), dt2 = t - 1.15;
+    ctx.fillStyle = "rgba(122,107,92,.95)";
+    for (let i = 0; i < 38; i++) {
+      let va = -2.6 + drng() * 2.1; if (sx < 0) va += Math.PI;
+      const vsp = 260 + drng() * 520;
+      let px = impactX + Math.cos(va) * vsp * dt2;
+      let py = impactY + Math.sin(va) * vsp * dt2 + 450 * dt2 * dt2;
+      if (py > H * .84) py = H * .84;
+      const ds = (7 + drng() * 19) * (1 - clamp(dt2 / 1.8, 0, .5));
+      ctx.save(); ctx.translate(px, py); ctx.rotate(dt2 * (2 + drng() * 4));
+      ctx.beginPath();
+      ctx.moveTo(-ds, 0); ctx.lineTo(0, -ds * .8); ctx.lineTo(ds, 0);
+      ctx.lineTo(ds * .4, ds * .7); ctx.lineTo(-ds * .5, ds * .6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    for (let i = 0; i < 24; i++) {
+      const da = drng() * Math.PI * 2;
+      const drad = (40 + clamp(dt2, 0, 1.6) * 300) * (.35 + drng() * .65);
+      ctx.fillStyle = "rgba(204,179,138," + .22 * (1 - clamp(dt2 / 1.9, 0, 1)) + ")";
+      ctx.beginPath();
+      ctx.ellipse(impactX + Math.cos(da) * drad - sx * dt2 * 60,
+        impactY + Math.sin(da) * drad * .62 + dt2 * 46,
+        (16 + drng() * 24) * (.6 + clamp(dt2, 0, 1.4) * .55),
+        (16 + drng() * 24) * (.6 + clamp(dt2, 0, 1.4) * .55), 0, 0, 7);
+      ctx.fill();
+    }
+  }
+  if (t >= 1.15 && t < 1.42) { // flash do impacto
+    ctx.fillStyle = "rgba(255,245,224," + .75 * (1 - (t - 1.15) / .27) + ")";
+    ctx.fillRect(-30, -30, W + 60, H + 60);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (t >= 1.22 && t < 2.45) { // BOOMMM! estilo anime
+    const bk = clamp((t - 1.22) / .28, 0, 1);
+    const pop = 1 + Math.sin(bk * Math.PI) * .45;
+    const balpha = t < 2.10 ? 1 : 1 - (t - 2.10) / .35;
+    const fsize = Math.round(H * .21 * pop);
+    ctx.save(); ctx.translate(W * .5, H * .30); ctx.rotate(-.055);
+    ctx.font = "900 " + fsize + "px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(77,13,0," + .95 * balpha + ")";
+    [[-5,5],[5,5],[-5,-5],[5,-5],[0,7]].forEach(([dx, dy]) => ctx.fillText("BOOMMM!", dx, dy));
+    ctx.fillStyle = "rgba(255,158,26," + balpha + ")"; ctx.fillText("BOOMMM!", 0, 0);
+    ctx.fillStyle = "rgba(255,224,89," + .55 * balpha + ")"; ctx.fillText("BOOMMM!", 0, -fsize * .06);
+    ctx.restore();
+  }
+  const barIn = clamp(t / .30, 0, 1), barOut = clamp((t - 2.95) / .25, 0, 1);
+  const barH = H * .115 * barIn * (1 - barOut);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, barH); ctx.fillRect(0, H - barH, W, barH);
+  if (t >= 1.35 && barH > H * .05) {
+    ctx.fillStyle = "rgba(255,235,191," + clamp((t - 1.35) / .3, 0, 1) * (1 - barOut) + ")";
+    ctx.font = "800 " + Math.round(H * .038) + "px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(cine.name + " foi jogado no pedregulho da montanha!", W / 2, H - barH * .5);
+  }
+  let fade = 0;
+  if (t < .18) fade = .65 * (1 - t / .18);
+  else if (t > 2.95) fade = clamp((t - 2.95) / .25, 0, 1);
+  if (fade > 0) { ctx.fillStyle = "rgba(0,0,0," + fade + ")"; ctx.fillRect(0, 0, W, H); }
+}
 function collide(e, dt) {
   const bx = clamp(e.x, 36, WORLD.w - 36), by = clamp(e.y, 44, WORLD.h - 30);
-  if (e.crashT > 0 && (bx !== e.x || by !== e.y) && Math.hypot(e.vx, e.vy) > 480)
-    e.crashT = Math.min(e.crashT, .04); // bateu na borda do mapa: cai ali mesmo, na poeira
+  if (bx !== e.x || by !== e.y) {
+    const hx = Math.sign(e.x - bx), hy = Math.sign(e.y - by);
+    const hl = Math.hypot(hx, hy) || 1, ux = hx / hl, uy = hy / hl;
+    const impactSpeed = Math.abs(e.vx * ux + e.vy * uy);
+    if (e.crashT > 0 && impactSpeed > 950 && gameTime - (e.boomAt || -99) > 2.5 && planetStage < 2)
+      mountainBoom(e, bx, by, ux, uy, impactSpeed); // ARREMESSADO MUITO FORTE na montanha: BOOMMM!
+    else if (e.crashT > 0 && Math.hypot(e.vx, e.vy) > 480)
+      e.crashT = Math.min(e.crashT, .04); // bateu fraco na montanha: só para e cai ali
+  }
   e.x = bx; e.y = by;
   if (planetStage === 2) return; // espaço: sem lago, árvore ou pedra no caminho
   if (e.flying || e.crashT > 0) return; // lançado voa por cima do lago e quebra o que estiver no caminho
@@ -4329,6 +4784,7 @@ function updateEntity(e, dt) {
   e.hurtT = Math.max(0, e.hurtT - dt);
   e.stunT = Math.max(0, e.stunT - dt);
   e.downT = Math.max(0, e.downT - dt);
+  e.cineT = Math.max(0, (e.cineT || 0) - dt);
   e.hurtPoseT = Math.max(0, e.hurtPoseT - dt);
   e.winT = Math.max(0, e.winT - dt);
   e.guardHitT = Math.max(0, (e.guardHitT || 0) - dt);
@@ -5077,6 +5533,20 @@ function drawAtmosphere(scale, shX, shY) {
   const gray = inSpace ? 0 : WX.cloud * .06 + WX.rain * .09 + WX.storm * .09;
   if (gray > .01) { ctx.fillStyle = "rgba(72,86,108," + gray + ")"; ctx.fillRect(0, 0, W, H); }
   if (!inSpace && L.night > .01) { ctx.fillStyle = "rgba(7,12,42," + L.night * .54 + ")"; ctx.fillRect(0, 0, W, H); }
+  /* Céu escurecendo na 1ª transformação (porte do Godot): o mundo
+     escurece ao redor de quem está se transformando pela 1ª vez,
+     mais forte perto do pico, e clareia depois. */
+  if (!inSpace) {
+    let transDark = 0;
+    entities.forEach(e => {
+      if (e.transT > 0 && e.transFirst && e.transDur > 0) {
+        const prog = clamp(1 - e.transT / e.transDur, 0, 1);
+        const near = e.id === localId ? 1 : clamp(1 - Math.hypot(e.x - cam.x, e.y - cam.y) / 1100, 0, 1);
+        transDark = Math.max(transDark, Math.sin(Math.min(prog / .82, 1) * Math.PI * .5) * .42 * near);
+      }
+    });
+    if (transDark > .01) { ctx.fillStyle = "rgba(5,6,26," + transDark + ")"; ctx.fillRect(0, 0, W, H); }
+  }
   const darkBoost = inSpace ? 1 : L.night * .85 + L.dusk * .35 + WX.storm * .30 + doomP * .8;
   if (darkBoost > .04) {
     ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -6226,10 +6696,13 @@ function render(t) {
         }
       }
   }
-  // borda do mundo
-  ctx.strokeStyle = planetStage === 2 ? "rgba(120,160,255,.35)"
-    : planetStage === 1 ? "rgba(255,110,40,.5)" : "rgba(20,60,24,.85)";
-  ctx.lineWidth = 10; ctx.strokeRect(0, 0, WORLD.w, WORLD.h);
+  // limite do mundo: cordilheira de montanhas (porte do Godot) —
+  // norte/leste/oeste atrás; a do sul entra na frente mais abaixo
+  drawMountains(vx0, vy0, vx1, vy1, false);
+  if (planetStage === 2) {
+    ctx.strokeStyle = "rgba(120,160,255,.35)"; ctx.lineWidth = 10;
+    ctx.strokeRect(0, 0, WORLD.w, WORLD.h);
+  }
   if (planetStage < 2) CRATERS.forEach((C, i) => { if (inView(C.x, C.y, C.rx)) drawCrater(C, i); });
   if (planetStage < 2) dynCraters.forEach((C, i) => { if (inView(C.x, C.y, C.rx)) drawCrater(C, 40 + i); });
   // valeta permanente dos poderes (recorte do canvas offscreen)
@@ -6405,6 +6878,8 @@ function render(t) {
     drawables.push({ y: DUMMY.y + 6, fn: () => drawDummy(t) });
   entities.forEach(e => drawables.push({ y: e.y + (e.flying ? 4000 : 0), fn: () => drawSayan(e, t) }));
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
+  drawMountains(vx0, vy0, vx1, vy1, true); // cordilheira do sul na frente
+  drawBoomFx(); // rachaduras do impacto no pedregulho (mundo)
   entities.forEach(e => drawBeam(e, t));
   // bolas de poder repelidas: esfera com cauda pequena de chamas
   projectiles.forEach(pr => {
@@ -6533,6 +7008,7 @@ function render(t) {
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   // flash de transformação / choque
   if (flashT > 0) { ctx.fillStyle = "rgba(" + flashColor + "," + (flashT * .72) + ")"; ctx.fillRect(0, 0, W, H); }
+  if (cine) drawCinematic(); // cutscene do pedregulho: só na tela da vítima
   // ALERTA: bola de energia vindo na sua direção
   const meW = localPlayer();
   if (meW && mode !== "menu" && !meW.dead) {
@@ -6822,6 +7298,12 @@ function frameBody(ts) {
   updateDummy(dt); // balanço do boneco de treino (guest acompanha o host)
   updateWeather(dt); // dia/noite + clima rodam em todos os modos (menu incluso)
   updateFx(dt);
+  if (boomFx) { boomFx.t += dt; if (boomFx.t > boomFx.dur) boomFx = null; }
+  if (cine) {
+    cine.t += dt;
+    if (!cine.boomed && cine.t >= 1.15) { cine.boomed = true; sfx("boom", { x: cam.x, y: cam.y, vol: 1 }); }
+    if (cine.t >= cine.dur) endCinematic();
+  }
   flashT = Math.max(0, flashT - dt * 2.6);
 
   const me = localPlayer();
