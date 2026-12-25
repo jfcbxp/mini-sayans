@@ -1,4 +1,4 @@
-# Mini Sayans — código-fonte
+# Mini Guerreiros — código-fonte
 
 - `index.html` — código do jogo (HTML/CSS/JS, canvas, PeerJS para multiplayer).
   Ele carrega as tilesheets de `assets/tiles/` (body, hair, hair-long,

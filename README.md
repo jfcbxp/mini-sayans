@@ -1,6 +1,6 @@
-# Mini Sayans
+# Mini Guerreiros
 
-Mini jogo 2D top-down inspirado nos clássicos jogos de arena do BYOND,
+Mini jogo 2D top-down inspirado nos clássicos jogos de arena 2D,
 feito para rodar no navegador (celular e PC).
 
 ## Como jogar
@@ -14,4 +14,4 @@ passa o código de 5 letras, o outro digita o código e entra.
 - CARREGAR KI / AUMENTAR KI / TRANSFORMAR / VOAR
 
 Quem voa só acerta quem voa; quem anda só acerta quem anda.
-Apanhar aumenta seu poder. Transforme-se: Fúria, SSJ1, SSJ2, SSJ3, God, Blue.
+Apanhar aumenta seu poder. Transforme-se: Impulso Rubro, Aura Dourada, Fulgor Dourado, Juba Solar, Fera Ancestral, Coração de Fogo, Maré Celeste, Maré Profunda, Reflexo Sereno, Reflexo Prateado e Soberba Violeta.

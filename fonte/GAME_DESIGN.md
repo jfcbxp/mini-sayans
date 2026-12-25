@@ -1,11 +1,11 @@
-# Mini Sayans — Game Design v1
+# Mini Guerreiros — Game Design v1
 
 Jogo 2D top-down multiplayer para navegador, com evolução futura para Android.
-Inspirado no DU (Dragon Universe / BYOND), com nomes e arte próprios.
+Inspirado nos clássicos jogos de arena 2D, com nomes e arte próprios.
 
 ## Escopo da v1
 - Um único mapa top-down.
-- Uma única raça jogável: os Sayans (inspirados nos Saiyajins).
+- Guerreiros de arena que ficam mais fortes apanhando.
 - Multiplayer: o jogador escolhe um nome e entra direto no jogo, sem cadastro.
 
 ## Mecânicas principais
@@ -23,18 +23,19 @@ Inspirado no DU (Dragon Universe / BYOND), com nomes e arte próprios.
 
 ### Transformações automáticas por nível de poder
 1. Forma base.
-2. Ao atingir um nível de poder: forma inspirada no Kaioken
-   (aura vermelha, multiplicador de poder, drena stamina/HP).
-3. Ao atingir um nível maior: forma inspirada no SSJ
-   (cabelo dourado, aura dourada, multiplicador maior).
+2. Ao atingir um nível de poder: Impulso Rubro (aura vermelha, multiplicador de poder, drena Ki).
+3. Ao atingir um nível maior: Aura Dourada (cabelo dourado, aura dourada, multiplicador maior).
 - Desbloqueio automático ao cruzar o limiar de poder.
 
 Atualização 2026-12-20 (feedback do João após testar a v1):
-- Mais transformações, em sequência: SSJ1, SSJ2, SSJ3, God e Blue
-  (inspiradas), além da Fúria/Kaioken.
+- Mais transformações, em sequência: Impulso Rubro, Aura Dourada,
+  Fulgor Dourado, Juba Solar, Fera Ancestral, Coração de Fogo,
+  Maré Celeste, Maré Profunda, Reflexo Sereno, Reflexo Prateado
+  e Soberba Violeta.
 - Cada forma muda a camada do cabelo (cor e/ou forma) e a aura:
-  SSJ1 dourado, SSJ2 dourado mais espetado com raios, SSJ3 cabelo
-  dourado longo, God cabelo e aura vermelhos, Blue cabelo e aura azuis.
+  Aura Dourada com cabelo dourado, Fulgor Dourado mais espetado com
+  raios, Juba Solar com cabelo dourado longo, Coração de Fogo com
+  cabelo e aura vermelhos, Maré Celeste com cabelo e aura azuis.
 - A transformação precisa dar a sensação real de ficar mais forte contra
   quem está na forma base: multiplicadores crescentes de dano, poder do
   feixe, velocidade e resistência.
@@ -45,13 +46,13 @@ Atualização 2026-12-20 (feedback do João após testar a v1):
   detecção e garantir que aconteça entre jogador e bots e entre jogadores.
 
 ### Poder único da v1: onda de energia
-- Inspirado no Kamehameha: carregar e disparar um feixe de energia.
+- Carregar e disparar um feixe de energia.
 - Choque de poderes: se dois feixes se encontrarem de frente, entra em
   disputa; vence quem tiver mais poder (BP + energia investida),
   empurrando o ponto de choque até atingir o perdedor.
 
 ## Arte
-- Evolução dos sprites 16x16 do BYOND: personagens maiores (32x32 ou 48x48),
+- Evolução dos sprites 16x16 clássicos: personagens maiores (32x32 ou 48x48),
   top-down, 4 direções, animação de andar e de voar.
 - Sombra projetada para leitura da altura.
 
@@ -65,11 +66,11 @@ uma sobre a outra, cada uma com suas próprias animações sincronizadas:
 5. Cauda, se aplicável, também como camada própria.
 
 Regras de transformação:
-- Ao virar a forma inspirada no SSJ, **só o cabelo muda** (forma e/ou cor
+- Ao virar a Aura Dourada, **só o cabelo muda** (forma e/ou cor
   da camada de cabelo) e a aura dourada liga. Corpo e roupas não mudam.
-- Na forma inspirada no Kaioken, a aura vermelha liga sobre o personagem.
+- No Impulso Rubro, a aura vermelha liga sobre o personagem.
 - Isso permite personalização: trocar cabelo, roupa e cores de forma
-  independente, como nos jogos do BYOND.
+  independente.
 
 ## Controles / botões de ação
 Botões na tela (celular) e teclas equivalentes (teclado):
@@ -83,11 +84,11 @@ Botões na tela (celular) e teclas equivalentes (teclado):
 - **Carregar Ki** — segurar para recuperar a barra de Ki.
 - **Aumentar Ki (Power Up)** — elevar o poder atual; é o que empurra o
   personagem até o limiar da próxima transformação.
-- **Transformar** — entra/sai da forma desbloqueada (Fúria, Ascensão Dourada).
+- **Transformar** — entra/sai da forma desbloqueada (Impulso Rubro, Aura Dourada e as formas seguintes).
 - **Voar** — alterna entre chão e voo (muda a camada de altura).
 - Movimento: joystick virtual no celular, WASD/setas no teclado.
 
-## Referência visual (prints do DU enviados pelo João em 2026-12-20)
+## Referência visual (prints de referência enviados pelo João em 2026-12-20)
 Versão moderna daqueles prints, mantendo a leitura de gameplay:
 - Mapa top-down amplo, personagem pequeno em relação ao mundo.
 - Campo de grama detalhado, árvores altas, árvore grande, formações rochosas,
