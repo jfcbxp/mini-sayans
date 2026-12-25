@@ -1,10 +1,13 @@
-# Mini Sayans 3D (v3)
+# Mini Guerreiros 3D (v3)
 
-Versão 3D do Mini Sayans que roda no navegador (Three.js): `index.html` +
-`ninja-data.js` (personagem em base64; na publicação, `ninja-data-1.js` +
-`ninja-data-2.js`) + `kaykit-data.js` (cenário em base64) +
-`gltf-loader.js`.
+Versão 3D do Mini Guerreiros que roda no navegador (Three.js): `index.html` +
+`ninja-data-1.js` + `ninja-data-2.js` (personagem em base64, em duas partes) +
+`kaykit-data.js` (cenário em base64) + `gltf-loader.js`.
 As versões 2D HTML e Godot continuam vivas e separadas.
+
+Formas (12): Base, Impulso Rubro, Aura Dourada, Fulgor Dourado, Juba Solar,
+Fera Ancestral, Coração de Fogo, Maré Celeste, Maré Profunda, Reflexo Sereno,
+Reflexo Prateado e Soberba Violeta.
 
 ## Créditos e licenças
 
@@ -20,10 +23,11 @@ As versões 2D HTML e Godot continuam vivas e separadas.
 - **Personagem (Ninja)**: Quaternius Ultimate Animated Character Pack, de
   Quaternius (https://quaternius.com/packs/ultimatedanimatedcharacter.html),
   licenciado sob [Creative Commons Zero (CC0)](http://creativecommons.org/publicdomain/zero/1.0/).
-  Modelo `ninja-hair.glb` embutido em base64 em `ninja-data.js`; cabelo
-  (material `Hair`) e roupa (`Main`/`Details`) são tingidos pelo jogo conforme
-  a forma/cor escolhida, e as poses sem clip próprio (defesa, voo, feixe,
-  carga de Ki, transformação) são procedurais sobre os clips do pack.
+  Modelo `ninja-hair.glb` embutido em base64 em `ninja-data-1.js` +
+  `ninja-data-2.js`; cabelo (material `Hair`) e roupa (`Main`/`Details`) são
+  tingidos pelo jogo conforme a forma/cor escolhida, e as poses sem clip
+  próprio (defesa, voo, feixe, carga de Ki, transformação) são procedurais
+  sobre os clips do pack.
   `gltf-loader.js` = GLTFLoader + SkeletonUtils do three r180 (MIT).
 - **Cenário (árvores, arbustos, pedras, tufos)**: KayKit Forest Nature Pack,
   de Kay Lousberg (www.kaylousberg.com), licenciado sob
