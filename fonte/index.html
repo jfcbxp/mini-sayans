@@ -1263,8 +1263,7 @@ function drawWarrior(e, frameIdx, form, D, g) {
         g.clip();
       } else if (style.kind === "buzz") {
         g.beginPath();
-        g.ellipse(cx, top + hh * .46, hw * .52, hh * .52, 0, 0, 7);
-        g.rect(cx - hw * .54, top - hh * .12, hw * 1.08, hh * (dir === "B" ? .88 : .58));
+        g.rect(cx - hw * .50, top - hh * .12, hw * 1.00, hh * (dir === "B" ? .80 : .54));
         g.clip();
       }
       let sx = 1, sy = 1;
@@ -4649,30 +4648,35 @@ function drawCinematic() {
   // frame de perfil limpo (o "hurt" tem fragmentos/rosto distorcido
   // que em tamanho grande viram glitch); a rotação faz o giro
   let cx, cy, tilt, frame = frameIndex("flyHover", 0), yOff = csize * .34;
+  // Arremessado DE COSTAS para a pedra (rosto virado para quem
+  // arremessou): bate as costas, desliza pela pedra e cai de
+  // costas na base, cabeça longe da pedra e pés para ela.
   if (t < 1.15) {
     const k = t / 1.15, ease = k * k * .55 + k * .45;
-    cx = lerp(W * (sx > 0 ? .24 : .76), impactX - sx * csize * .10, ease);
-    cy = lerp(H * .56 - Math.sin(k * Math.PI) * H * .05, impactY - csize * .05, ease);
-    tilt = sx * (-.55 + ease * 1.95);
+    cx = lerp(W * (sx > 0 ? .24 : .76), impactX - sx * csize * .20, ease);
+    cy = lerp(H * .56 - Math.sin(k * Math.PI) * H * .05, impactY - csize * .10, ease);
+    tilt = sx * lerp(-.35, .30, ease); // girando até encostar as costas
   } else if (t < 2.0) {
-    // corpo centrado no buraco da pedra, não abaixo dele
-    cx = impactX - sx * csize * .10; cy = impactY - csize * .05; tilt = sx * 1.42;
+    // costas prensadas na pedra, corpo quase vertical
+    cx = impactX - sx * csize * .20; cy = impactY - csize * .10; tilt = sx * .30;
+  } else if (t < 2.60) {
+    // desliza pedra abaixo, tombando para trás
+    let k2 = clamp((t - 2.0) / .60, 0, 1); k2 = k2 * k2 * (3 - 2 * k2);
+    cx = lerp(impactX - sx * csize * .20, impactX - sx * csize * .58, k2);
+    cy = lerp(impactY - csize * .10, H * .72, k2);
+    tilt = sx * lerp(.30, 1.05, k2);
+    yOff = lerp(csize * .34, csize * .10, k2);
   } else {
-    let k2 = clamp((t - 2.0) / .85, 0, 1); k2 = k2 * k2 * (3 - 2 * k2);
-    cx = lerp(impactX - sx * csize * .10, impactX - sx * csize * .50, k2);
-    cy = lerp(impactY - csize * .05, H * .76, k2);
-    // cai deitado com o mesmo frame limpo rotacionado (o frame
-    // "down" tem torso/rosto fragmentados em tamanho grande);
-    // a âncora sobe junto, senão afunda atrás do chão/letterbox
-    tilt = sx * lerp(1.42, 1.32, k2);
-    yOff = lerp(csize * .34, -csize * .02, k2);
+    // caído de costas na base da pedra (frame "down", sem giro)
+    frame = frameIndex("down", 0);
+    cx = impactX - sx * csize * .58; cy = H * .79; tilt = 0; yOff = 0;
   }
   if (t >= 1.15) { // buraco na pedra
     const hk = clamp((t - 1.15) / .5, 0, 1);
-    ctx.fillStyle = "rgba(41,31,23,.82)";
-    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .10, impactY + csize * .12, csize * .15 * hk, csize * .21 * hk, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(13,10,8,.90)";
-    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .10, impactY + csize * .12, csize * .09 * hk, csize * .13 * hk, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(41,31,23,.55)";
+    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .04, impactY - csize * .02, csize * .11 * hk, csize * .18 * hk, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(13,10,8,.70)";
+    ctx.beginPath(); ctx.ellipse(impactX + sx * csize * .04, impactY - csize * .02, csize * .06 * hk, csize * .11 * hk, 0, 0, 7); ctx.fill();
   }
   if (t < 1.15) { // linhas de velocidade + rastro de aura
     const lrng = mulberry(31337);
@@ -4717,7 +4721,7 @@ function drawCinematic() {
     }
   }
   ctx.save(); // O PERSONAGEM DELE, grande, em camadas (cabelo da forma atual)
-  ctx.translate(cx, cy + yOff); ctx.rotate(tilt); ctx.scale(sx < 0 ? -1 : 1, 1);
+  ctx.translate(cx, cy + yOff); ctx.rotate(tilt); ctx.scale(sx > 0 ? -1 : 1, 1); // rosto longe da pedra
   if (t >= 1.15 && t < 1.30) { try { ctx.filter = "brightness(1.55)"; } catch (err) { } }
   drawWarrior(cine.ent, frame, form, csize * 1.28, ctx);
   ctx.restore();
