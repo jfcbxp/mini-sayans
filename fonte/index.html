@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>Mini Sayans</title>
+<title>Mini Guerreiros</title>
 <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script> <!-- defer: loading aparece antes; Peer só é usado ao criar/entrar na sala -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -320,8 +320,8 @@
 <body>
 <canvas id="game"></canvas>
 
-<div id="loading" role="status" aria-label="Carregando Mini Sayans">
-  <h1>MINI SAYANS</h1>
+<div id="loading" role="status" aria-label="Carregando Mini Guerreiros">
+  <h1>MINI GUERREIROS</h1>
   <div id="loadSub">CARREGANDO</div>
   <div id="loadTrack"><div id="loadFill"></div></div>
   <div id="loadPct">0%</div>
@@ -330,7 +330,7 @@
 
 <div id="hud">
   <div id="stats">
-    <div id="pname"><span id="pnameTxt">Sayan</span><span id="pform">Base</span></div>
+    <div id="pname"><span id="pnameTxt">Guerreiro</span><span id="pform">Base</span></div>
     <div class="bar"><div id="hpfill"></div><span id="hpTxt">HP</span></div>
     <div class="bar"><div id="kifill"></div><span id="kiTxt">KI</span></div>
     <div id="bpLine"><span>PODER <span id="bpVal">0</span></span><span id="bpBase"></span></div>
@@ -382,7 +382,7 @@
 
 <div id="menu">
   <div class="panel">
-    <h1>MINI SAYANS</h1>
+    <h1>MINI GUERREIROS</h1>
     <p class="sub">Um mapa, guerreiros que ficam mais fortes apanhando.<br>Quem voa só acerta quem voa. Quem anda só acerta quem anda.</p>
 
     <label class="fld" for="nameInput">SEU NOME</label>
@@ -424,15 +424,15 @@
       <summary>Como jogar</summary>
       <p><b>Celular:</b> joystick à esquerda; botões à direita.<br>
       <b>Teclado:</b> WASD/setas mover (<b>Shift</b> = correr) · <b>J</b> soco (toque rápido; segurar carrega) · <b>K</b> poder (segurar e soltar) · <b>L</b> carregar Ki (segurar) · <b>H</b> defesa (segurar) · <b>T</b> transformar (toque rápido sobe de forma; <b>segurar</b> volta à base) · <b>F</b> voar · <b>voando, toque duas vezes numa direção</b> (WASD/setas) = voo rápido com aura.</p>
-      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro entre <b>9 estilos bem diferentes</b> — Espetado, Chama Alta com entrada em V, Curto Bagunçado com mecha na frente, Liso Repartido caindo dos lados, Selvagem volumoso, Arrepiado, Moicano, Rabo de Cavalo e Raspado (cada estilo mantém sua silhueta em cada transformação — dourado no SSJ, juba longa no SSJ3, azul no Blue, prateado no Instinto, roxo espetado no Ultra Ego) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (gi e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
+      <p><b>Andar e correr:</b> joystick só um pouco = <b>andar</b>; joystick no talo = <b>correr</b> (no teclado, segure <b>Shift</b>). Voando é igual: devagar flutua em pé, rápido deita o corpo e dispara pelo mapa. <b>Voo rápido:</b> já voando, <b>aperte duas vezes para a mesma direção</b> — no teclado, toque duas vezes em WASD/setas; no celular, empurre o joystick forte, solte e empurre de novo para o mesmo lado. Você dispara bem mais rápido <b>com a aura acesa</b>, gastando Ki enquanto mantiver a direção; soltar ou virar de repente encerra o impulso. Na tela inicial você escolhe o <b>cabelo</b> do guerreiro entre <b>9 estilos bem diferentes</b> — Espetado, Chama Alta com entrada em V, Curto Bagunçado com mecha na frente, Liso Repartido caindo dos lados, Selvagem volumoso, Arrepiado, Moicano, Rabo de Cavalo e Raspado (cada estilo mantém sua silhueta em cada transformação — dourado na Aura Dourada, juba longa na Juba Solar, azul na Maré Celeste, prateado no Reflexo Prateado, roxo espetado na Soberba Violeta) e a <b>sua cor</b>, que vale para o <b>poder, a roupa (uniforme e faixa) e o anel</b> sob o guerreiro — assim cada jogador fica diferente do outro, inclusive transformado.</p>
       <p><b>Defesa</b> (botão <b>DEFESA</b> ou tecla <b>H</b>, segurar): braços cruzados na frente, gastando <b>Ki em vez de HP</b> — sem Ki, não defende. <b>Soco defendido</b> não tira HP: consome Ki, gera uma <b>onda de impacto</b> e empurra os dois um pouquinho. <b>Poder defendido</b>: o feixe <b>para onde você está</b> e não avança mais, enquanto você vai sendo <b>empurrado devagar para trás</b> e o Ki esgota — se o Ki acabar, a defesa cai e você leva o ataque. Mas se o seu <b>poder total transformado</b> (contando a <b>forma atual</b> e o overcharge) for <b>pelo menos 2,25× o poder total transformado de quem disparou</b>, você <b>REPELE o poder</b>: o feixe cancela e vira uma <b>bola de energia com cauda</b> que sai voando pelo mapa e explode em outro lugar, destruindo o que estiver lá. Defendendo, você não ataca nem carrega Ki; soltar o botão sai da defesa. Os bots também defendem às vezes!</p>
       <p><b>Soco</b> acerta de perto: <b>toque rápido</b> no SOCO (ou no <b>J</b>) dá um soco rápido na hora — toque várias vezes seguidas para encadear um <b>combo alternando os punhos</b>. Só <b>segurando</b> o botão por mais de um instante é que ele começa a <b>carregar</b>: o punho brilha e, ao soltar, o soco forte manda o alvo <b>voando pelo mapa</b>, arrastando e destruindo o chão até cair numa nuvem de poeira e abrir cratera — e a <b>distância do arremesso escala com o seu poder de luta</b>: sem transformar é bem menor; transformado e com o poder alto, a pessoa voa muito mais longe. Carregar deixa você lento, então mire bem.</p>
       <p><b>O cenário destrói de verdade:</b> o feixe derruba e queima árvores, quebra pedras e deixa uma <b>valeta de terra queimada permanente</b> por onde passa — quanto mais grosso o feixe, mais larga a destruição. Nada se regenera durante a partida. E a <b>água reage</b>: o poder, o corpo arrastando e até a aura <b>abrem o lago</b>, levantando spray e espuma — depois a água volta lentamente ao lugar. O mapa é <b>bem maior</b> agora, com vários lagos e crateras (olhe o minimapa).</p>
       <p><b>Dia, noite e clima:</b> o mapa tem <b>ciclo de dia e noite</b> — um dia completo dura uns 4 minutos (olhe o relógio no canto da tela): manhã e tarde ensolaradas com passarinhos, <b>entardecer laranja</b>, noite azulada com <b>vaga-lumes</b> (auras e poderes brilham no escuro!) e amanhecer. O <b>clima muda sozinho</b>: pode <b>nublar</b>, com sombras de nuvem passeando pelo mapa; <b>chover</b>, com respingos no chão, ondinhas nos lagos e som de chuva; na <b>chuva caem raios de vez em quando</b> e na <b>tempestade eles caem toda hora</b>, perto de você: iluminam o mapa, fazem trovão, <b>queimam o chão onde caem</b> (marca queimada e cratera pequena que ficam) e, se acertarem uma <b>árvore, ela pega fogo</b>, queima por alguns segundos e cai virando tronco queimado. No multiplayer, todo mundo vê o mesmo céu.</p>
-      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, no <b>Blue</b> ele fica <b>gigante</b>, e no <b>Blue Evolution</b>, no <b>Instinto Superior</b> e no <b>Ultra Ego</b> ainda maior — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa — mas a <b>bola de energia viaja mais devagar</b>, dando tempo de ver chegando, desviar ou responder. Enquanto o feixe está saindo, dá para <b>mover a mira com o joystick</b>, mas o poder é <b>pesado</b>: a mira gira <b>devagar, com arrasto</b> — quanto mais carregado e forte o poder, mais lento e mais o personagem treme e recua sentindo o peso. Mire antes de soltar! E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
+      <p> <b>Poder</b>: <b>segure</b> para carregar e <b>solte</b> para disparar. Quanto mais tempo carregar, <b>mais grosso e devastador</b> o feixe — começa fininho e vai engrossando, com mais dano e mais força no choque de poderes (mas gasta mais Ki). O <b>tamanho máximo escala com o seu poder de luta</b>: sem transformar, mesmo carregado no máximo ele é <b>bem pequeno</b>; cada forma deixa a esfera e o feixe visivelmente maiores, na <b>Maré Celeste</b> ele fica <b>gigante</b>, e na <b>Maré Profunda</b>, no <b>Reflexo Prateado</b> e na <b>Soberba Violeta</b> ainda maior — dá para ver a força da pessoa de longe. O feixe também vai <b>bem mais longe: o dobro da distância</b> de antes, atravessando uma faixa enorme do mapa — mas a <b>bola de energia viaja mais devagar</b>, dando tempo de ver chegando, desviar ou responder. Enquanto o feixe está saindo, dá para <b>mover a mira com o joystick</b>, mas o poder é <b>pesado</b>: a mira gira <b>devagar, com arrasto</b> — quanto mais carregado e forte o poder, mais lento e mais o personagem treme e recua sentindo o peso. Mire antes de soltar! E poder é <b>energia de impacto</b>: ao acertar, ele <b>arrasta a pessoa junto</b>, destruindo o chão, e com carga alta <b>arremessa o alvo voando pelo mapa</b> até cair numa nuvem de poeira. Se duas ondas se baterem de frente, acontece o <b>choque de poderes</b> — <b>segure PODER para colocar mais energia no feixe</b> (gasta Ki); ganha quem colocar mais energia, quem tiver mais poder de luta, ou quem ficar sem Ki por último.</p>
       <p><b>Carregar Ki</b> é o único botão de Ki — segure e ele faz as duas coisas em sequência: primeiro <b>enche a barra azul até 100%</b>; <b>continuando a segurar com o Ki cheio, ele passa a aumentar o seu poder atual até 125%</b> da forma em que você está — vale para <b>qualquer forma, até a base</b> (a aura muda de cor e o botão fica laranja mostrando <b>AUMENTANDO!</b>). Enquanto o poder estiver <b>acima de 100%</b>, você fica com a <b>aura acesa</b> (na cor da forma; na base, dourada) e o HUD mostra a porcentagem. Depois ele <b>decai bem devagar</b>, então dá para aumentar, sair lutando e aproveitar o bônus por um bom tempo. Soltou, parou de aumentar.</p>
-      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Fúria</b> ×1,5 (1.400) → <b>SSJ1</b> ×2,5 (2.200) → <b>SSJ2</b> ×3,5 (3.200) → <b>SSJ3</b> ×5 (4.500) → <b>SSJ4</b> ×6 (5.300) → <b>God</b> ×7 (6.000) → <b>Blue</b> ×10 (8.000) → <b>Blue Evolution</b> ×14 (10.200) → <b>Instinto Superior Incompleto</b> ×18 (13.200) → <b>Instinto Superior Completo</b> ×24 (16.800) → <b>Ultra Ego</b> ×32 (21.500). Cada uma tem seu visual: o <b>SSJ4</b> tem cabelo preto longo e selvagem, <b>pelo vermelho</b> no tronco e nos braços, cauda vermelha e aura carmesim em chamas; o <b>Blue Evolution</b> tem cabelo e aura em <b>azul royal bem mais escuro</b> que o Blue, corpo mais musculoso e brilhos cintilando na aura; o <b>Instinto Superior Incompleto</b> mantém o cabelo preto com <b>fios prateados</b>, olhos prateados, aura prata/azul/roxa com vapor de calor; o <b>Instinto Superior Completo</b> tem o cabelo <b>todo prateado</b> e aura prateada cheia de brilhos; e a forma máxima, o <b>Ultra Ego</b> (a roxa do Vegeta), tem o cabelo <b>roxo espetado para cima</b>, <b>sobrancelhas sumidas com a testa marcada</b>, <b>olhos magenta</b>, corpo mais definido e uma <b>aura roxa escura de destruição</b>, com orbes roxos se desfazendo ao redor e raios roxos estalando. <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — o <b>HP máximo cresce junto com o seu poder de luta e a forma</b>, então entre guerreiros de poder parecido a luta dura: vários socos e poderes pra derrubar, e nem um poder carregado no máximo mata um igual de vida cheia num hit só (tira uma fatia grande). Quem é muito mais forte continua batendo muito mais forte e aguentando muito mais — fraco contra Blue pra cima apanha feio. Mas forma maior drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
-      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> ou quem <b>ficar sem Ki por último</b> — e o <b>quão carregado estava o seu poder</b> ao disparar pesa muito no cálculo: soltar o feixe no máximo entra na disputa bem mais forte do que um poder quase sem carga. Enquanto isso, o <b>centro do choque vai destruindo o mapa</b>: abre uma cratera que cresce, quebra árvores e pedras e racha o chão em volta. E cuidado: em choque entre <b>guerreiros fortes (Blue pra cima dos dois lados)</b> há <b>30% de chance de o planeta não aguentar</b> a cada choque — choque de fracos nunca destrói o mapa — o mapa inteiro vira <b>pedra e lava</b>, todo mundo cai (e volta mais forte) e a luta continua no mapa destruído. Se acontecer <b>de novo</b> no mapa de lava, começa a <b>morte do planeta</b>: são <b>60 segundos</b> de destruição lenta e dramática — <b>rachaduras de lava se espalhando</b>, a <b>lava subindo</b>, <b>explosões cada vez maiores</b> pelo mapa, <b>tremores crescendo</b>, o <b>céu escurecendo</b>, pedaços do chão voando e cinzas caindo — com todo mundo <b>ainda vivo lutando ou fugindo</b> no mapa morrendo (o contador aparece no topo da tela). Quando o tempo acaba vem a <b>EXPLOSÃO TOTAL</b>: <b>todo mundo morre e o jogo termina de vez</b>, sem voltar — aparece o placar final com opção de <b>voltar ao início</b>, <b>criar uma nova sala</b>, entrar em outra sala ou jogar sozinho de novo. <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
+      <p>A cada dano sofrido, seu <b>poder base aumenta</b> para sempre. Aumentando o poder assim (segure <b>Carregar Ki</b> até passar dos 100%) você desbloqueia, em sequência: <b>Impulso Rubro</b> ×1,5 (1.400) → <b>Aura Dourada</b> ×2,5 (2.200) → <b>Fulgor Dourado</b> ×3,5 (3.200) → <b>Juba Solar</b> ×5 (4.500) → <b>Fera Ancestral</b> ×6 (5.300) → <b>Coração de Fogo</b> ×7 (6.000) → <b>Maré Celeste</b> ×10 (8.000) → <b>Maré Profunda</b> ×14 (10.200) → <b>Reflexo Sereno</b> ×18 (13.200) → <b>Reflexo Prateado</b> ×24 (16.800) → <b>Soberba Violeta</b> ×32 (21.500). Cada uma tem seu visual: a <b>Fera Ancestral</b> tem cabelo preto longo e selvagem, <b>pelo vermelho</b> no tronco e nos braços, cauda vermelha e aura carmesim em chamas; a <b>Maré Profunda</b> tem cabelo e aura em <b>azul royal bem mais escuro</b> que a Maré Celeste, corpo mais musculoso e brilhos cintilando na aura; o <b>Reflexo Sereno</b> mantém o cabelo preto com <b>fios prateados</b>, olhos prateados, aura prata/azul/roxa com vapor de calor; o <b>Reflexo Prateado</b> tem o cabelo <b>todo prateado</b> e aura prateada cheia de brilhos; e a forma máxima, a <b>Soberba Violeta</b>, tem o cabelo <b>roxo espetado para cima</b>, <b>sobrancelhas sumidas com a testa marcada</b>, <b>olhos magenta</b>, corpo mais definido e uma <b>aura roxa escura de destruição</b>, com orbes roxos se desfazendo ao redor e raios roxos estalando. <b>Transformar</b> com um <b>toque rápido</b> avança para a próxima forma desbloqueada; para <b>voltar à base, segure o botão</b> até a barrinha encher — assim não destransforma por engano com um clique. Forma maior = muito mais dano, velocidade e resistência — o <b>HP máximo cresce junto com o seu poder de luta e a forma</b>, então entre guerreiros de poder parecido a luta dura: vários socos e poderes pra derrubar, e nem um poder carregado no máximo mata um igual de vida cheia num hit só (tira uma fatia grande). Quem é muito mais forte continua batendo muito mais forte e aguentando muito mais — fraco contra Maré Celeste pra cima apanha feio. Mas forma maior drena Ki (o Ki em geral agora esgota <b>pela metade</b>: dura o dobro). E <b>acabar o Ki não destransforma</b>: você continua na forma, só precisa recarregar o Ki para voltar a usar poderes.</p>
+      <p><b>Choque de poderes:</b> a <b>bola de energia</b> viaja até o alvo — dá para ver chegando, desviar, voar ou responder com o seu poder. Se os feixes se baterem, começa uma <b>disputa longa e dramática</b>: <b>segure o botão de PODER para colocar mais energia no seu feixe</b>: enquanto segurar, sua força na disputa sobe muito, mas o Ki esgota mais rápido; soltar economiza Ki, mas o ponto de choque anda contra você. Ganha quem <b>colocar mais energia</b>, quem tiver <b>mais poder de luta</b> ou quem <b>ficar sem Ki por último</b> — e o <b>quão carregado estava o seu poder</b> ao disparar pesa muito no cálculo: soltar o feixe no máximo entra na disputa bem mais forte do que um poder quase sem carga. Enquanto isso, o <b>centro do choque vai destruindo o mapa</b>: abre uma cratera que cresce, quebra árvores e pedras e racha o chão em volta. E cuidado: em choque entre <b>guerreiros fortes (Maré Celeste pra cima dos dois lados)</b> há <b>30% de chance de o planeta não aguentar</b> a cada choque — choque de fracos nunca destrói o mapa — o mapa inteiro vira <b>pedra e lava</b>, todo mundo cai (e volta mais forte) e a luta continua no mapa destruído. Se acontecer <b>de novo</b> no mapa de lava, começa a <b>morte do planeta</b>: são <b>60 segundos</b> de destruição lenta e dramática — <b>rachaduras de lava se espalhando</b>, a <b>lava subindo</b>, <b>explosões cada vez maiores</b> pelo mapa, <b>tremores crescendo</b>, o <b>céu escurecendo</b>, pedaços do chão voando e cinzas caindo — com todo mundo <b>ainda vivo lutando ou fugindo</b> no mapa morrendo (o contador aparece no topo da tela). Quando o tempo acaba vem a <b>EXPLOSÃO TOTAL</b>: <b>todo mundo morre e o jogo termina de vez</b>, sem voltar — aparece o placar final com opção de <b>voltar ao início</b>, <b>criar uma nova sala</b>, entrar em outra sala ou jogar sozinho de novo. <b>Se o seu Ki acabar, sua força desaba</b>, você perde e é jogado longe, abrindo uma cratera — mas <b>continua transformado</b>. <b>Aliados podem ajudar</b>: dispare mirando no ponto de choque atrás do seu aliado e seu feixe entra na disputa somando força àquele lado!</p>
       <p><b>Transformar</b> (toque rápido): durante <b>toda a transformação você fica invulnerável</b> — soco, poder e arremesso batem no escudo de aura e não tiram HP nem te empurram. A <b>primeira vez em cada forma</b> (para cada jogador) é <b>bem mais dramática e demora mais</b>, igual ao anime: grito longo, <b>raios de verdade caindo do céu ao redor</b> (os mesmos da tempestade, com clarão e trovão, tingidos na cor da forma e queimando o chão onde caem), chão rachando, pedras levitando e explosão de aura no pico. Nas <b>próximas vezes na mesma forma</b>, a transformação é <b>bem mais rápida</b>. E no corpo a corpo pode estourar uma <b>LUTA INTENSA</b> (disputa de socos): os dois somem e reaparecem se teleportando pelo mapa trocando golpes, e <b>cada shock do teleporte destrói o mapa</b> onde eles reaparecem — quebra árvores e pedras, queima e racha o chão. Segue a <b>mesma lógica do choque de poderes</b>: <b>segure o botão de SOCO para injetar mais Ki nos golpes</b> (força bem maior, mas o Ki esgota mais rápido; soltar economiza Ki e perde força), o <b>poder base e a forma</b> contam no cálculo, e <b>a disputa acaba quando o Ki de alguém acabar</b> — quem ficar sem Ki perde e é jogado no chão abrindo uma <b>cratera</b>, mas continua transformado.</p>
       <p><b>Boneco de treino:</b> no <b>centro do mapa</b> (na cratera grande, marcado no minimapa) fica um <b>boneco de treino</b> indestrutível. <b>Bater nele</b> — soco, soco carregado ou poder — faz você <b>ganhar poder de luta</b>, do mesmo jeito que apanhar aumenta o seu poder, mas sem perder HP. É o jeito de treinar e ficar mais forte jogando com um amigo (ou sozinho) antes de sair na porrada. O feixe para no boneco, então treine de perto ou de longe!</p>
       <p><b>Montanhas no limite do mapa:</b> o mapa é cercado por uma <b>cordilheira</b>. Se você for <b>arremessado muito forte</b> contra ela (soco carregado ou poder de um guerreiro forte), bate num <b>pedregulho gigante</b> com direito a <b>cinemática anime só na sua tela</b> — <b>BOOMMM!</b> — e fica caído um tempo no buraco da pedra. Bater fraco só para na montanha.</p>
@@ -466,7 +466,7 @@
 <script>
 "use strict";
 /* ============================================================
-   MINI SAYANS v1 — jogo top-down em canvas, multiplayer P2P
+   MINI GUERREIROS v1 — jogo top-down em canvas, multiplayer P2P
    (PeerJS/WebRTC, host autoritativo) + modo solo com bots.
    Personagem em camadas: aura / cauda / corpo / roupa / cabelo.
    ============================================================ */
@@ -476,33 +476,33 @@ const WORLD = { w: 4800, h: 3200 }; // mapa 2x maior (cada dimensão dobrada)
 /* drain = Ki por segundo para manter a forma — metade do esgotamento
    antigo (vale para TODOS os gastos de Ki do jogo: carregar e manter o
    feixe, soco carregado, voar, transformar e a disputa de poderes). */
-/* Ordem das formas: Base -> Fúria -> SSJ1 -> SSJ2 -> SSJ3 -> SSJ4 (pelo
-   vermelho, cabelo preto longo) -> God -> Blue -> Blue Evolution (azul
-   royal bem mais escuro) -> Instinto Superior Incompleto (cabelo preto com
-   fios prateados) -> Instinto Superior Completo (cabelo todo prateado) ->
-   ULTRA EGO (a roxa do Vegeta, forma máxima: cabelo roxo espetado para
+/* Ordem das formas: Base -> Impulso Rubro -> Aura Dourada -> Fulgor Dourado -> Juba Solar -> Fera Ancestral (pelo
+   vermelho, cabelo preto longo) -> Coração de Fogo -> Maré Celeste -> Maré Profunda (azul
+   royal bem mais escuro) -> Reflexo Sereno (cabelo preto com
+   fios prateados) -> Reflexo Prateado (cabelo todo prateado) ->
+   SOBERBA VIOLETA (forma máxima: cabelo roxo espetado para
    cima, sobrancelhas sumidas com a testa marcada, olhos magenta e aura
-   roxa escura de destruição, como a de um Deus da Destruição). */
+   roxa escura de destruição). */
 const FORM = [
   { name: "Base",  mult: 1,   drain: 0 },
-  { name: "Fúria", mult: 1.5, drain: 1.1 },
-  { name: "SSJ1",  mult: 2.5, drain: 1.5 },
-  { name: "SSJ2",  mult: 3.5, drain: 1.9 },
-  { name: "SSJ3",  mult: 5,   drain: 2.5 },
-  { name: "SSJ4",  mult: 6,   drain: 2.8 },
-  { name: "God",   mult: 7,   drain: 3.0 },
-  { name: "Blue",  mult: 10,  drain: 3.75 },
-  { name: "Blue Evolution", mult: 14, drain: 4.6 },
-  { name: "Instinto Superior Incompleto", mult: 18, drain: 5.6, short: "Instinto Incomp." },
-  { name: "Instinto Superior Completo",   mult: 24, drain: 6.8, short: "Instinto Completo" },
-  { name: "Ultra Ego",                    mult: 32, drain: 8.2, short: "Ultra Ego" }
+  { name: "Impulso Rubro", mult: 1.5, drain: 1.1 },
+  { name: "Aura Dourada",  mult: 2.5, drain: 1.5 },
+  { name: "Fulgor Dourado",  mult: 3.5, drain: 1.9 },
+  { name: "Juba Solar",  mult: 5,   drain: 2.5 },
+  { name: "Fera Ancestral",  mult: 6,   drain: 2.8 },
+  { name: "Coração de Fogo",   mult: 7,   drain: 3.0 },
+  { name: "Maré Celeste",  mult: 10,  drain: 3.75 },
+  { name: "Maré Profunda", mult: 14, drain: 4.6 },
+  { name: "Reflexo Sereno", mult: 18, drain: 5.6, short: "Refl. Sereno" },
+  { name: "Reflexo Prateado",   mult: 24, drain: 6.8, short: "Refl. Prateado" },
+  { name: "Soberba Violeta",                    mult: 32, drain: 8.2, short: "Soberba Violeta" }
 ];
 const UNLOCK = [0, 1400, 2200, 3200, 4500, 5300, 6000, 8000, 10200, 13200, 16800, 21500]; // limiar de poder atual p/ desbloquear
 const FORM_HEX = ["#ffffff", "#ff5722", "#ffd94d", "#ffe14d", "#ffcf1f", "#ff2a4d", "#ff3d2e", "#4dd8ff", "#3d7bff", "#a9c3ea", "#eef4ff", "#e879f9"];
 const FORM_AURA = [null, "255,64,32", "255,196,0", "255,205,0", "255,180,0", "220,20,60", "255,72,28", "64,190,255", "25,75,255", "140,165,235", "205,225,255", "168,32,220"];
 function formShort(i) { return (FORM[i] && (FORM[i].short || FORM[i].name)) || "Base"; }
-/* cor dos raios de cada forma (SSJ4 carmesim, God laranja, Blue/Evolution
-   azul, Instinto prateado; SSJ dourado) */
+/* cor dos raios de cada forma (Fera Ancestral carmesim, Coração de Fogo laranja, Maré Celeste/Maré Profunda
+   azul, Reflexo prateado; dourado nas formas douradas) */
 function formBoltColor(i) {
   return i >= 11 ? "#e879f9" : i >= 9 ? "#e8f2ff" : i >= 7 ? "#b3e5fc" : i === 6 ? "#ffc4a3"
     : i === 5 ? "#ffb3c1" : i === 1 ? "#ffc9a3" : "#fff9c4";
@@ -511,7 +511,7 @@ function formFlashColor(i) {
   return i >= 11 ? "216,120,255" : i >= 9 ? "220,235,255" : i === 8 ? "120,170,255" : i === 7 ? "160,225,255"
     : i === 6 ? "255,170,140" : i === 5 ? "255,120,140" : "255,240,180";
 }
-/* A cor escolhida na tela inicial é uma só: poder, roupa (gi/faixa
+/* A cor escolhida na tela inicial é uma só: poder, roupa (uniforme/faixa
    tingidos) e anel de identificação — identidade visual de cada player. */
 const BOT_NAMES = ["Kael", "Runa", "Torin", "Zaya", "Bren", "Lira"];
 /* Cor do poder de cada guerreiro: feixe, esfera de carga e partículas */
@@ -586,7 +586,7 @@ const trees = [], rocks = [], flowers = [];
    cratera, borda, queimado, rachado, água, margem, areia,
    árvore grande, pinheiro, tronco quebrado, pedras, arbusto).
    Personagem em camadas separadas: corpo (body.webp, sem cabelo),
-   cabelo (hair.webp + hair-long.webp p/ SSJ3/SSJ4), aura
+   cabelo (hair.webp + hair-long.webp p/ Juba Solar/Fera Ancestral), aura
    (aura.webp: chama em camadas, 4 frames, tingida por forma)
    e poder (power.webp) — nenhum grudado no outro.
    ============================================================ */
@@ -829,7 +829,7 @@ function resetDestruction() {
    body.webp: corpo+roupa+rabo SEM cabelo (grade 8x4, células 256).
    hair.webp: SÓ o cabelo, nas mesmas células — transformar troca
    esta camada (cor/forma) e a aura; corpo e roupa não mudam.
-   hair-long.webp: juba longa SSJ3 (frente/costas/lado) e SSJ4
+   hair-long.webp: juba longa Juba Solar (frente/costas/lado) e Fera Ancestral
    (frente/costas), desenhada atrás do corpo + topo por cima.
    Frames: 0 parado frente, 1 costas, 2 lado, 3-6 andar frente,
    7-10 andar costas, 11-16 correr lado, 17 voar frente, 18 voar
@@ -861,7 +861,7 @@ function frameIndex(group, idx) {
    remodela a folha do cabelo em torno da cabeça (escala/inclinação/
    recorte liso) e ganha mechas próprias (drawHairExtras). Cada
    transformação troca a COR (dourado, vermelho, azul, prateado...)
-   e, nas formas especiais, o formato (juba SSJ3/SSJ4 mais estreita,
+   e, nas formas especiais, o formato (juba da Juba Solar/Fera Ancestral mais estreita,
    mais larga ou mais alta conforme o estilo) — a identidade fica.
    cap = base da cabeça sob o cabelo: "skin" (lados raspados) ou
    "hair" (massa de cabelo na cor da forma). */
@@ -877,12 +877,12 @@ const HAIR_STYLES = [
   { name: "Raspado",         kind: "buzz",   sx: .90,  sy: .30,  sideSx: .84, sideSy: .34, dy: .015, cap: "hair", capRx: .305, capTop: .58, maneW: .72, maneH: .80 }
 ];
 function hairStyleOf(e) { return HAIR_STYLES[clamp((e && e.hairStyle) | 0, 0, HAIR_STYLES.length - 1)]; }
-const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "blue", "blueevo", "uisign", "silver", "ego"];
-const HAIR_RGB = { black: [30, 30, 40], gold: [255, 205, 40], red: [238, 52, 34], blue: [64, 196, 255],
-  blueevo: [28, 72, 255], silver: [228, 238, 250], uisign: [34, 36, 48], ego: [148, 30, 205] }; // ego = roxo tírio do Ultra Ego
+const FORM_HAIR = ["black", "black", "gold", "gold", "gold", "black", "red", "azure", "deep", "serene", "silver", "violet"];
+const HAIR_RGB = { black: [30, 30, 40], gold: [255, 205, 40], red: [238, 52, 34], azure: [64, 196, 255],
+  deep: [28, 72, 255], silver: [228, 238, 250], serene: [34, 36, 48], violet: [148, 30, 205] }; // violet = roxo tírio da Soberba Violeta
 /* Variantes de cabelo por forma (recoloridas 1x, preservando luz e
    sombra do desenho aprovado) */
-const HAIR_VARIANTS = {}; // black | gold | red | blue | blueevo | silver | uisign | ego
+const HAIR_VARIANTS = {}; // black | gold | red | azure | deep | silver | serene | violet
 const LONG_VARIANTS = {}; // juba/rabo de cavalo recoloridos sob demanda
 function colorizeSheet(img, target, silverStrands) {
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -892,7 +892,7 @@ function colorizeSheet(img, target, silverStrands) {
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 12) continue;
       const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
-      if (silverStrands) { // Instinto Incompleto: preto com fios prateados
+      if (silverStrands) { // Reflexo Sereno: preto com fios prateados
         const str = clamp((lum - .13) * 4.6, 0, .95);
         d[i] = d[i] * (1 - str) + 205 * str;
         d[i + 1] = d[i + 1] * (1 - str) + 224 * str;
@@ -912,19 +912,19 @@ function longHairImg(colorName) {
   if (!TILE_IMG.hairLong.naturalWidth) return null;
   if (colorName === "gold" || colorName === "black") return TILE_IMG.hairLong; // células já douradas/pretas
   if (!LONG_VARIANTS[colorName])
-    LONG_VARIANTS[colorName] = colorizeSheet(TILE_IMG.hairLong, HAIR_RGB[colorName], colorName === "uisign");
+    LONG_VARIANTS[colorName] = colorizeSheet(TILE_IMG.hairLong, HAIR_RGB[colorName], colorName === "serene");
   return LONG_VARIANTS[colorName];
 }
 /* ---- Roupa tingida na cor escolhida ----
    A folha do corpo guarda o contorno do cabelo original; ele é
    apagado (máscara = cabelo dilatado) para os estilos menores não
-   revelarem a silhueta antiga. Depois o gi (azul escuro) e a faixa/
+   revelarem a silhueta antiga. Depois o uniforme (azul escuro) e a faixa/
    munhequeiras (laranja vivo) são tingidos na cor do jogador,
-   preservando luz e sombra; pele, rabo e botas não mudam. No SSJ4
+   preservando luz e sombra; pele, rabo e botas não mudam. Na Fera Ancestral
    o tronco/braços viram pelo vermelho e a calça/faixa mantêm a cor
    escolhida. Variantes geradas sob demanda e guardadas em cache. */
 let BODY_SRC = null, BODY_ERASE = null;
-const BODY_TINT = new Map(); // "cor:ssj4" -> canvas
+const BODY_TINT = new Map(); // "cor:fera" -> canvas
 function prepareBodySource() {
   if (BODY_SRC || !TILE_IMG.body.naturalWidth || !TILE_IMG.hair.naturalWidth) return;
   try {
@@ -958,11 +958,11 @@ function hexRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-function bodyVariant(beamIdx, ssj4) {
+function bodyVariant(beamIdx, fera) {
   prepareBodySource();
   if (!BODY_SRC) return null;
   const idx = ((beamIdx | 0) % BEAM_COLORS.length + BEAM_COLORS.length) % BEAM_COLORS.length;
-  const key = idx + ":" + (ssj4 ? 1 : 0);
+  const key = idx + ":" + (fera ? 1 : 0);
   if (BODY_TINT.has(key)) return BODY_TINT.get(key);
   const t = hexRgb(BEAM_COLORS[idx].hex), src = BODY_SRC.data, w = BODY_SRC.w, h = BODY_SRC.h;
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -974,12 +974,12 @@ function bodyVariant(beamIdx, ssj4) {
       if (a < 12 || BODY_ERASE[i]) continue;
       const r = src[p], gg = src[p + 1], b = src[p + 2];
       const lum = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
-      const gi = b > r + 6 && b >= gg - 4 && Math.max(r, gg, b) < 175; // gi azul escuro
+      const uniforme = b > r + 6 && b >= gg - 4 && Math.max(r, gg, b) < 175; // uniforme azul escuro
       const faixa = r > 140 && b < 100 && r - gg > 45 && (r - b) > .55 * r && (gg - b) > .30 * (r - b); // faixa/munhequeira laranja vivo
       let nr = r, ng = gg, nb = b;
       const frameIdx = frameRow * 8 + (x >> 8);
       const deitado = (frameIdx >= 20 && frameIdx <= 22) || frameIdx === 30;
-      if (gi && !(ssj4 && cellY < 138 && !deitado)) { // SSJ4: tronco vira pelo, calça mantém a cor
+      if (uniforme && !(fera && cellY < 138 && !deitado)) { // Fera Ancestral: tronco vira pelo, calça mantém a cor
         const f = Math.min(1.12, .30 + lum * 2.6);
         nr = Math.min(255, t[0] * f); ng = Math.min(255, t[1] * f); nb = Math.min(255, t[2] * f);
       } else if (faixa) {
@@ -987,10 +987,10 @@ function bodyVariant(beamIdx, ssj4) {
         nr = r * .2 + Math.min(255, t[0] * f) * .8;
         ng = gg * .2 + Math.min(255, t[1] * f) * .8;
         nb = b * .2 + Math.min(255, t[2] * f) * .8;
-      } else if (ssj4) { // pelo vermelho: pele abaixo do queixo, gi do tronco e cauda
+      } else if (fera) { // pelo vermelho: pele abaixo do queixo, uniforme do tronco e cauda
         const skin = r > 140 && gg > 80 && b < 195 && r > b + 35 && cellY > 138;
         const tail = r > gg + 24 && gg > b + 8 && r < 205 && r > 70 && cellY > 130;
-        if (skin || gi || tail) {
+        if (skin || uniforme || tail) {
           const f = skin ? .42 + lum * .85 : .5 + lum * 1.7;
           nr = Math.min(255, 198 * f); ng = Math.min(255, 34 * f); nb = Math.min(255, 46 * f);
         }
@@ -1007,11 +1007,11 @@ TILE_IMG.hair.addEventListener("load", () => {
   HAIR_VARIANTS.black = TILE_IMG.hair;
   HAIR_VARIANTS.gold = colorizeSheet(TILE_IMG.hair, HAIR_RGB.gold);
   HAIR_VARIANTS.red = colorizeSheet(TILE_IMG.hair, HAIR_RGB.red);
-  HAIR_VARIANTS.blue = colorizeSheet(TILE_IMG.hair, HAIR_RGB.blue);
-  HAIR_VARIANTS.blueevo = colorizeSheet(TILE_IMG.hair, HAIR_RGB.blueevo);
+  HAIR_VARIANTS.azure = colorizeSheet(TILE_IMG.hair, HAIR_RGB.azure);
+  HAIR_VARIANTS.deep = colorizeSheet(TILE_IMG.hair, HAIR_RGB.deep);
   HAIR_VARIANTS.silver = colorizeSheet(TILE_IMG.hair, HAIR_RGB.silver);
-  HAIR_VARIANTS.uisign = colorizeSheet(TILE_IMG.hair, null, true);
-  HAIR_VARIANTS.ego = colorizeSheet(TILE_IMG.hair, HAIR_RGB.ego); // Ultra Ego: só a camada do cabelo muda de cor
+  HAIR_VARIANTS.serene = colorizeSheet(TILE_IMG.hair, null, true);
+  HAIR_VARIANTS.violet = colorizeSheet(TILE_IMG.hair, HAIR_RGB.violet); // Soberba Violeta: só a camada do cabelo muda de cor
   prepareBodySource();
   if (typeof refreshMenuPreview === "function") refreshMenuPreview();
 });
@@ -1048,7 +1048,7 @@ function drawHeadCap(g, style, colorName, head, ay, D, dir) {
    entrada em V, mecha na testa, cortinas lisas, mechas selvagens. */
 function drawHairLock(g, x, y, w, len, angle, colorName, D) {
   const base = HAIR_RGB[colorName] || HAIR_RGB.black;
-  const light = colorName === "uisign" ? [205, 224, 248]
+  const light = colorName === "serene" ? [205, 224, 248]
     : base.map(v => Math.min(255, v + (255 - v) * .30));
   const dark = base.map(v => Math.round(v * .45));
   g.save();
@@ -1118,8 +1118,8 @@ function drawHairExtras(g, style, colorName, head, ay, D, dir, frameIdx) {
       break;
   }
 }
-/* Rosto do ULTRA EGO (referência: o Vegeta roxo): sobrancelhas SUMIDAS,
-   osso da testa saliente/marcado (igual ao SSJ3) e olhos MAGENTA com
+/* Rosto da SOBERBA VIOLETA (forma máxima roxa): sobrancelhas SUMIDAS,
+   osso da testa saliente/marcado (igual à Juba Solar) e olhos MAGENTA com
    pupila preta. É uma camada desenhada por cima do corpo, só nesta
    forma; o cabelo continua sendo a camada separada de sempre. */
 function drawEgoFace(g, head, ay, D, dir) {
@@ -1168,12 +1168,12 @@ function drawWarrior(e, frameIdx, form, D, g) {
   const colorName = FORM_HAIR[form] || "black";
   const headCx = (head[0] + head[2] / 2 - .5) * D, headTop = (head[1] - ay) * D;
   const lying = frameIdx >= 20 && frameIdx <= 22;
-  const longForm = form === 4 ? "ssj3" : form === 5 ? "ssj4" : null;
+  const longForm = form === 4 ? "juba" : form === 5 ? "fera" : null;
   if (longForm && TILE_IMG.hairLong.naturalWidth) {
-    let cell = longForm === "ssj3" ? (dir === "B" ? 1 : dir === "S" ? 2 : 0)
-      : (dir === "B" ? 4 : 3); // SSJ4 lado usa a juba da frente, mais estreita
+    let cell = longForm === "juba" ? (dir === "B" ? 1 : dir === "S" ? 2 : 0)
+      : (dir === "B" ? 4 : 3); // Fera Ancestral lado usa a juba da frente, mais estreita
     const mh = D * (lying ? .60 : .74) * style.maneH;
-    const mw = D * (lying ? .60 : .74) * (dir === "S" && longForm === "ssj4" ? .66 : dir === "S" ? .86 : .98) * style.maneW;
+    const mw = D * (lying ? .60 : .74) * (dir === "S" && longForm === "fera" ? .66 : dir === "S" ? .86 : .98) * style.maneW;
     g.save();
     g.translate(headCx, headTop + D * .04);
     if (lying) g.rotate(-1.25); // voando deitado: juba esvoaça para trás
@@ -1207,8 +1207,8 @@ function drawWarrior(e, frameIdx, form, D, g) {
   if (hairImg && (hairImg.naturalWidth || hairImg.width)) {
     let sx = dir === "S" && style.sideSx ? style.sideSx : style.sx;
     let sy = dir === "S" && style.sideSy ? style.sideSy : style.sy;
-    sy *= form === 3 ? 1.07 : form === 1 ? 1.06 : 1; // SSJ2 mais afiado; Fúria levanta um pouco
-    if (form === 11) { sy *= 1.26; sx *= .97; } // Ultra Ego: cabelo roxo espetado bem para cima (identidade do estilo fica)
+    sy *= form === 3 ? 1.07 : form === 1 ? 1.06 : 1; // Fulgor Dourado mais afiado; Impulso Rubro levanta um pouco
+    if (form === 11) { sy *= 1.26; sx *= .97; } // Soberba Violeta: cabelo roxo espetado bem para cima (identidade do estilo fica)
     const headBot = (head[1] + head[3] - ay) * D, hhD = head[3] * D, hwD = head[2] * D;
     g.save();
     if (style.kind === "smooth" || style.kind === "pony" || style.kind === "buzz") {
@@ -1279,17 +1279,17 @@ function drawFx(kind, colorIdx, x, y, w, h, rot, alpha, anchorY, flipY) {
    cabelo e esta camada — corpo e roupa não mudam. */
 const AURA_PALETTES = {
   form0:  [[255,170,0],[255,220,90],[255,252,220]],   // base (acima de 100% / voo rápido)
-  form1:  [[175,8,0],[255,60,20],[255,222,170]],      // Fúria vermelha
-  form2:  [[225,135,0],[255,200,20],[255,250,200]],   // SSJ1 dourada
-  form3:  [[235,155,0],[255,215,40],[255,255,225]],   // SSJ2 dourada (+ raios)
-  form4:  [[215,115,0],[255,185,10],[255,246,190]],   // SSJ3 dourada intensa
-  form5:  [[145,0,35],[225,20,60],[255,205,215]],     // SSJ4 carmesim
-  form6:  [[185,22,5],[255,80,35],[255,228,200]],     // God vermelha
-  form7:  [[0,92,235],[45,185,255],[230,250,255]],    // Blue azul-ciano
-  form8:  [[0,24,170],[25,80,255],[205,232,255]],     // Blue Evolution azul escuro
-  form9:  [[68,52,195],[140,165,235],[245,248,255]],  // Instinto Incompleto prata/roxo
-  form10: [[100,122,195],[190,215,250],[255,255,255]],// Instinto Completo prateada
-  form11: [[52,0,105],[148,30,220],[242,205,255]],   // Ultra Ego: roxo escuro de destruição
+  form1:  [[175,8,0],[255,60,20],[255,222,170]],      // Impulso Rubro vermelho
+  form2:  [[225,135,0],[255,200,20],[255,250,200]],   // Aura Dourada dourada
+  form3:  [[235,155,0],[255,215,40],[255,255,225]],   // Fulgor Dourado dourado (+ raios)
+  form4:  [[215,115,0],[255,185,10],[255,246,190]],   // Juba Solar dourada intensa
+  form5:  [[145,0,35],[225,20,60],[255,205,215]],     // Fera Ancestral carmesim
+  form6:  [[185,22,5],[255,80,35],[255,228,200]],     // Coração de Fogo vermelha
+  form7:  [[0,92,235],[45,185,255],[230,250,255]],    // Maré Celeste azul-ciano
+  form8:  [[0,24,170],[25,80,255],[205,232,255]],     // Maré Profunda azul escuro
+  form9:  [[68,52,195],[140,165,235],[245,248,255]],  // Reflexo Sereno prata/roxo
+  form10: [[100,122,195],[190,215,250],[255,255,255]],// Reflexo Prateado prateada
+  form11: [[52,0,105],[148,30,220],[242,205,255]],   // Soberba Violeta: roxo escuro de destruição
   ki:     [[18,150,70],[110,255,170],[240,255,245]],  // enchendo o Ki (verde)
   punch:  [[230,140,0],[255,205,80],[255,250,220]]
 };
@@ -1376,7 +1376,7 @@ function updateDummy(dt) {
   DUMMY.flash = Math.max(0, DUMMY.flash - dt * 6);
 }
 /* EVENTO ALEATÓRIO — DESTRUIÇÃO DO PLANETA: a cada CHOQUE DE PODERES
-   entre FORTES (Blue+ dos dois lados) há 30% de chance de o planeta
+   entre FORTES (Maré Celeste+ dos dois lados) há 30% de chance de o planeta
    não aguentar. Choque de fracos nunca dispara. 1ª vez: o mapa
    inteiro vira pedra escura rachada com LAVA (lagos viram poças de
    lava, árvores/pedras destruídas), todo mundo morre e volta
@@ -1398,7 +1398,7 @@ let planetDoom = null; // { t, blastT, crackT, boltT, rumbleT, msgStage, countSt
 let planetOver = false; // explosão total já aconteceu: ninguém volta
 let doomCracks = []; // rachaduras de lava se espalhando: { pts, w, born }
 let gameOverShowT = 0; // contagem local p/ mostrar a tela de fim de jogo
-const PLANET_CHANCE = .30; // 30% por choque FORTE (Blue+ dos dois lados), nas duas etapas
+const PLANET_CHANCE = .30; // 30% por choque FORTE (Maré Celeste+ dos dois lados), nas duas etapas
 const DOOM_DURATION = 60; // segundos de destruição lenta até a explosão total
 function doomProgress() { return planetDoom ? clamp(planetDoom.t / DOOM_DURATION, 0, 1) : planetOver ? 1 : 0; }
 function resetPlanet() {
@@ -1858,7 +1858,7 @@ function effPower(e) { return e.bpCur * FORM[e.form].mult; }
    carregado no máximo segurado até o fim tira ~46-49% do HP (fatia
    grande, nunca mata um igual de vida cheia num hit só). Quem é
    MUITO mais forte continua batendo muito mais forte (damageRatio +
-   HP menor do fraco): Blue contra base mata em 2 socos, e o fraco
+   HP menor do fraco): Maré Celeste contra base mata em 2 socos, e o fraco
    quase não arranha o forte. Transformar preserva a FRAÇÃO do HP
    (syncMaxHp com preserveFrac); ganhar poder base só aumenta o teto,
    sem curar. */
@@ -1911,11 +1911,11 @@ function overchargeAmt(e) { return clamp((powerPct(e) - 1) / (OVERCHARGE_MAX - 1
 function overAuraHex(e) { return e.form > 0 ? FORM_HEX[e.form] : "#fff59d"; }
 /* Escala visual do poder carregado conforme o poder de luta atual — curva
    bem mais íngreme: sem transformar (poder ~620) o máximo é BEM pequeno
-   (~0,34x, feixe de ~21px); base no teto ~0,42x; SSJ1 ~0,85x; SSJ3 ~1,54x;
-   SSJ4 ~1,8x; God ~2,0x; e o Blue ~2,55x (feixe de ~122px, quase 6x o da
-   base). Acima do Blue a curva continua, mas com retorno decrescente para
-   não estourar a tela: Blue Evolution ~2,9x, Instinto Incompleto ~3,3x e
-   Instinto Completo ~3,7x e Ultra Ego ~4,1x — cada forma nova se destaca da anterior.
+   (~0,34x, feixe de ~21px); base no teto ~0,42x; Aura Dourada ~0,85x; Juba Solar ~1,54x;
+   Fera Ancestral ~1,8x; Coração de Fogo ~2,0x; e a Maré Celeste ~2,55x (feixe de ~122px, quase 6x o da
+   base). Acima da Maré Celeste a curva continua, mas com retorno decrescente para
+   não estourar a tela: Maré Profunda ~2,9x, Reflexo Sereno ~3,3x e
+   Reflexo Prateado ~3,7x e Soberba Violeta ~4,1x — cada forma nova se destaca da anterior.
    Dá para ver a força da pessoa no tamanho da esfera, da espessura do
    feixe, dos anéis e da bola de energia. */
 function powerScale(e) {
@@ -2313,7 +2313,7 @@ function toast(msg) {
    desenhadas com o mesmo drawWarrior do jogo: estilo, cor da roupa
    e cor de cada forma exatamente como vão ficar na partida. */
 const hairBtnCanvases = [], previewFormCanvases = [];
-const PREVIEW_FORMS = [[0, "Base"], [2, "SSJ1"], [4, "SSJ3"], [7, "Blue"], [10, "Instinto"], [11, "Ultra Ego"]];
+const PREVIEW_FORMS = [[0, "Base"], [2, "Aura Dourada"], [4, "Juba Solar"], [7, "Maré Celeste"], [10, "Reflexo Prateado"], [11, "Soberba Violeta"]];
 function drawPreview(canvas, styleIdx, form, D, cx, cy) {
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
@@ -2403,7 +2403,7 @@ $("srcBtn").addEventListener("click", async () => { ensureAudio(); sfx("click");
     }
   } catch (e) { }
   const blob = new Blob([html], { type: "text/html" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mini-sayans.html"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mini-guerreiros.html"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
 $("copyCodeBtn").addEventListener("click", async () => { ensureAudio(); sfx("click");
@@ -2414,7 +2414,7 @@ $("copyCodeBtn").addEventListener("click", async () => { ensureAudio(); sfx("cli
 
 function playerName() {
   const n = $("nameInput").value.trim().slice(0, 14);
-  return n || "Sayan" + Math.floor(rand(10, 99));
+  return n || "Guerreiro" + Math.floor(rand(10, 99));
 }
 function enterGame() {
   // zera os contadores de toque: apertar teclas no menu não vira soco ao entrar
@@ -2492,7 +2492,8 @@ function startGuest(code) {
 }
 
 /* ---------------- Multiplayer P2P (PeerJS) ---------------- */
-const PEER_PREFIX = "mini-sayans-v1-";
+const PEER_PREFIX = "mini-guerreiros-v1-";
+const PEER_PREFIX_OLD = "mini-sayans-v1-"; // salas de clientes da versão anterior
 function genCode() {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let s = "";
   for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
@@ -2558,7 +2559,7 @@ function hostAccept(conn) {
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "hello") {
       if (entities.filter(e => !e.isBot).length >= 4) { conn.send({ type: "full" }); setTimeout(() => conn.close(), 300); return; }
-      const e = makeEntity(String(msg.name || "Sayan").slice(0, 14), false, 1000,
+      const e = makeEntity(String(msg.name || "Guerreiro").slice(0, 14), false, 1000,
         clamp(msg.bcol | 0, 0, BEAM_COLORS.length - 1), clamp(msg.hstyle | 0, 0, HAIR_STYLES.length - 1));
       entities.push(e); conns.set(conn, e.id);
       if (coopBotsFill && entities.length > 4) { // amigo entrou: um bot cede a vaga
@@ -2596,10 +2597,10 @@ $("btnJoin").addEventListener("click", () => {
   if (!peerReady()) { setStatus("Multiplayer indisponível agora (PeerJS não carregou). Jogue sozinho contra os bots!", true); return; }
   setStatus("Conectando à sala " + code + "…"); $("btnJoin").disabled = true;
   peer = new Peer();
-  let settled = false;
+  let settled = false, triedOld = false;
   const fail = m => { if (!settled) { settled = true; $("btnJoin").disabled = false; setStatus(m, true); } };
-  peer.on("open", () => {
-    hostConn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
+  const connectTo = prefix => {
+    hostConn = peer.connect(prefix + code.toLowerCase(), { reliable: true });
     hostConn.on("open", () => hostConn.send({ type: "hello", name: playerName(), bcol: selBeamColor, hstyle: selHairStyle }));
     hostConn.on("data", msg => {
       if (!msg) return;
@@ -2615,10 +2616,14 @@ $("btnJoin").addEventListener("click", () => {
       else fail("Não consegui entrar. Confira o código e se seu amigo criou a sala.");
     });
     hostConn.on("error", () => fail("Erro de conexão. Confira o código e tente de novo."));
+  };
+  peer.on("open", () => connectTo(PEER_PREFIX));
+  peer.on("error", err => {
+    if (err.type === "peer-unavailable" && !triedOld && !settled) { triedOld = true; connectTo(PEER_PREFIX_OLD); return; }
+    fail(err.type === "peer-unavailable"
+      ? "Sala não encontrada. Confira o código — seu amigo precisa criar a sala primeiro."
+      : "Erro de conexão (" + err.type + "). Tente de novo ou jogue sozinho.");
   });
-  peer.on("error", err => fail(err.type === "peer-unavailable"
-    ? "Sala não encontrada. Confira o código — seu amigo precisa criar a sala primeiro."
-    : "Erro de conexão (" + err.type + "). Tente de novo ou jogue sozinho."));
   setTimeout(() => fail("Demorou demais para conectar. Confira o código ou jogue sozinho."), 15000);
 });
 
@@ -3382,7 +3387,7 @@ function checkUnlock(e) {
 /* Transformação: durante TODA a sequência o personagem fica INVULNERÁVEL
    (damage/launchBody/deflectHit cuidam disso). A PRIMEIRA vez de cada
    jogador em cada forma é dramática igual ao anime: demora bem mais
-   (~2,8s na Fúria até ~5,2s no Ultra Ego, com raios roxos), com vários raios caindo, chão
+   (~2,8s no Impulso Rubro até ~5,2s na Soberba Violeta, com raios roxos), com vários raios caindo, chão
    rachando/destruindo, pedras levitando, flashes em etapas e a explosão
    de aura no pico — quando o cabelo muda. Nas próximas vezes na mesma
    forma é bem mais rápido (~1,0-1,4s). Voltar à base é instantâneo. */
@@ -3491,7 +3496,7 @@ function updateTransform(e, dt) {
     pushEvent({ k: "ring", x: e.x, y: e.y - 42 - e.z * 46, c: FORM_HEX[target] });
     if (first) pushEvent({ k: "ring", x: e.x, y: e.y + 4, c: "#ffffff" });
     pushEvent({ k: "hit", x: e.x, y: e.y - 44 - e.z * 46, c: FORM_HEX[target], n: (first ? 48 : 24) + target * (first ? 14 : 9), snd: "transform" });
-    if (target === 11) { // Ultra Ego: explosão roxa de destruição no pico
+    if (target === 11) { // Soberba Violeta: explosão roxa de destruição no pico
       pushEvent({ k: "boom", x: e.x, y: e.y - 44 - e.z * 46, big: true, cidx: 3 });
       pushEvent({ k: "ring", x: e.x, y: e.y - 44 - e.z * 46, c: "#e879f9" });
     }
@@ -3846,7 +3851,7 @@ function chargedPunch(e, ch) {
       /* Bem carregado: sai VOANDO pelo mapa, arrastando e destruindo o chão,
          até cair numa nuvem de poeira. A DISTÂNCIA escala com o poder de
          luta de quem bate: sem transformar o arremesso é bem menor
-         SSJ1 arremessa quase o dobro, e o Blue mais de 3,5x, com rastro,
+         Aura Dourada arremessa quase o dobro, e a Maré Celeste mais de 3,5x, com rastro,
          poeira e cratera proporcionais (crashPower). A diferença de poder
          p/ o alvo também pesa (ratio), mas quem manda é a força do
          atacante. (Expoente menor que o da escala visual do feixe, para o
@@ -4219,7 +4224,7 @@ function startClash(a, b) {
   if (mode !== "guest") addFeed("CHOQUE DE PODERES: " + a.name + " x " + b.name + "!");
   cam.shake = Math.max(cam.shake, 10);
   /* 30% de destruir o planeta — SÓ em choque entre FORTES: os dois
-     lados em Blue ou acima (Blue, Evolution, Instinto, Ultra Ego) ou
+     lados em Maré Celeste ou acima (Maré Celeste, Maré Profunda, Reflexo, Soberba Violeta) ou
      com poder de luta equivalente. Choque de fracos NUNCA destrói o
      mapa; durante os 60s da morte do planeta não sorteia de novo. */
   const strongSide = e => e.form >= 7 || effPower(e) >= 65000;
@@ -5867,7 +5872,7 @@ function drawCrater(C, idx) {
 
 /* ---- Personagem em camadas separadas (estilo do conceito aprovado) ----
    Guerreiro anime sério em miniatura: cabeça pequena, corpo musculoso,
-   cabelo bem espetado, armadura/gi, cauda. Nada de chibi.
+   cabelo bem espetado, armadura/uniforme, cauda. Nada de chibi.
    Ordem das camadas: sombra -> aura (tilesheet de chama) -> juba ->
    corpo/roupa/rabo (tilesheet) -> cabelo (tilesheet).
    Transformar muda SÓ a camada do cabelo e a aura. Corpo e roupas idênticos. */
@@ -5944,7 +5949,7 @@ function drawAuraLayer(e, x, by, t) {
     const sy = cy + h * (.2 - cyc * .95);
     const a = Math.sin(cyc * Math.PI) * alpha;
     ctx.save(); ctx.globalAlpha = a;
-    if (effForm >= 8 && i % 2 === 0) { // estrela de 4 pontas: Evolution e Instinto
+    if (effForm >= 8 && i % 2 === 0) { // estrela de 4 pontas: Maré Profunda e Reflexo
       const r = 2.4 + (Math.sin(seed * 5.7) * .5 + .5) * 3.4;
       ctx.fillStyle = effForm === 11 ? "#e879f9" : effForm >= 9 && i % 4 === 0 ? "#c9b8ff" : "#ffffff";
       ctx.beginPath();
@@ -5958,7 +5963,7 @@ function drawAuraLayer(e, x, by, t) {
     }
     ctx.restore();
   }
-  if (effForm === 9) for (let i = 0; i < 5; i++) { // vapor de calor do Instinto Incompleto
+  if (effForm === 9) for (let i = 0; i < 5; i++) { // vapor de calor do Reflexo Sereno
     const seed = i * 53.3 + e.id * 47.9;
     const cyc = (t * .34 + seed * .37) % 1;
     const sx = x + Math.sin(seed) * w * .36 + Math.sin(t * 2.2 + seed) * 6;
@@ -5992,9 +5997,9 @@ function drawAuraLayer(e, x, by, t) {
     }
     ctx.restore();
   }
-  // raios elétricos estalando ao redor: SSJ2 é o clássico (muitos e
-  // longos), SSJ3/Blue/Evolution têm alguns; SSJ4 troca pela chama
-  // carmesim e o Instinto pelos brilhos. Transformando/disputando,
+  // raios elétricos estalando ao redor: Fulgor Dourado é o clássico (muitos e
+  // longos), Juba Solar/Maré Celeste/Maré Profunda têm alguns; Fera Ancestral troca pela chama
+  // carmesim e o Reflexo pelos brilhos. Transformando/disputando,
   // qualquer forma solta raios.
   const boltN = effForm === 11 ? (e.transT > 0 ? 7 : 4)
     : effForm === 5 || effForm >= 9 ? (e.transT > 0 ? 4 : 0)
@@ -6072,7 +6077,7 @@ function drawGuardPose(e, x, by, t) {
   arm(1); arm(-1);
   ctx.restore();
 }
-function drawSayan(e, t) {
+function drawFighter(e, t) {
   // arco do arremesso: o corpo sobe voando e desce arrastando até a poeira
   const airH = e.crashT > 0 && e.crashDur > 0
     ? Math.sin(clamp(1 - e.crashT / e.crashDur, 0, 1) * Math.PI) : 0;
@@ -6205,9 +6210,9 @@ function drawSayan(e, t) {
   drawAuraLayer(e, x, by, t); // CAMADA AURA (efeito separado)
 
   {
-    // SSJ4 e Blue Evolution são mais musculosos: só mais LARGOS — a altura
+    // Fera Ancestral e Maré Profunda são mais musculosos: só mais LARGOS — a altura
     // do corpo é a mesma em qualquer forma/estado (sem pulo de tamanho).
-    const bulkW = drawForm === 11 ? 1.10 : drawForm === 5 ? 1.06 : drawForm === 8 ? 1.09 : 1; // Ultra Ego: músculos mais definidos
+    const bulkW = drawForm === 11 ? 1.10 : drawForm === 5 ? 1.06 : drawForm === 8 ? 1.09 : 1; // Soberba Violeta: músculos mais definidos
     const D = 118; // célula da tilesheet desenhada (guerreiro ~92px)
     ctx.save();
     ctx.translate(x + e.faceX * lunge + (jitter ? rand(-jitter, jitter) : 0), by + 3);
@@ -6573,7 +6578,7 @@ function drawBeam(e, t) {
   // ANÉIS GRANDES viajando em sequência — a assinatura visual da referência
   {
     const spacing = 76, speed = 920;
-    const ringH = (28 + charge * 92 * ps) * (clashing ? 1.12 : 1); // anéis escalam com o poder (base ~59px, Blue ~263px)
+    const ringH = (28 + charge * 92 * ps) * (clashing ? 1.12 : 1); // anéis escalam com o poder (base ~59px, Maré Celeste ~263px)
     for (let d = (t * speed + e.id * 47) % spacing; d < len + spacing * .4; d += spacing) {
       const fade = clamp(Math.min(d / 64 + .25, (len - d) / 56 + .3), 0, 1);
       if (fade <= .02) continue;
@@ -6876,7 +6881,7 @@ function render(t) {
   });
   if (DUMMY.active && inView(DUMMY.x, DUMMY.y, 170))
     drawables.push({ y: DUMMY.y + 6, fn: () => drawDummy(t) });
-  entities.forEach(e => drawables.push({ y: e.y + (e.flying ? 4000 : 0), fn: () => drawSayan(e, t) }));
+  entities.forEach(e => drawables.push({ y: e.y + (e.flying ? 4000 : 0), fn: () => drawFighter(e, t) }));
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
   drawMountains(vx0, vy0, vx1, vy1, true); // cordilheira do sul na frente
   drawBoomFx(); // rachaduras do impacto no pedregulho (mundo)
@@ -7067,7 +7072,7 @@ function updateHud() {
     $("nextForm").textContent = me.bpBase * OVERCHARGE_MAX < need
       ? "Próxima forma (" + FORM[me.unlocked + 1].name + " ×" + FORM[me.unlocked + 1].mult.toLocaleString("pt-BR") + "): apanhe ou treine no boneco (centro) p/ base " + need.toLocaleString("pt-BR")
       : "Segure CARREGAR KI até " + need.toLocaleString("pt-BR") + " p/ desbloquear " + FORM[me.unlocked + 1].name + "!";
-  } else $("nextForm").textContent = "Todas as formas desbloqueadas — até o ULTRA EGO ×32!";
+  } else $("nextForm").textContent = "Todas as formas desbloqueadas — até a SOBERBA VIOLETA ×32!";
   $("btnTrans").classList.toggle("locked", me.unlocked === 0);
   $("btnGuard").classList.toggle("guarding", !!me.guarding);
   $("btnGuard").classList.toggle("locked", me.ki <= 0); // sem Ki não defende
@@ -7218,7 +7223,7 @@ function drawMinimap() {
 /* ---------------- Loop principal ---------------- */
 function initDemo() {
   entities = []; nextId = 1; resetDummy(false); resetPlanet(); // menu: sem boneco, só a demo
-  const demoBp = [6500, 11000, 18000, 23000], demoForm = [5, 8, 10, 11]; // SSJ4, Blue Evolution, Instinto Completo e Ultra Ego
+  const demoBp = [6500, 11000, 18000, 23000], demoForm = [5, 8, 10, 11]; // Fera Ancestral, Maré Profunda, Reflexo Prateado e Soberba Violeta
   for (let i = 0; i < 4; i++) {
     const e = makeEntity(BOT_NAMES[i], true, demoBp[i], [0, 1, 3, 6][i], [4, 1, 3, 2][i]);
     e.unlocked = FORM.length - 1; e.form = demoForm[i]; syncMaxHp(e, true); e.ki = 100;
@@ -7235,7 +7240,7 @@ function frame(ts) {
   try { frameBody(ts); }
   catch (err) { // um erro num frame não congela o jogo; registra e segue
     lastTs = ts;
-    if (++frameErrCount <= 5) console.error("Mini Sayans: erro no frame (jogo continua):", err);
+    if (++frameErrCount <= 5) console.error("Mini Guerreiros: erro no frame (jogo continua):", err);
   }
 }
 function frameBody(ts) {
