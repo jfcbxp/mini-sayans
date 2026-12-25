@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Mini Sayans 3D</title>
+<title>Mini Guerreiros 3D</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -241,7 +241,7 @@
   <div class="loadAura" aria-hidden="true"></div>
   <div class="loadPanel">
     <div class="eyebrow">Arena de batalha 3D</div>
-    <h1>MINI <span>SAYANS</span></h1>
+    <h1>MINI<br><span>GUERREIROS</span></h1>
     <div class="sub">Prepare-se para voar, transformar-se e disputar poderes em uma arena que pode ser destruída.</div>
     <div class="loadMeta"><span id="loadStage">Preparando o planeta</span><span id="loadPct">0%</span></div>
     <div id="loadbar" role="progressbar" aria-label="Carregamento do jogo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadfill"></div></div>
@@ -253,12 +253,12 @@
 <div id="menu" class="hidden">
   <section id="menuHero" aria-hidden="true">
     <div class="eyebrow">Arena 3D · Solo e Coop</div>
-    <h1>MINI<br><span>SAYANS</span></h1>
+    <h1>MINI<br><span>GUERREIROS</span></h1>
     <p>Lute, voe e transforme-se — e tente não explodir o planeta.</p>
     <div class="menuChips"><span>12 formas</span><span>Destruição permanente</span><span>Coop até 4</span></div>
   </section>
   <div id="menuCard">
-    <h1 class="mobileTitle">MINI <span>SAYANS</span> 3D</h1>
+    <h1 class="mobileTitle">MINI <span>GUERREIROS</span> 3D</h1>
     <h1 class="desktopTitle">PREPARE-SE</h1>
     <div class="tag">Personalize seu guerreiro e entre na arena.</div>
     <div class="lbl"><b>01</b> Seu nome</div>
@@ -388,7 +388,7 @@ return {ACESFilmicToneMapping:re,AddEquation:Ae,AddOperation:le,AdditiveBlending
 <script src="kaykit-data.js"></script>
 <script>
 'use strict';
-/* ================= Mini Sayans 3D (v3) ================= */
+/* ================= Mini Guerreiros 3D (v3) ================= */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -400,19 +400,19 @@ const COLOR_NAMES=['Azul','Dourado','Vermelho','Roxo','Verde','Rosa','Ciano'];
 const HAIR_STYLES=['Ninja — cabelo longo']; /* asset tem 1 cabelo; cor muda com a forma */
 const FORMS=[
  {name:'Base',mult:1,need:0,hair:0x181818,aura:0x9fd8ff,mane:0},
- {name:'Fúria',mult:1.5,need:1400,hair:0x181818,aura:0xff3b30,mane:0},
- {name:'SSJ1',mult:2.5,need:2200,hair:0xffd83d,aura:0xffd83d,mane:0},
- {name:'SSJ2',mult:3.5,need:3200,hair:0xffe45c,aura:0xffe45c,mane:0,arcs:true},
- {name:'SSJ3',mult:5,need:4500,hair:0xffd83d,aura:0xffd83d,mane:1},
- {name:'SSJ4',mult:6,need:5300,hair:0x141414,aura:0xd81f3c,mane:1,fur:true},
- {name:'God',mult:7,need:6000,hair:0xff2e2e,aura:0xff2e2e,mane:0},
- {name:'Blue',mult:10,need:8000,hair:0x2ec5ff,aura:0x2ec5ff,mane:0},
- {name:'Blue Evolution',mult:14,need:10200,hair:0x1440d8,aura:0x1a3fd0,mane:0,bulk:1.12},
- {name:'Instinto Incompleto',mult:18,need:13200,hair:0x2a2a3a,aura:0xb9c8ff,mane:0,arcs:true},
- {name:'Instinto Completo',mult:24,need:16800,hair:0xe8ecf5,aura:0xdfe8ff,mane:0,arcs:true},
- {name:'Ultra Ego',mult:32,need:21500,hair:0x8a2be2,aura:0x6a0dad,mane:0,ego:true},
+ {name:'Impulso Rubro',mult:1.5,need:1400,hair:0x181818,aura:0xff3b30,mane:0},
+ {name:'Aura Dourada',mult:2.5,need:2200,hair:0xffd83d,aura:0xffd83d,mane:0},
+ {name:'Fulgor Dourado',mult:3.5,need:3200,hair:0xffe45c,aura:0xffe45c,mane:0,arcs:true},
+ {name:'Juba Solar',mult:5,need:4500,hair:0xffd83d,aura:0xffd83d,mane:1},
+ {name:'Fera Ancestral',mult:6,need:5300,hair:0x141414,aura:0xd81f3c,mane:1,fur:true},
+ {name:'Coração de Fogo',mult:7,need:6000,hair:0xff2e2e,aura:0xff2e2e,mane:0},
+ {name:'Maré Celeste',mult:10,need:8000,hair:0x2ec5ff,aura:0x2ec5ff,mane:0},
+ {name:'Maré Profunda',mult:14,need:10200,hair:0x1440d8,aura:0x1a3fd0,mane:0,bulk:1.12},
+ {name:'Reflexo Sereno',mult:18,need:13200,hair:0x2a2a3a,aura:0xb9c8ff,mane:0,arcs:true},
+ {name:'Reflexo Prateado',mult:24,need:16800,hair:0xe8ecf5,aura:0xdfe8ff,mane:0,arcs:true},
+ {name:'Soberba Violeta',mult:32,need:21500,hair:0x8a2be2,aura:0x6a0dad,mane:0,soberba:true},
 ];
-const BOT_NAMES=['Kaito','Ryu','Vegeta Jr','Brolyto','Gohanzo','Trunksy','Piccolo Jr','Krilin'];
+const BOT_NAMES=['Kaito','Rian','Dario','Breno','Gael','Tomas','Piero','Kiko'];
 let scene,camera,renderer,clock,sun,hemi,fillLight,skyMat,groundMesh,waterMesh;
 const SUN_DIR=V3(65,105,-55).normalize(); /* direcao unica sol/lua: updateEnv gira, todos leem */
 let fighters=[],beams=[],balls=[],particles=[],decals=[],ripples=[],trees=[],rocks=[],clouds=[];
@@ -854,7 +854,7 @@ function _chHairMat() {
     metalness: 0.08 });
 }
 function _chFlameMat(colorHex, strength, seed) {
-  /* Aura v3 estilo Kakarot/Sparking (shader proprio, sem copiar assets): chama
+  /* Aura v3 (shader proprio, sem copiar assets): chama
      alta e pontuda, linguas subindo rapido, nucleo claro perto do corpo,
      borda saturada da cor da forma, streaks verticais e fresnel forte.
      Deslocamento no vertex cria a silhueta espetada; fragment corta buracos
@@ -1907,7 +1907,7 @@ function buildFlowers(){
   scene.add(stems);scene.add(heads);
 }
 /* ===== Cenario KayKit Forest (CC0, Kay Lousberg - kaylousberg.com) =====
-   Modelos em kaykit-data.js (base64, padrao warrior-data): 1 InstancedMesh
+   Modelos em kaykit-data.js (base64, padrao ninja-data): 1 InstancedMesh
    por tipo, 1 material/atlas compartilhado, geometria montada direto dos
    arrays (sem GLTFLoader nem rede). Se o arquivo faltar, cai pra cone
    procedural pra arvore/pedra continuarem quebráveis (nunca trava o boot). */
@@ -2583,7 +2583,7 @@ function spike(len, rad, color) {
   m.geometry.translate(0, -len / 2, 0);
   m.castShadow = true; return m;
 }
-function buildHair(style, color, mane, ego) {
+function buildHair(style, color, mane, soberba) {
   var g = new THREE.Group();
   var lockMat = _chHairMat();
   var capMat = _chStd(color, { roughness: 0.42, metalness: 0.05 });
@@ -2640,7 +2640,7 @@ function buildHair(style, color, mane, ego) {
       else pair(rx, 0.20 - rx * 0.12, -0.40 + rx * 0.28, rx * 0.55, -1, -0.28, rl, 0.26 - rx * 0.08, 0.16, 0.5);
     }
     pair(0.52, 0.10, -0.06, 0.22, -1, -0.12, 1.55, 0.20, 0.10); // laterais atrás da mandíbula
-    if (ego) g.scale.set(1.05, 1.16, 1.05);
+    if (soberba) g.scale.set(1.05, 1.16, 1.05);
     return g;
   }
 
@@ -2725,10 +2725,10 @@ function buildHair(style, color, mane, ego) {
       pair(0.46, 0.10, -0.24, 0.85, 0.15, -0.5, 0.66, 0.19, 0.22);
       fringe(); sideburns(0.5); nape(0.56);
   }
-  if (ego) g.scale.set(1.06, 1.20, 1.06); // Ultra Ego: espetado mais alto
+  if (soberba) g.scale.set(1.06, 1.20, 1.06); // Soberba Violeta: espetado mais alto
   return g;
 }
-function buildWarrior(colorIdx, hairStyle) {
+function buildFighter(colorIdx, hairStyle) {
   var PALETTE = (typeof COLORS !== 'undefined') ? COLORS
     : [0x37b6ff, 0xffd83d, 0xff4b4b, 0xb06bff, 0x3ddc6e, 0xff7ac2, 0x2ee6d6];
   var power = PALETTE[colorIdx] === undefined ? PALETTE[0] : PALETTE[colorIdx];
@@ -2878,7 +2878,7 @@ function buildWarrior(colorIdx, hairStyle) {
     knotG.add(pivot); sashEnds.push(pivot); // jogo pode balançar: vis.sashEnds[i].rotation.x/z
   });
 
-  /* ----- pelo vermelho SSJ4 sobre o tronco (invisível; jogo alterna) ----- */
+  /* ----- pelo vermelho da Fera Ancestral sobre o tronco (invisível; jogo alterna) ----- */
   var fur = new THREE.Group(); fur.visible = false; torsoG.add(fur);
   fur.add(_chLathe([[0.48, -0.02], [0.50, 0.30], [0.54, 0.65], [0.62, 0.98], [0.67, 1.20], [0.61, 1.39], [0.40, 1.52]],
     furMat, { sz: 0.73, sx: 1.04, phiStart: 0.58, phiLength: Math.PI * 2 - 1.16, seg: 30 }));
@@ -2932,7 +2932,7 @@ function buildWarrior(colorIdx, hairStyle) {
     sh.add(_chCapsule(0.205, 0.36, skinMat, 0.02 * side, -0.44, 0));
     sh.add(_chSphere(0.23, skinMat, 0.02 * side, -0.42, 0.045, 0.95, 1.28, 0.95));  // bíceps
     sh.add(_chSphere(0.21, skinMat, 0.02 * side, -0.40, -0.06, 0.92, 1.22, 0.9));   // tríceps
-    // pelo SSJ4 do braço (jogo alterna furArm.visible; sincroniza antebraço)
+    // pelo da Fera Ancestral no braço (jogo alterna furArm.visible; sincroniza antebraço)
     var furArm = new THREE.Group(); furArm.visible = false; sh.add(furArm);
     furArm.add(_chCapsule(0.245, 0.38, furMat, 0.02 * side, -0.44, 0));
     furArm.add(_chSphere(0.27, furMat, 0.03 * side, -0.10, 0, 1.02, 1.1, 1.02));
@@ -3522,20 +3522,20 @@ function updateDust(dt){
 let fighterSeq=0;
 
 /* ===== Personagem Ninja (Quaternius Ultimate Animated Character Pack, CC0) ===== */
-let warriorTpl=null;
+let fighterTpl=null;
 function b64ToBuf(b64){const bin=atob(b64);const buf=new ArrayBuffer(bin.length);const u=new Uint8Array(buf);
   for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return buf;}
-function loadWarrior(){
-  if(!window.GLTFLoader||!window.WARRIOR_GLB_B64)return;
-  new GLTFLoader().parse(b64ToBuf(window.WARRIOR_GLB_B64),'',g=>{
-    warriorTpl=g;
-    for(const f of fighters)attachWarrior(f);
-    if(previewFighter&&!fighters.includes(previewFighter))attachWarrior(previewFighter);
+function loadFighterModel(){
+  if(!window.GLTFLoader||!window.NINJA_GLB_B64)return;
+  new GLTFLoader().parse(b64ToBuf(window.NINJA_GLB_B64),'',g=>{
+    fighterTpl=g;
+    for(const f of fighters)attachFighterModel(f);
+    if(previewFighter&&!fighters.includes(previewFighter))attachFighterModel(previewFighter);
   },e=>console.warn('ninja.glb',e));
 }
-function attachWarrior(f){
-  if(!warriorTpl||f.vis.glb)return;
-  const root=SkeletonUtils.clone(warriorTpl.scene);
+function attachFighterModel(f){
+  if(!fighterTpl||f.vis.glb)return;
+  const root=SkeletonUtils.clone(fighterTpl.scene);
   // Ninja (Quaternius CC0): frente +Z, altura ~3,19 -> escala 1,32 = ~4,2 unidades, pés na origem.
   const S=1.32; root.scale.setScalar(S);
   const mats={},defaults={},hairs={},bones={};
@@ -3555,7 +3555,7 @@ function attachWarrior(f){
               'float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0);\n'+
               'totalEmissiveRadiance+=uRimCol*rimF*0.35;');
             sh.uniforms.uRimCol={value:new THREE.Color(0x9fc8ff)};};
-          mm.customProgramCacheKey=()=>'warrior-rim';}
+          mm.customProgramCacheKey=()=>'ninja-rim';}
         return mats[mn];});
       if(o.material.length===1)o.material=o.material[0];}
     if(o.isBone)bones[o.name]=o;
@@ -3580,7 +3580,7 @@ function attachWarrior(f){
     punchCharge:'Idle',beamCharge:'Idle',beamFire:'Idle',
     defend:'Idle',kiCharge:'Idle',down:'Idle',transform:'Idle'}; /* down: Idle + pose de costas estavel no overlay (Death+rollA girava sem parar) */
   for(const name in CLIP_MAP){
-    const src=warriorTpl.animations.find(c=>c.name===CLIP_MAP[name]);
+    const src=fighterTpl.animations.find(c=>c.name===CLIP_MAP[name]);
     if(!src)continue;
     const clip=src.clone();clip.name=name;
     const a=mixer.clipAction(clip);a.enabled=true;actions[name]=a;
@@ -3613,7 +3613,7 @@ function clipForState(f){
   return 'idle';
 }
 function createFighter(name,colorIdx,hairStyle,isBot,x,z){
-  const vis=buildWarrior(colorIdx,hairStyle);
+  const vis=buildFighter(colorIdx,hairStyle);
   scene.add(vis.root);
   const f={id:++fighterSeq,name,colorIdx,hairStyle,isBot,vis,
     pos:V3(x,0,z),vel:V3(0,0,0),moveVel:V3(0,0,0),vy:0,rollA:0,crashBounces:0,crashHitT:0,dustT:0,
@@ -3628,7 +3628,7 @@ function createFighter(name,colorIdx,hairStyle,isBot,x,z){
   f.pos.y=groundH(x,z);
   drawTextSprite(vis.nameSprite,name,isBot?'#ffe9b0':'#ffffff');
   applyForm(f,true);
-  if(warriorTpl)attachWarrior(f);
+  if(fighterTpl)attachFighterModel(f);
   fighters.push(f);
   return f;
 }
@@ -3636,10 +3636,10 @@ function maxHp(f){return 300*Math.pow(effPower(f)/1000,0.72);}
 function effPower(f){return f.bp*f.over*FORMS[f.form].mult;}
 function applyForm(f,silent){
   const form=FORMS[f.form],vis=f.vis;
-  // cabelo: camada separada, juba é o único cabelo no SSJ3/SSJ4
+  // cabelo: camada separada, juba é o único cabelo na Juba Solar/Fera Ancestral
   const old=vis.hairGroup;
   vis.headG.remove(old);
-  vis.hairGroup=buildHair(f.hairStyle,form.hair,form.mane,form.ego);
+  vis.hairGroup=buildHair(f.hairStyle,form.hair,form.mane,form.soberba);
   vis.hairGroup.position.y=0.62;
   vis.headG.add(vis.hairGroup);
   vis.fur.visible=!!form.fur;
@@ -3648,19 +3648,19 @@ function applyForm(f,silent){
   vis.auraMat.color.set(form.aura);
   vis.auraCore.material.color.set(form.aura).lerp(new THREE.Color(0xffffff),0.45);
   vis.auraPts.material.color.set(form.aura);
-  // olhos Ultra Ego magenta / SSJ4 amarelos
+  // olhos Soberba Violeta magenta / Fera Ancestral amarelos
   vis.eyes.forEach((e,i)=>{ if(e.geometry&&e.geometry.type==='SphereGeometry')
-    e.material=mat(form.ego?0xff2ea6:(form.fur?0xffd83d:0x14181f)); });
+    e.material=mat(form.soberba?0xff2ea6:(form.fur?0xffd83d:0x14181f)); });
   if(vis.glb){
     const g=vis.glb;
     // cabelo unico do Ninja (material Hair, branco no arquivo) tinge pela forma:
-    // preto base, dourado SSJ (longo = juba SSJ3, preto longo SSJ4), azul Blue, roxo Ego.
+    // preto base, dourado nas formas solares (juba longa, preto longo na Fera), azul Maré, roxo Soberba.
     if(g.mats.Hair){
       g.mats.Hair.color.set(form.hair);
       if(g.mats.Hair.emissive)g.mats.Hair.emissive.set(form.hair).multiplyScalar(form.mult>1?0.14:0.03);
     }
-    if(g.mats.Face){ /* olhos: magenta no Ultra Ego, amarelos no SSJ4 */
-      if(form.ego)g.mats.Face.color.set(0xff2ea6);
+    if(g.mats.Face){ /* olhos: magenta na Soberba Violeta, amarelos na Fera Ancestral */
+      if(form.soberba)g.mats.Face.color.set(0xff2ea6);
       else if(form.fur)g.mats.Face.color.set(0xffd83d);
       else g.mats.Face.color.copy(g.defaults.Face);
     }
@@ -4000,7 +4000,7 @@ function fireBeam(f){
       new THREE.MeshBasicMaterial({color:fxHDR(color,2.6),transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false}));
     group.add(ring);rings.push(ring);
   }
-  /* espirais de energia enrolando no feixe (tendrils estilo Kakarot) */
+  /* espirais de energia enrolando no feixe (tendrils de energia) */
   const spirals=[];
   for(let k=0;k<3;k++){
     const pts=[];for(let i=0;i<=90;i++){const u=i/90,a=u*Math.PI*2*5+k*2.094;
@@ -4458,7 +4458,7 @@ function updateClash(dt){
   $('clashBar').style.display='block';
   $('clashNameL').textContent=clashSideNames(-1);$('clashNameR').textContent=clashSideNames(1);
   $('clashL').style.width=((clash.push*0.5+0.5)*100)+'%';
-  // evento do planeta: choque forte (Blue+ dos dois lados), 30%
+  // evento do planeta: choque forte (Maré Celeste+ dos dois lados), 30%
   if(!clash.planetChecked&&clash.t>1.1){
     clash.planetChecked=true;
     const formA=Math.max(...clashSideParts(-1).map(p=>p.beam.owner.form));
@@ -5161,7 +5161,7 @@ function syncVisual(f,dt){
     vis.auraG.visible=auraOn;
     if(auraOn){
       let s=(1.06+FORMS[f.form].mult*0.022+Math.max(0,f.over-1)*0.8)*(1+Math.sin(gameTime*19+f.id)*0.08);
-      if(f.chargingKi)s*=1.16; /* carregando Ki: aura explode pra cima (Kakarot) */
+      if(f.chargingKi)s*=1.16; /* carregando Ki: aura explode pra cima */
       vis.auraG.scale.set(s,s*0.98,s); /* maior e mais alta com forma/Ki, sempre folgada */
       if((f.chargingKi||f.transforming>0)&&Math.random()<dt*20){ /* vento/poeira + faiscas ao redor */
         const aa=rand(0,6.283),rr=rand(1.6,3.4);
@@ -5891,7 +5891,7 @@ function createRoom(){
   if(typeof Peer==='undefined'){$('menuMsg').textContent='Sem conexão com o serviço de salas.';return;}
   net.code=roomCode();
   $('menuMsg').textContent='Criando sala '+net.code+'…';
-  net.peer=new Peer('minisayans3d-'+net.code);
+  net.peer=new Peer('miniguerreiros3d-'+net.code);
   net.peer.on('open',()=>{
     net.role='host';
     startGame('host');
@@ -5921,7 +5921,7 @@ function joinRoom(code){
   $('menuMsg').textContent='Entrando na sala '+code+'…';
   net.peer=new Peer();
   net.peer.on('open',()=>{
-    const conn=net.peer.connect('minisayans3d-'+code,{reliable:true});
+    const conn=net.peer.connect('miniguerreiros3d-'+code,{reliable:true});
     net.conn=conn;net.code=code;
     const timeout=setTimeout(()=>{if(net.role!=='guest')$('menuMsg').textContent='Sala não encontrada. Confira o código.';},9000);
     conn.on('open',()=>{
@@ -5978,11 +5978,11 @@ function hostOnData(conn,d){
 }
 function rebuildFighterVisual(f){
   scene.remove(f.vis.root);scene.remove(f.vis.ring);scene.remove(f.vis.nameSprite);
-  f.vis=buildWarrior(f.colorIdx,f.hairStyle);
+  f.vis=buildFighter(f.colorIdx,f.hairStyle);
   scene.add(f.vis.root);
   drawTextSprite(f.vis.nameSprite,f.name,f.isBot?'#ffe9b0':'#ffffff');
   applyForm(f,true);
-  attachWarrior(f);   // sem isto o visual reconstruído ficava só com o boneco procedural
+  attachFighterModel(f);   // sem isto o visual reconstruído ficava só com o boneco procedural
 }
 function guestOnData(d){
   if(d.t==='bots'){coopBots=!!d.on;const chk=$('coopBots');if(chk)chk.checked=coopBots;}
@@ -6348,8 +6348,8 @@ async function boot(){
   },620);
 }
 window.addEventListener('error',e=>{window.__lastError=String(e.message||e.error);});
-loadWarrior();
-window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},get camXOffset(){return CAM_X_OFF},camRig,camAimPoint,playerAimDir,applyPlayerAim,updateCamera,inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
+loadFighterModel();
+window.MG={get WORLD(){return WORLD},get intense(){return intense},get coopBots(){return coopBots},setCoopBots,get selSkill(){return selSkill},setSelSkill,pressMouseSkill,pressDefesa,doPunch,damage,effPower,centerY,startIntense,get beams(){return beams},get balls(){return balls},get renderer(){return renderer},get scene(){return scene},get camera(){return camera},get player(){return player},get fighters(){return fighters},startGame,deform,fireBeam,tryTransform,launchFighter,applyForm,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camPitch(){return camPitch},set camPitch(v){camPitch=v},get camYOffset(){return CAM_Y_OFF},get camXOffset(){return CAM_X_OFF},camRig,camAimPoint,playerAimDir,applyPlayerAim,updateCamera,inIntense,pressSoco,startTransform,get camDist(){return camDist},set camDist(v){camDist=v},get pointerLocked(){return pointerLocked},get input(){return input},pressPoder,pressDefesa,pressSoco,updateBeams,detachBeam,pressKi,pressTrans,poseFighter,syncVisual,
   waterReact,get waterState(){return waterState},get waterUniforms(){return waterUniforms},
   waterDepthAt,waterSurfaceAt,waterStats,waterStep,updateWater,lakeLevel,get wWetCells(){return wWetCells},get wStepMs(){return wStepMs},get wVol(){return wVol},
   get debris(){return debris},spawnDebris,spawnDebrisBurst,spawnDust,updateDebris,
@@ -6358,6 +6358,7 @@ window.MS={get WORLD(){return WORLD},get intense(){return intense},get coopBots(
   get trees(){return trees},breakTree,get kaykit(){return window.KAYKIT_DATA?Object.keys(window.KAYKIT_DATA.models).length:0},get lastTreeBreak(){return lastTreeBreak},
   get rocks(){return rocks},damageRock,breakRock,get lastRockBreak(){return lastRockBreak},deformTo,baseGroundH,
   maxNeighborDiff,groundH,explodeAt,get ENV(){return ENV},envSetWeather,envStrike,updateEnv,vegClearedNear,clearVegetation,fxRender,fxResize,fxApplyTier,get sun(){return sun},get fx(){return fx},get FXQ(){return FXQ},get fxLights(){return fxLights},get clash(){return clash},inClashFighter,clashSideForce,tryJoinClash,get planetStage(){return planetStage},get planetT(){return planetT},startPlanetEvent,get mode(){return mode}};
+window.MS=window.MG; /* alias de compatibilidade p/ harness de teste */
 boot();
 /* ================= Autotest (verificação) ================= */
 async function runAutotest(){
@@ -6374,7 +6375,7 @@ async function runAutotest(){
     {const antes=player.vis.glb.mats.Hair.color.getHex();player.form=2;applyForm(player,true);
      const dourado=player.vis.glb.mats.Hair.color.getHex();player.form=0;applyForm(player,true);
      assert('ninja-cabelo-tinge',dourado===0xffd83d&&player.vis.glb.mats.Hair.color.getHex()===0x181818,
-       'antes='+antes.toString(16)+' ssj='+dourado.toString(16));}
+       'antes='+antes.toString(16)+' dourado='+dourado.toString(16));}
     player.invuln=9999;
     fighters.slice(1).forEach((b,i)=>{b.pos.set(-140+i*20,groundH(-140+i*20,-140),-140);b.aiTarget=null;});
     /* poses de acao: cabeca estavel (sem giro 360) em ki/feixe/voo */
