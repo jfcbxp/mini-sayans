@@ -745,6 +745,44 @@ setInterval(()=>{tickClock();
  if(state&&view.screen==="map")drawTerrain();
 },1000);
 setInterval(()=>{if(state&&!DEMO)reload().catch(()=>{})},30000);
+
+const qtyChoice={};
+function popInfo(v){const p=(state.population||{})[v.id];if(p)return p;
+ const d=v.data;let used=0;
+ Object.keys(B).forEach(k=>used+=(((state.build[k]||{}).pop)||0)*(d.b[k]||0));
+ (d.buildQ||[]).forEach(q=>used+=((state.build[q.b]||{}).pop)||0);
+ Object.keys(U).forEach(k=>used+=(((state.units[k]||{}).pop)||1)*(d.troops[k]||0));
+ (d.trainQ||[]).forEach(q=>used+=(((state.units[q.unit]||{}).pop)||1)*(q.left||0));
+ return{used,cap:Math.round(240*Math.pow(1.172,Math.max(0,(d.b.farm||1)-1)))}}
+function maxQty(v,res,k){
+ const cfg=state.units[k],d=v.data;
+ const byRes=Math.min(...cfg.cost.map((c,i)=>c>0?Math.floor(res[i]/c):Infinity));
+ const pop=popInfo(v),free=Math.max(0,pop.cap-pop.used);
+ let byPop=Infinity,reason="";
+ if(k==="genin"){byPop=Math.floor(free/(cfg.pop||1))}
+ else{const delta=(cfg.pop||1)-((state.units[cfg.from]||{}).pop||1);
+  if(delta>0)byPop=Math.floor(free/delta)}
+ let max=Math.min(byRes,byPop);
+ if(cfg.from)max=Math.min(max,d.troops[cfg.from]||0);
+ max=Math.max(0,Math.floor(max));
+ if(max===0){
+  if(cfg.from&&(d.troops[cfg.from]||0)===0)reason="sem "+U[cfg.from].n+" para sacrificar";
+  else if(byPop===0)reason="população cheia — melhore a Fazenda";
+  else reason="recursos insuficientes";
+ }
+ return{max,reason,byRes,byPop,pop};
+}
+function qtyValue(v,k,max){
+ const key=v.id+":"+k,c=qtyChoice[key];
+ if(c&&c.manual)return Math.min(c.value,max);
+ return max;
+}
+function qtyChanged(el,k){const v=village();let val=parseInt(el.value)||0;
+ val=Math.max(0,Math.min(val,+el.max||0));el.value=val;
+ qtyChoice[v.id+":"+k]={value:val,manual:true};
+ const btn=document.getElementById("btn-"+k);if(btn)btn.disabled=val<1||btn.dataset.reqok!=="1";}
+function qtyStep(k,delta){const el=document.getElementById("qty-"+k);if(!el)return;
+ el.value=(parseInt(el.value)||0)+delta;qtyChanged(el,k);}
 function renderVillage(){
  const v=village(),d=v.data,res=resNow(v);
  const spots=Object.keys(B).map(k=>`<div class="spot" style="left:${B[k].x}%;top:${B[k].y}%" onclick="document.getElementById('row-${k}').scrollIntoView({behavior:'smooth',block:'center'})">
@@ -769,11 +807,16 @@ function renderVillage(){
   const cfg=state.units[k];if(!cfg)return "";
   const reqOk=Object.entries(cfg.req||{}).every(([rk,rv])=>d.b[rk]>=rv);
   let action="";
-  if(k==="genin")action=`<input id="qty-genin" type="number" value="5" min="1" style="width:58px">
-   <button ${reqOk?"":"disabled"} onclick="doTrain('genin')">Recrutar</button>`;
-  else if(cfg.from)action=`<input id="qty-${k}" type="number" value="1" min="1" style="width:58px">
-   <button ${reqOk&&(d.troops[cfg.from]||0)>0?"":"disabled"} onclick="doPromote('${cfg.from}')">Promover ${U[cfg.from].n} → ${U[k].n}</button>
-   <br><span class="small grey">sacrifica 1 ${U[cfg.from].n} por promoção · ${dur(cfg.t*60)} cada</span>`;
+  if(k==="genin"||cfg.from){
+   const mq=maxQty(v,res,k),val=qtyValue(v,k,mq.max);
+   const btn=k==="genin"?`<button id="btn-genin" data-reqok="${reqOk?1:0}" ${reqOk&&val>0?"":"disabled"} onclick="doTrain('genin')">Recrutar</button>`
+    :`<button id="btn-${k}" data-reqok="${reqOk?1:0}" ${reqOk&&val>0?"":"disabled"} onclick="doPromote('${cfg.from}')">Promover ${U[cfg.from].n} → ${U[k].n}</button>`;
+   action=`<button type="button" onclick="qtyStep('${k}',-1)" ${val<=0?"disabled":""}>−</button>
+   <input id="qty-${k}" type="number" value="${val}" min="0" max="${mq.max}" style="width:58px" onchange="qtyChanged(this,'${k}')" oninput="qtyChanged(this,'${k}')">
+   <button type="button" onclick="qtyStep('${k}',1)" ${val>=mq.max?"disabled":""}>+</button> ${btn}
+   <br><span class="small ${mq.max?"grey":"red"}">máximo possível: ${mq.max}${mq.max?" (recursos/população"+(cfg.from?"/tropas":"")+")":" — "+mq.reason}</span>`+
+   (cfg.from?`<br><span class="small grey">sacrifica 1 ${U[cfg.from].n} por promoção · ${dur(cfg.t*60)} cada</span>`:"");
+  }
   else action=`<span class="small grey">não fabricável</span>`;
   return `<tr><td><b>${U[k].n}</b> — em casa: <b>${d.troops[k]||0}</b><br><span class="small grey">${U[k].d} Ataque ${cfg.atk} · Defesa ${cfg.def} · ${cfg.spd} min/campo · saque ${cfg.loot} · pop ${cfg.pop||1}</span></td>
   <td class="small">${k==="sannin"?"—":`🪵${cfg.cost[0]} 🧱${cfg.cost[1]} ⛏️${cfg.cost[2]} cada`}</td>
@@ -801,9 +844,9 @@ function renderVillage(){
  const vc=$("villageCanvas");if(vc)drawVillageArt(vc,d.b);
 }
 async function doBuild(k){try{await callRpc("build",{p_village:village().id,p_building:k});toast(B[k].n+" entrou na fila.");await reload()}catch(e){toast(e.message)}}
-async function doTrain(k){const q=Math.max(1,parseInt($("qty-"+k).value)||0);
+async function doTrain(k){const q=parseInt($("qty-"+k).value)||0;if(q<1)return;
  try{await callRpc("train",{p_village:village().id,p_unit:k,p_qty:q});toast("Recrutando "+q+" "+U[k].n+".");await reload()}catch(e){toast(e.message)}}
-async function doPromote(from){const target=PROMO[from],q=Math.max(1,parseInt($("qty-"+target).value)||0);
+async function doPromote(from){const target=PROMO[from],q=parseInt($("qty-"+target).value)||0;if(q<1)return;
  try{await callRpc("promote",{p_village:village().id,p_from:from,p_qty:q});
   toast(q+" "+U[from].n+" sacrificado(s) — "+U[target].n+" em formação.");await reload()}catch(e){toast(e.message)}}
 async function doSpy(){const q=Math.max(1,parseInt($("spyQty").value)||1);
@@ -1236,7 +1279,7 @@ function demoRpc(name,args){
  const t=Date.now();
  if(name==="get_state")return Promise.resolve({serverTime:t,world:{min:450,max:549,cx:500,cy:500,speed:1,timezone:"America/Belem"},
   villages:[
-   {id:1,name:"Aldeia de Kaen",x:500,y:500,data:{res:[1240,980,760],updated:t,
+   {id:1,name:"Aldeia de Kaen",x:500,y:500,data:{res:(()=>{const r=new URLSearchParams(location.search).get("res");return r==="low"?[22,144,312]:r==="high"?[9000,9000,9000]:[1240,980,760]})(),updated:t,
     b:(()=>{const a=new URLSearchParams(location.search).get("aldeia");
     if(a==="mista")return{main:22,barracks:6,wood:12,clay:3,iron:8,farm:1,warehouse:15,wall:16};
     if(a==="ini")return{main:1,barracks:0,wood:1,clay:1,iron:1,farm:1,warehouse:1,wall:0};
