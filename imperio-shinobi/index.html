@@ -9,6 +9,8 @@ a{color:#7a1f1f;text-decoration:none;cursor:pointer}a:hover{text-decoration:unde
 #top .in{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 10px}
 #top a{color:#f7edcb;font-weight:bold}#logo{font:700 19px Georgia,serif;letter-spacing:1px;color:#ffe9a8;margin-right:8px}
 .badge{background:#a00;color:#fff;border-radius:8px;padding:0 5px;font-size:10px}
+.badge.anbu{background:#5b2a86}
+.anbuAlert{background:#e7dcf5;border:1px solid #5b2a86;color:#341254;padding:7px 9px;margin:0 0 8px;font-weight:bold}
 #resbar{background:#e9d8a8;border-bottom:1px solid #8a6a3b}
 #resbar .in{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;padding:5px 10px;align-items:center}
 #wrap{max-width:1180px;margin:12px auto;padding:0 8px 30px}
@@ -90,7 +92,7 @@ tr.ativa td{background:#dcecc9!important}tr.clicavel{cursor:pointer}tr.clicavel:
 <div id="top"><div class="in">
 <span id="logo">Império Shinobi</span>
 <span id="nav" style="display:none">
-<a onclick="go('village')">Aldeia</a> &nbsp;<a onclick="go('overview')">Visão geral</a> &nbsp;<a onclick="go('map')">Mapa</a> &nbsp;
+<a onclick="go('village')">Aldeia <span class="badge" id="incBadge" style="display:none" title="Ataques a caminho"></span></a> &nbsp;<a onclick="go('overview')">Visão geral</a> &nbsp;<a onclick="go('map')">Mapa <span class="badge anbu" id="anbuBadge" style="display:none" title="Marchas reveladas pelo ANBU posicionado (raio 5 campos)"></span></a> &nbsp;
 <a onclick="go('reports')">Relatórios <span class="badge" id="repBadge" style="display:none"></span></a> &nbsp;
 <a onclick="go('invite')">Convidar</a> &nbsp;<a onclick="logout()">Sair</a></span>
 <span style="margin-left:auto" id="vilName"></span>
@@ -739,6 +741,7 @@ async function enterWorld(){
  $("nav").style.display="";$("resbar").style.display="";
  if(!state.villages.some(v=>v.id===activeVillageId))activeVillageId=state.villages[0].id;
  view.mapCx=village().x;view.mapCy=village().y;
+ await refreshRevealed();
  render();
 }
 function renderJoin(e){
@@ -773,7 +776,19 @@ function villagePoints(v){return Object.keys(B).reduce((a,k)=>{const l=(v.data.b
 function villageTier(points){const p=points||0;return p>=4000?4:p>=1500?3:p>=500?2:p>=100?1:0}
 const TIER_NAMES=["Povoado","Aldeia","Aldeia murada","Fortaleza","Capital"];
 function go(s){view.screen=s;render();if(s==="map")loadMap()}
-async function reload(){state=await callRpc("get_state",{});serverOffset=state.serverTime-Date.now();render()}
+async function refreshRevealed(){
+ /* ANBU posicionado avisa em qualquer tela: revealed_marches vem do
+    map_around (raio do posto, independe do centro do mapa). */
+ if(!state||!(state.anbu_posts||[]).some(ap=>ap.active))return;
+ try{const md=await callRpc("map_around",{p_x:view.mapCx,p_y:view.mapCy});
+  if(view.screen==="map")mapData=md;
+  else mapData=Object.assign({},mapData||{},{revealed_marches:md.revealed_marches||[],
+   anbu_posts:md.anbu_posts||state.anbu_posts,incoming:md.incoming||[]});
+  notifyRevealed();
+ }catch(e){}
+}
+async function reload(){state=await callRpc("get_state",{});serverOffset=state.serverTime-Date.now();
+ await refreshRevealed();render()}
 function resNow(v){
  const d=v.data,dt=Math.max(0,(nowMs()-d.updated)/1000),c=cap(d.b.warehouse);
  return [0,1,2].map(i=>Math.min(c,d.res[i]+prod(d.b[["wood","clay","iron"][i]])*dt/3600));
@@ -783,6 +798,10 @@ function render(){
  const v=village(),d=v.data,res=resNow(v);
  $("vilName").innerHTML=`<select id="vilSel" title="Aldeia ativa" onchange="switchVillage(+this.value,false)">${
   state.villages.map(z=>`<option value="${z.id}" ${z.id===v.id?"selected":""}>${esc(z.name)} (${z.x}|${z.y})</option>`).join("")}</select>`;
+ const incAtk=incomingList().filter(m=>m.kind==="attack").length;
+ const ib=$("incBadge");if(ib){ib.style.display=incAtk?"":"none";ib.textContent="⚔️"+incAtk;}
+ const revN=revealedList().length,ab=$("anbuBadge");
+ if(ab){ab.style.display=revN?"":"none";ab.textContent="👁️"+revN;}
  const unread=(state.reports||[]).filter(r=>!r.read).length;
  $("repBadge").style.display=unread?"":"none";$("repBadge").textContent=unread;
  $("resbarIn").innerHTML=`${resHtml("🪵",res[0],cap(d.b.warehouse),prod(d.b.wood))}
@@ -795,7 +814,7 @@ function render(){
 }
 function tickClock(){const el=$("srvClock");if(el)el.textContent=new Date(nowMs()).toLocaleTimeString("pt-BR");
  $("clock").textContent="horário do servidor "+new Date(nowMs()).toLocaleString("pt-BR")}
-setInterval(()=>{if(state&&view.screen==="map"&&((state.marches||[]).length||(mapData&&((mapData.support_marches||[]).length||(mapData.revealed_marches||[]).length))))drawTerrain()},300);
+setInterval(()=>{if(state&&view.screen==="map"&&((state.marches||[]).length||(mapData&&((mapData.support_marches||[]).length||(mapData.revealed_marches||[]).length||(mapData.incoming||[]).length||(state.incoming||[]).length))))drawTerrain()},300);
 setInterval(()=>{tickClock();
  document.querySelectorAll("[data-end]").forEach(el=>{el.textContent=dur((+el.dataset.end-nowMs())/1000)});
  if(state&&view.screen==="map")drawTerrain();
@@ -854,6 +873,62 @@ function qtyChanged(el,k){const v=village();let val=parseInt(el.value)||0;
  const tm=document.getElementById("time-"+k);if(tm)tm.innerHTML=unitTimeHtml(v,resNow(v),k,val);}
 function qtyStep(k,delta){const el=document.getElementById("qty-"+k);if(!el)return;
  el.value=(parseInt(el.value)||0)+delta;qtyChanged(el,k);}
+function marchKey(m){return [m.kind,m.from_x,m.from_y,m.to_x,m.to_y,m.arrive_ms].join("|")}
+function revealedList(){
+ const seen={},out=[];
+ for(const m of ((mapData&&mapData.revealed_marches)||[])){
+  const key=marchKey(m);if(seen[key])continue;seen[key]=1;out.push(m);}
+ return out.sort((a,b)=>a.arrive_ms-b.arrive_ms);}
+function troopsTxt(t){const e=Object.entries(t||{}).filter(([,n])=>n>0);
+ return e.length?e.map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", "):"—"}
+let anbuSeen=null;
+function notifyRevealed(){
+ /* Aviso quando o ANBU revela marcha NOVA no raio dele (1x por marcha,
+    lembrado no navegador). Na 1ª carga só registra, sem alarmar. */
+ const rev=revealedList();if(!rev.length)return;
+ if(anbuSeen===null){try{anbuSeen=JSON.parse(localStorage.getItem("imperio-anbu-seen")||"null")}catch(e){anbuSeen=null}}
+ const first=anbuSeen===null;if(first)anbuSeen=[];
+ const fresh=rev.filter(m=>!anbuSeen.includes(marchKey(m)));
+ anbuSeen=[...new Set([...anbuSeen,...rev.map(marchKey)])].slice(-200);
+ try{localStorage.setItem("imperio-anbu-seen",JSON.stringify(anbuSeen))}catch(e){}
+ if(first||!fresh.length)return;
+ const m=fresh[0];
+ toast("👁️ ANBU revelou marcha no raio dele: "+(m.kind==="attack"?"⚔️ ataque":m.kind==="support"?"🛡️ apoio":"marcha")+
+  " "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y+" ("+troopsTxt(m.troops)+"), chega "+when(m.arrive_ms)+
+  (fresh.length>1?" · +"+(fresh.length-1)+" outra(s)":""));
+}
+function incomingList(){
+ /* Incoming = só marcha a caminho de aldeia SUA. Se o ANBU também
+    revelou a mesma marcha, funde numa linha só, já com as tropas. */
+ const revByKey={};revealedList().forEach(m=>revByKey[marchKey(m)]=m);
+ const seen={},out=[];
+ for(const m of [...((state&&state.incoming)||[]),...((mapData&&mapData.incoming)||[])]){
+  const key=m.id!=null?"id"+m.id:marchKey(m);
+  if(seen[key])continue;seen[key]=1;
+  const rev=revByKey[marchKey(m)];
+  out.push(rev?Object.assign({},m,{revealed:true,troops:rev.troops}):m);}
+ return out.sort((a,b)=>a.arrive_ms-b.arrive_ms);}
+function incomingFor(vid){return incomingList().filter(m=>m.to_v===vid)}
+function revealedOnlyList(){
+ /* Reveladas que NÃO são incoming seu (passando no raio do ANBU):
+    as que são incoming já aparecem fundidas na linha do incoming. */
+ const incKeys=new Set(incomingList().map(marchKey));
+ return revealedList().filter(m=>!incKeys.has(marchKey(m)));}
+function incomingRow(m){
+ const atk=m.kind==="attack";
+ return `<tr><td class="${atk?"red":""}" style="${atk?"font-weight:bold":""}">${atk?"⚔️ Ataque inimigo":"🛡️ Apoio a caminho"}</td>
+  <td class="small">${esc(m.from_owner||"Jogador")} · ${esc(m.from_name||"")} ${m.from_x}|${m.from_y} → ${esc(m.to_name||"")} ${m.to_x}|${m.to_y}<br>
+  ${m.revealed?`<span>👁️ tropas reveladas pelo ANBU: <b>${troopsTxt(m.troops)}</b></span>`:`<span class="grey">tropas desconhecidas</span>`}</td>
+  <td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`}
+function revealedRow(m){
+ const atk=m.kind==="attack";
+ return `<tr><td class="${atk?"red":""}" style="${atk?"font-weight:bold":""}">👁️ ${atk?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":"Marcha"} revelado</td>
+  <td class="small">${m.from_x}|${m.from_y} → ${m.to_x}|${m.to_y}<br>tropas: <b>${troopsTxt(m.troops)}</b></td>
+  <td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`}
+function revealedHtml(){
+ const rev=revealedOnlyList();if(!rev.length)return "";
+ return `<p class="anbuAlert">👁️ ANBU posicionado revelou ${rev.length} marcha(s) no raio dele (5 campos):</p>
+  <table>${rev.map(revealedRow).join("")}</table>`}
 function renderVillage(){
  const v=village(),d=v.data,res=resNow(v);
  const spots=Object.keys(B).map(k=>`<div class="spot" style="left:${B[k].x}%;top:${B[k].y}%" onclick="document.getElementById('row-${k}').scrollIntoView({behavior:'smooth',block:'center'})">
@@ -906,7 +981,11 @@ function renderVillage(){
  ${queue||trainQ?`<table>${queue}${trainQ}</table>`:"<p class='small grey'>Nenhuma construção ou treino em andamento.</p>"}
  </div></div>
  <div class="panel"><div class="ph">Tropas em marcha</div><div class="pb">
- ${marches?`<table>${marches}</table>`:"<p class='small grey'>Nenhuma marcha. Ataque pelo Mapa.</p>"}
+ ${(()=>{const inc=incomingFor(v.id),atk=inc.filter(m=>m.kind==="attack").length;
+  return inc.length?`<p class="red" style="font-weight:bold;margin:2px 0 6px">⚔️ Ataques a caminho: ${atk}${inc.length>atk?" · 🛡️ apoios: "+(inc.length-atk):""}</p>
+  <table>${inc.map(incomingRow).join("")}</table>`:""})()}
+ ${revealedHtml()}
+ ${marches?`<table>${marches}</table>`:"<p class='small grey'>Nenhuma marcha sua. Ataque pelo Mapa.</p>"}
  </div></div>
  <div class="panel"><div class="ph">Jogadores do mundo</div><div class="pb"><table>
  ${(state.players||[]).map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.village)} ${p.x}|${p.y}</td></tr>`).join("")||"<tr><td>—</td></tr>"}
@@ -931,7 +1010,8 @@ async function doAnbuPost(){try{const r=await callRpc("anbu_post",{p_village:vil
  }catch(e){toast(e.message)}}
 async function doAnbuRecall(id){try{await callRpc("anbu_recall",{p_post:id});toast("ANBU voltando pra casa.");await reload();if(view.screen==="map")await loadMap()}catch(e){toast(e.message)}}
 async function loadMap(){
- try{mapData=await callRpc("map_around",{p_x:view.mapCx,p_y:view.mapCy});if(view.screen==="map")renderMap()}
+ try{mapData=await callRpc("map_around",{p_x:view.mapCx,p_y:view.mapCy});notifyRevealed();
+  if(view.screen==="map")renderMap();else render()}
  catch(e){toast(e.message)}
 }
 function mhash(x,y){const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);}
@@ -1119,6 +1199,13 @@ function drawMarchingTroops(ctx,cx,cy,cw,ch){
   items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n,dep:m.depart_ms,arr:m.arrive_ms,
    sprite:ki[0],color:ki[1],icon:"👁️"+ki[2]});
  }
+ const revealedKeys=new Set(((mapData&&mapData.revealed_marches)||[])
+  .map(m=>[m.from_x,m.from_y,m.to_x,m.to_y,m.arrive_ms].join("|")));
+ for(const m of incomingList()){
+  if(revealedKeys.has([m.from_x,m.from_y,m.to_x,m.to_y,m.arrive_ms].join("|")))continue;
+  const ki=kindInfo[m.kind]||kindInfo.attack;
+  items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n:0,unknown:true,
+   dep:m.depart_ms,arr:m.arrive_ms,sprite:ki[0],color:ki[1],icon:ki[2]});}
  for(const m of (mapData&&mapData.support_marches)||[]){
   items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n:m.genin,
    dep:m.depart_ms,arr:m.arrive_ms,sprite:"marrom",color:"#8a5a2b",icon:"🛡️"});
@@ -1136,7 +1223,7 @@ function drawMarchingTroops(ctx,cx,cy,cw,ch){
   ctx.setLineDash([]);ctx.globalAlpha=1;
   const dir=it.tx>=it.fx?1:-1;
   const ang=Math.atan2(y2-y1,x2-x1);
-  const count=it.single?1:it.n>=20?7:it.n>=8?5:it.n>=3?3:1;
+  const count=it.single?1:it.unknown?5:it.n>=20?7:it.n>=8?5:it.n>=3?3:1;
   const offs=[[0,0],[-22,10],[22,10],[-22,-12],[22,-12],[0,20],[0,-22]];
   const frBase=Math.floor(now/280)%2;
   const sorted=offs.slice(0,count).map((o,i)=>[o,i]).sort((a,b)=>a[0][1]-b[0][1]);
@@ -1155,7 +1242,7 @@ function drawMarchingTroops(ctx,cx,cy,cw,ch){
   ctx.quadraticCurveTo(x+dir*26,y-32+wave,x+dir*36,y-28+wave);
   ctx.quadraticCurveTo(x+dir*26,y-24+wave,x+dir*16,y-20);
   ctx.closePath();ctx.fill();
-  const label=it.icon+" "+it.n+" · "+dur((it.arr-now)/1000);
+  const label=it.icon+" "+(it.unknown?"?":it.n)+" · "+dur((it.arr-now)/1000);
   ctx.font="bold 13px Verdana";
   const tw=ctx.measureText(label).width+12;
   ctx.fillStyle="rgba(43,26,12,0.85)";
@@ -1290,9 +1377,11 @@ function renderMap(){
  <div><div class="panel"><div class="ph">Campo selecionado</div><div class="pb">${selHtml}</div></div>
  <div class="panel"><div class="ph">ANBU posicionados</div><div class="pb">
  ${((mapData&&mapData.anbu_posts)||state.anbu_posts||[]).length?`<table>${((mapData&&mapData.anbu_posts)||state.anbu_posts||[]).map(ap=>`<tr><td>🕵️ ${ap.x}|${ap.y} ${ap.arrive_ms>nowMs()?"a caminho, vigia em <b data-end=\""+ap.arrive_ms+"\">"+dur((ap.arrive_ms-nowMs())/1000)+"</b>":"vigiando (raio 5)"}</td><td><button onclick="doAnbuRecall(${ap.id})">Recolher</button></td></tr>`).join("")}</table>`:"<p class='small grey'>Nenhum ANBU posicionado. Clique num campo vazio do mapa.</p>"}
- ${((mapData&&mapData.revealed_marches)||[]).length?`<p class="small"><b>Marchas reveladas:</b><br>${mapData.revealed_marches.map(m=>`👁️ ${m.kind} ${Object.entries(m.troops||{}).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", ")} de ${m.from_x}|${m.from_y} → ${m.to_x}|${m.to_y}, chega <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b>`).join("<br>")}</p>`:""}
+ ${revealedList().length?`<p class="anbuAlert">👁️ Marchas reveladas no raio do ANBU: ${revealedList().length}</p><table>${revealedList().map(revealedRow).join("")}</table>
+  <p class="small grey">Marcha revelada a caminho de aldeia sua aparece uma vez só, já com as tropas — não repete em Ataques a caminho.</p>`:"<p class='small grey'>Nenhuma marcha no raio do ANBU agora. Só se vê tropa a caminho de aldeia sua, ou no raio de um ANBU posicionado.</p>"}
  </div></div>
  <div class="panel"><div class="ph">Marchas</div><div class="pb">
+ ${incomingList().filter(m=>!m.revealed).length?`<p class="red" style="font-weight:bold;margin:2px 0 6px">⚔️ Ataques a caminho: ${incomingList().filter(m=>m.kind==="attack"&&!m.revealed).length}</p><table>${incomingList().filter(m=>!m.revealed).map(incomingRow).join("")}</table>`:""}
  ${(state.marches||[]).length?`<table>${state.marches.map(m=>`<tr><td>${m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno"}</td><td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></td></tr>`).join("")}</table>`:"<p class='small grey'>Nenhuma marcha.</p>"}
  </div></div></div></div>`;
  drawTerrain();
@@ -1323,7 +1412,8 @@ function renderOverview(){
   const trainQ=(d.trainQ||[]).map(q=>U[q.unit].n+" × "+q.left+" ("+dur((q.next-nowMs())/1000)+")").join("<br>");
   const marches=(state.marches||[]).filter(m=>m.from_v===v.id)
    .map(m=>(m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
-  const filas=[buildQ,trainQ,marches].filter(Boolean).join("<br>")||"<span class='grey'>—</span>";
+  const inc=incomingFor(v.id).map(m=>`<span class="${m.kind==="attack"?"red":""}" style="${m.kind==="attack"?"font-weight:bold":""}">${m.kind==="attack"?"⚔️ Ataque inimigo":"🛡️ Apoio a caminho"} ${esc(m.from_owner||"")} ${m.from_x}|${m.from_y}${m.revealed?" · 👁️ "+troopsTxt(m.troops):""} · <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></span>`).join("<br>");
+  const filas=[inc,buildQ,trainQ,marches].filter(Boolean).join("<br>")||"<span class='grey'>—</span>";
   const abbr={main:"Torre",barracks:"Quartel",wood:"Bosque",clay:"Argila",iron:"Ferro",farm:"Fazenda",warehouse:"Armazém",wall:"Muralha"};
   const levels=Object.keys(B).map(k=>abbr[k]+" "+(d.b[k]||0)).join(" · ");
   return `<tr class="clicavel ${v.id===active.id?"ativa":""}" onclick="switchVillage(${v.id},true)" title="Controlar ${esc(v.name)}">
@@ -1374,7 +1464,7 @@ async function doInvite(){
 }
 /* ---- modo demonstração (só visual, ?demo=1) ---- */
 function demoRpc(name,args){
- const t=Date.now();
+ const t=window._demoT||(window._demoT=Date.now());
  if(name==="get_state")return Promise.resolve({serverTime:t,world:{min:450,max:549,cx:500,cy:500,speed:1,timezone:"America/Belem"},
   villages:[
    {id:1,name:"Aldeia de Kaen",x:500,y:500,data:{res:(()=>{const r=new URLSearchParams(location.search).get("res");return r==="low"?[22,144,312]:r==="high"?[9000,9000,9000]:[1240,980,760]})(),updated:t,
@@ -1390,6 +1480,9 @@ function demoRpc(name,args){
    {id:3,name:"Forte da Colina",x:496,y:504,data:{res:[2010,1640,1190],updated:t,
     b:{main:5,barracks:5,wood:6,clay:5,iron:4,farm:3,warehouse:3,wall:4},troops:{genin:80,chunin:22},
     buildQ:[{b:"wall",end:t+95*60000}],trainQ:[],loyalty:100}}],
+  incoming:[{id:91,kind:"attack",from_v:9,to_v:1,from_x:506,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Rian",to_name:"Aldeia de Kaen",from_owner:"Rian",depart_ms:t-38*60000,arrive_ms:t+42*60000},
+   {id:92,kind:"attack",from_v:10,to_v:3,from_x:502,from_y:504,to_x:496,to_y:504,from_name:"Aldeia de Daichi",to_name:"Forte da Colina",from_owner:"Daichi",depart_ms:t-15*60000,arrive_ms:t+73*60000},
+   {id:93,kind:"support",from_v:11,to_v:1,from_x:497,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Sora",to_name:"Aldeia de Kaen",from_owner:"Sora",depart_ms:t-20*60000,arrive_ms:t+34*60000}],
   marches:[{id:1,from_v:1,kind:"attack",troops:{genin:20},from_x:500,from_y:500,to_x:505,to_y:503,depart_ms:t-20*60000,arrive_ms:t+31*60000},
    {id:2,from_v:3,kind:"support",troops:{genin:15,chunin:5},from_x:496,from_y:504,to_x:503,to_y:497,depart_ms:t-35*60000,arrive_ms:t+54*60000},
    {id:3,from_v:2,kind:"return",troops:{genin:12},from_x:503,from_y:497,to_x:500,to_y:500,depart_ms:t-10*60000,arrive_ms:t+44*60000}],
@@ -1442,7 +1535,11 @@ function demoRpc(name,args){
   {x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61},
   {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7,stationed_support_genin:4},
   {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33}],
-  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",troops:{genin:30,chunin:4},depart_ms:t-20*60000,arrive_ms:t+25*60000}],anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}],support_marches:[{from_x:494,from_y:498,to_x:505,to_y:503,genin:6,depart_ms:t-55*60000,arrive_ms:t+18*60000},
+  incoming:[{id:91,kind:"attack",from_v:9,to_v:1,from_x:506,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Rian",to_name:"Aldeia de Kaen",from_owner:"Rian",depart_ms:t-38*60000,arrive_ms:t+42*60000},
+   {id:92,kind:"attack",from_v:10,to_v:3,from_x:502,from_y:504,to_x:496,to_y:504,from_name:"Aldeia de Daichi",to_name:"Forte da Colina",from_owner:"Daichi",depart_ms:t-15*60000,arrive_ms:t+73*60000},
+   {id:93,kind:"support",from_v:11,to_v:1,from_x:497,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Sora",to_name:"Aldeia de Kaen",from_owner:"Sora",depart_ms:t-20*60000,arrive_ms:t+34*60000}],
+  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",troops:{genin:30,chunin:4},depart_ms:t-20*60000,arrive_ms:t+25*60000},
+   {from_x:506,from_y:496,to_x:500,to_y:500,kind:"attack",troops:{genin:85,chunin:12,jonin:2},depart_ms:t-38*60000,arrive_ms:t+42*60000}],anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}],support_marches:[{from_x:494,from_y:498,to_x:505,to_y:503,genin:6,depart_ms:t-55*60000,arrive_ms:t+18*60000},
    {from_x:502,from_y:506,to_x:505,to_y:503,genin:3,depart_ms:t-12*60000,arrive_ms:t+31*60000}]});
  if(name==="create_invite")return Promise.resolve({code:"demo123456",spawn:{x:510,y:492},expires_at:new Date(t+48*3600000).toISOString()});
  return Promise.resolve({ok:true,arrive:t+30*60000});
