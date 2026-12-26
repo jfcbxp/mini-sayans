@@ -730,10 +730,9 @@ function render(){
   state.villages.map(z=>`<option value="${z.id}" ${z.id===v.id?"selected":""}>${esc(z.name)} (${z.x}|${z.y})</option>`).join("")}</select>`;
  const unread=(state.reports||[]).filter(r=>!r.read).length;
  $("repBadge").style.display=unread?"":"none";$("repBadge").textContent=unread;
- $("resbarIn").innerHTML=`<span>🪵 <b>${fmt(res[0])}</b> <span class="grey">(${prod(d.b.wood)}/h)</span></span>
- <span>🧱 <b>${fmt(res[1])}</b> <span class="grey">(${prod(d.b.clay)}/h)</span></span>
- <span>⛏️ <b>${fmt(res[2])}</b> <span class="grey">(${prod(d.b.iron)}/h)</span></span>
- <span class="grey">Armazém ${fmt(cap(d.b.warehouse))}</span>
+ $("resbarIn").innerHTML=`${resHtml("🪵",res[0],cap(d.b.warehouse),prod(d.b.wood))}
+ ${resHtml("🧱",res[1],cap(d.b.warehouse),prod(d.b.clay))}
+ ${resHtml("⛏️",res[2],cap(d.b.warehouse),prod(d.b.iron))}
  ${popHtml(v)}
  <span style="margin-left:auto" class="small">Servidor: <b id="srvClock"></b></span>`;
  ({village:renderVillage,overview:renderOverview,map:renderMap,reports:renderReports,invite:renderInvite}[view.screen]||renderVillage)();
@@ -748,6 +747,8 @@ setInterval(()=>{tickClock();
 setInterval(()=>{if(state&&!DEMO)reload().catch(()=>{})},30000);
 
 const qtyChoice={};
+function resHtml(icon,val,capv,perH){const pct=capv>0?val/capv:0,full=pct>=0.999,near=!full&&pct>=0.9;
+ return `<span title="Máximo pelo Armazém: ${fmt(capv)} de cada recurso${full?" — cheio, produção sendo desperdiçada":near?" — quase cheio, melhore o Armazém ou gaste":""}" class="${full||near?"red":""}">${icon} <b>${fmt(val)}/${fmt(capv)}</b> <span class="grey">(${perH}/h)</span>${full?" <b>cheio!</b>":near?" <span class='small'>(quase cheio)</span>":""}</span>`}
 function popInfo(v){const p=(state.population||{})[v.id];if(p)return p;
  const d=v.data;let used=0;
  Object.keys(B).forEach(k=>used+=(((state.build[k]||{}).pop)||0)*(d.b[k]||0));
@@ -1235,8 +1236,8 @@ function renderOverview(){
    <td><b>${esc(v.name)}</b>${v.id===active.id?" <span class='green'>(ativa)</span>":""}<br>
     <span class="small grey">${v.x}|${v.y} K${Math.floor(v.y/100)}${Math.floor(v.x/100)}</span></td>
    <td class="center"><b>${fmt(pts)}</b><br><span class="small grey">${levels}</span></td>
-   <td class="small">🪵 <b>${fmt(res[0])}</b> (${prod(d.b.wood)}/h)<br>🧱 <b>${fmt(res[1])}</b> (${prod(d.b.clay)}/h)<br>
-    ⛏️ <b>${fmt(res[2])}</b> (${prod(d.b.iron)}/h)<br><span class="grey">Armazém ${fmt(cap(d.b.warehouse))}</span><br>${popHtml(v)}</td>
+   <td class="small">${resHtml("🪵",res[0],cap(d.b.warehouse),prod(d.b.wood))}<br>${resHtml("🧱",res[1],cap(d.b.warehouse),prod(d.b.clay))}<br>
+    ${resHtml("⛏️",res[2],cap(d.b.warehouse),prod(d.b.iron))}<br>${popHtml(v)}</td>
    <td class="small">${troops}</td>
    <td class="small">${filas}</td>
    <td class="center">${d.loyalty==null?"—":"<b>"+d.loyalty+"</b>"}</td>
