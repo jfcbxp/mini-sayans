@@ -225,6 +225,7 @@ function tickClock(){const el=$("srvClock");if(el)el.textContent=new Date(nowMs(
  $("clock").textContent="horário do servidor "+new Date(nowMs()).toLocaleString("pt-BR")}
 setInterval(()=>{tickClock();
  document.querySelectorAll("[data-end]").forEach(el=>{el.textContent=dur((+el.dataset.end-nowMs())/1000)});
+ if(state&&view.screen==="map")drawTerrain();
 },1000);
 setInterval(()=>{if(state&&!DEMO)reload().catch(()=>{})},30000);
 function renderVillage(){
@@ -447,6 +448,59 @@ function drawVillageIcon(c,cx,cy,t,v){
   c.beginPath();c.ellipse(cx,cy,R*1.18,R*1.02,0,0,Math.PI*2);c.stroke();}
 }
 
+
+/* Tropas visíveis andando no mapa: posição interpolada entre origem e
+   destino pelo relógio do servidor (depart_ms -> arrive_ms). */
+function drawMarchingTroops(ctx,cx,cy,cw,ch){
+ const now=nowMs(),items=[];
+ for(const m of (state&&state.marches)||[]){
+  if(m.from_x==null||m.to_x==null)continue;
+  const n=Object.values(m.troops||{}).reduce((a,b)=>a+b,0);
+  items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n,
+   dep:m.depart_ms,arr:m.arrive_ms,
+   color:m.kind==="attack"?"#a02c22":m.kind==="support"?"#24509f":"#2e7d32",
+   icon:m.kind==="attack"?"⚔️":m.kind==="support"?"🛡️":"↩️"});
+ }
+ for(const m of (mapData&&mapData.support_marches)||[]){
+  items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n:m.genin,
+   dep:m.depart_ms,arr:m.arrive_ms,color:"#8a5a2b",icon:"🛡️",abandoned:true});
+ }
+ const px=(wx,wy)=>[(wx-(cx-7)+0.5)*cw,(wy-(cy-5)+0.52)*ch];
+ for(const it of items){
+  const span=Math.max(1,it.arr-it.dep);
+  const f=Math.min(1,Math.max(0,(now-it.dep)/span));
+  const wx=it.fx+(it.tx-it.fx)*f, wy=it.fy+(it.ty-it.fy)*f;
+  const [x1,y1]=px(it.fx,it.fy),[x2,y2]=px(it.tx,it.ty),[x,y]=px(wx,wy);
+  if(x<-cw||x>cw*16||y<-ch||y>ch*12)continue;
+  ctx.save();
+  ctx.strokeStyle=it.color;ctx.globalAlpha=0.55;ctx.lineWidth=2.4;
+  ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  const bob=Math.sin(now/180+wx*7)*2.2, dir=it.tx>=it.fx?1:-1;
+  ctx.translate(x,y);ctx.scale(1.55,1.55);ctx.translate(-x,-y);
+  ctx.fillStyle="rgba(0,0,0,0.30)";ctx.beginPath();
+  ctx.ellipse(x,y+13,13,4.5,0,0,Math.PI*2);ctx.fill();
+  /* manto/corpo, cabeça com bandana, bandeira */
+  ctx.fillStyle=it.abandoned?"#5e4a2e":"#26324a";
+  ctx.beginPath();ctx.moveTo(x-8,y+12+bob);ctx.lineTo(x,y-7+bob);ctx.lineTo(x+8,y+12+bob);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle="#e8c39a";ctx.beginPath();ctx.arc(x,y-11+bob,6.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=it.color;ctx.fillRect(x-6.2,y-15+bob,12.4,4);
+  ctx.strokeStyle="#3a2a16";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x+dir*7,y+11+bob);ctx.lineTo(x+dir*7,y-24+bob);ctx.stroke();
+  ctx.fillStyle=it.color;ctx.beginPath();
+  ctx.moveTo(x+dir*7,y-24+bob);ctx.lineTo(x+dir*21,y-19+bob);ctx.lineTo(x+dir*7,y-14+bob);
+  ctx.closePath();ctx.fill();
+  const label=it.icon+" "+it.n+" · "+dur((it.arr-now)/1000);
+  ctx.font="bold 13px Verdana";
+  const tw=ctx.measureText(label).width+12;
+  ctx.fillStyle="rgba(43,26,12,0.82)";
+  ctx.beginPath();ctx.roundRect(x-tw/2,y-46+bob,tw,19,6);ctx.fill();
+  ctx.fillStyle="#fff";ctx.textAlign="center";
+  ctx.fillText(label,x,y-32+bob);ctx.textAlign="left";
+  ctx.restore();
+ }
+}
 function drawTerrain(){
  const c=$("mapCanvas");if(!c)return;const ctx=c.getContext("2d");
  const W=c.width=1350,H=c.height=990,cw=W/15,ch=H/11,t=cw;
@@ -507,6 +561,7 @@ function drawTerrain(){
  for(let gx=0;gx<15;gx++)if(cx-7+gx>=450&&cx-7+gx<=549)
   ctx.fillText(String(cx-7+gx),gx*cw+cw*0.30,H-6);
  ctx.shadowBlur=0;
+ drawMarchingTroops(ctx,cx,cy,cw,ch);
  const vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.86);
  vg.addColorStop(0,"rgba(255,244,200,0.05)");vg.addColorStop(1,"rgba(43,26,12,0.30)");
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
@@ -525,7 +580,10 @@ function renderMap(){
   const dist=Math.hypot(sel.x-v.x,sel.y-v.y);
   selHtml=found?`<p><b>${esc(found.name)}</b> ${sel.x}|${sel.y}<br>
    <span class="small">${found.owner?"Jogador: <b>"+esc(found.owner)+"</b>":"Aldeia abandonada"} · ${TIER_NAMES[villageTier(found.points)]} · ${fmt(found.points||0)} pontos</span><br>
-   <span class="small grey">Distância ${dist.toFixed(1)} campos · Genin ${dur(dist*18*60)}</span></p>
+   <span class="small grey">Distância ${dist.toFixed(1)} campos · Genin ${dur(dist*18*60)}</span>
+   ${found.stationed_support_genin?`<br><span class="small">🛡️ <b>${found.stationed_support_genin} Genin</b> de apoio de aldeias abandonadas vizinhas estacionados aqui</span>`:""}
+   ${((mapData&&mapData.support_marches)||[]).filter(m=>m.to_x===sel.x&&m.to_y===sel.y)
+     .map(m=>`<br><span class="small">🛡️ Apoio abandonado a caminho: <b>${m.genin} Genin</b> de ${m.from_x}|${m.from_y}, chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></span>`).join("")}</p>
    <table>${Object.keys(U).map(k=>`<tr><td>${U[k].n} (em casa ${v.data.troops[k]||0})</td>
     <td><input id="send-${k}" type="number" value="0" min="0" style="width:58px"></td></tr>`).join("")}</table>
    <p><button onclick="doMarch('attack')">⚔️ Atacar</button>
@@ -545,6 +603,7 @@ function renderMap(){
  <div class="legend"><span><i style="background:#fff"></i>Suas aldeias</span>
  <span><i style="background:#8a5a2b"></i>Outro jogador</span>
  <span><i style="background:#888"></i>Abandonada</span>
+ <span>⚔️/🛡️ tropa andando (bandeira = marcha, tempo p/ chegar)</span>
   <span class="small grey">Ícone cresce com a evolução: Povoado &lt;100 · Aldeia 100+ · Murada 500+ · Fortaleza 1.500+ · Capital 4.000+ pontos</span></div>
  </div></div></div>
  <div><div class="panel"><div class="ph">Campo selecionado</div><div class="pb">${selHtml}</div></div>
@@ -562,7 +621,10 @@ async function doMarch(kind){
  for(const k of Object.keys(U)){const n=Math.max(0,parseInt($("send-"+k).value)||0);if(n){troops[k]=n;total+=n}}
  if(!total)return toast("Escolha pelo menos 1 tropa.");
  try{const r=await callRpc("march",{p_village:village().id,p_x:view.sel.x,p_y:view.sel.y,p_kind:kind,p_troops:troops});
-  toast((kind==="attack"?"Ataque":"Apoio")+" a caminho — chega "+when(r.arrive)+".");await reload();
+  toast((kind==="attack"?"Ataque":"Apoio")+" a caminho — chega "+when(r.arrive)+"."+
+   (r.abandoned_support&&r.abandoned_support.genin?
+    " Vizinhas abandonadas enviaram "+r.abandoned_support.genin+" Genin de apoio!":""));
+  await reload();if(view.screen==="map")await loadMap();
  }catch(e){toast(e.message)}
 }
 
@@ -633,8 +695,9 @@ function demoRpc(name,args){
    {id:3,name:"Forte da Colina",x:496,y:504,data:{res:[2010,1640,1190],updated:t,
     b:{main:5,barracks:5,wood:6,clay:5,iron:4,farm:3,warehouse:3,wall:4},troops:{genin:80,chunin:22},
     buildQ:[{b:"wall",end:t+95*60000}],trainQ:[],loyalty:100}}],
-  marches:[{id:1,from_v:1,kind:"attack",troops:{genin:20},arrive_ms:t+31*60000},
-   {id:2,from_v:3,kind:"support",troops:{genin:15,chunin:5},arrive_ms:t+54*60000}],
+  marches:[{id:1,from_v:1,kind:"attack",troops:{genin:20},from_x:500,from_y:500,to_x:505,to_y:503,depart_ms:t-20*60000,arrive_ms:t+31*60000},
+   {id:2,from_v:3,kind:"support",troops:{genin:15,chunin:5},from_x:496,from_y:504,to_x:503,to_y:497,depart_ms:t-35*60000,arrive_ms:t+54*60000},
+   {id:3,from_v:2,kind:"return",troops:{genin:12},from_x:503,from_y:497,to_x:500,to_y:500,depart_ms:t-10*60000,arrive_ms:t+44*60000}],
   reports:[{at_ms:t-3600000,title:"Vitória",body:"Ataque a Aldeia abandonada (503|497): venceu. Saque: 210/180/150.",read:false}],
   players:[{name:"Kaen",x:500,y:500,village:"Aldeia de Kaen"},{name:"Rian",x:509,y:494,village:"Aldeia de Rian"}],
   build:{main:{max:30,cost:[90,80,70],t:25},barracks:{max:25,cost:[200,170,90],t:30,req:{main:3}},
@@ -650,14 +713,18 @@ function demoRpc(name,args){
   {x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35},
   {x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8},
   {x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61},
-  {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7},
-  {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33}]});
+  {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7,stationed_support_genin:4},
+  {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33}],
+  support_marches:[{from_x:494,from_y:498,to_x:505,to_y:503,genin:6,depart_ms:t-55*60000,arrive_ms:t+18*60000},
+   {from_x:502,from_y:506,to_x:505,to_y:503,genin:3,depart_ms:t-12*60000,arrive_ms:t+31*60000}]});
  if(name==="create_invite")return Promise.resolve({code:"demo123456",spawn:{x:510,y:492},expires_at:new Date(t+48*3600000).toISOString()});
  return Promise.resolve({ok:true,arrive:t+30*60000});
 }
 (async function boot(){
  if(DEMO){session={access_token:"demo"};await enterWorld();
   const s=new URLSearchParams(location.search).get("tela");
+  const selQ=new URLSearchParams(location.search).get("sel");
+  if(selQ){const[a,b]=selQ.split(",").map(Number);if(a&&b)view.sel={x:a,y:b};}
   if(s&&["overview","map","reports","invite"].includes(s))go(s);
   return;}
  if(session){await enterWorld()}else renderAuth();
