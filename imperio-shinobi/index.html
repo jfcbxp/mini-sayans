@@ -837,10 +837,21 @@ function qtyValue(v,k,max){
  if(c&&c.manual)return Math.min(c.value,max);
  return max;
 }
+const RES_ICON=["🪵","🧱","⛏️"];
+function costHtml(cost,res){return cost.map((c,i)=>`<span class="${res[i]>=c?"green":"red"}" title="${res[i]>=c?"suficiente":"insuficiente — você tem "+fmt(res[i])}">${RES_ICON[i]}${fmt(c)}</span>`).join(" ")}
+function unitSecs(v,k){const cfg=state.units[k],speed=(state.world&&state.world.speed)||1;
+ return cfg.t*60*(k==="genin"?Math.pow(0.94,v.data.b.barracks||0):1)/speed}
+function unitTimeHtml(v,res,k,val){const cfg=state.units[k],per=unitSecs(v,k);
+ if(val<1)return `⏱ ${dur(per)} cada`;
+ const total=cfg.cost.map(c=>c*val);
+ return `⏱ ${dur(per)} cada · <b>total ${dur(per*val)}</b> p/ ${val} · termina ~${when(nowMs()+per*val*1000)}<br>custo total: ${costHtml(total,res)}`}
 function qtyChanged(el,k){const v=village();let val=parseInt(el.value)||0;
  val=Math.max(0,Math.min(val,+el.max||0));el.value=val;
  qtyChoice[v.id+":"+k]={value:val,manual:true};
- const btn=document.getElementById("btn-"+k);if(btn)btn.disabled=val<1||btn.dataset.reqok!=="1";}
+ const btn=document.getElementById("btn-"+k);if(btn)btn.disabled=val<1||btn.dataset.reqok!=="1";
+ const mn=document.getElementById("minus-"+k);if(mn)mn.disabled=val<=0;
+ const pl=document.getElementById("plus-"+k);if(pl)pl.disabled=val>=(+el.max||0);
+ const tm=document.getElementById("time-"+k);if(tm)tm.innerHTML=unitTimeHtml(v,resNow(v),k,val);}
 function qtyStep(k,delta){const el=document.getElementById("qty-"+k);if(!el)return;
  el.value=(parseInt(el.value)||0)+delta;qtyChanged(el,k);}
 function renderVillage(){
@@ -860,7 +871,7 @@ function renderVillage(){
   const canPay=res.every((r,i)=>r>=cost[i]);
   const secs=cfg.t*60*Math.pow(1.2,eff)*Math.pow(1.05,-d.b.main);
   return `<tr id="row-${k}"><td><b>${B[k].n}</b> <span class="grey">nível ${lvl}${queued?" (+"+queued+" na fila)":""}</span><br><span class="small grey">${B[k].d}</span>${k==="farm"?`<br>${popHtml(v)}`:""}</td>
-  <td class="small">🪵${fmt(cost[0])} 🧱${fmt(cost[1])} ⛏️${fmt(cost[2])}<br>${dur(secs)}<br><span class="${reqOk?"grey":"red"}">Requer: ${req}</span></td>
+  <td class="small">${costHtml(cost,res)}<br>${dur(secs)}<br><span class="${reqOk?"grey":"red"}">Requer: ${req}</span></td>
   <td>${eff>=cfg.max?"<span class='green'>máximo</span>":
    `<button ${reqOk&&canPay?"":"disabled"} onclick="doBuild('${k}')">Melhorar p/ ${eff+1}</button>`}</td></tr>`}).join("");
  const unitRows=Object.keys(U).map(k=>{
@@ -871,15 +882,15 @@ function renderVillage(){
    const mq=maxQty(v,res,k),val=qtyValue(v,k,mq.max);
    const btn=k==="genin"?`<button id="btn-genin" data-reqok="${reqOk?1:0}" ${reqOk&&val>0?"":"disabled"} onclick="doTrain('genin')">Recrutar</button>`
     :`<button id="btn-${k}" data-reqok="${reqOk?1:0}" ${reqOk&&val>0?"":"disabled"} onclick="doPromote('${cfg.from}')">Promover ${U[cfg.from].n} → ${U[k].n}</button>`;
-   action=`<button type="button" onclick="qtyStep('${k}',-1)" ${val<=0?"disabled":""}>−</button>
+   action=`<button type="button" id="minus-${k}" onclick="qtyStep('${k}',-1)" ${val<=0?"disabled":""}>−</button>
    <input id="qty-${k}" type="number" value="${val}" min="0" max="${mq.max}" style="width:58px" onchange="qtyChanged(this,'${k}')" oninput="qtyChanged(this,'${k}')">
-   <button type="button" onclick="qtyStep('${k}',1)" ${val>=mq.max?"disabled":""}>+</button> ${btn}
+   <button type="button" id="plus-${k}" onclick="qtyStep('${k}',1)" ${val>=mq.max?"disabled":""}>+</button> ${btn}
    <br><span class="small ${mq.max?"grey":"red"}">máximo possível: ${mq.max}${mq.max?" (recursos/população"+(cfg.from?"/tropas":"")+")":" — "+mq.reason}</span>`+
    (cfg.from?`<br><span class="small grey">sacrifica 1 ${U[cfg.from].n} por promoção · ${dur(cfg.t*60)} cada</span>`:"");
   }
   else action=`<span class="small grey">não fabricável</span>`;
   return `<tr><td><b>${U[k].n}</b> — em casa: <b>${d.troops[k]||0}</b><br><span class="small grey">${U[k].d} Ataque ${cfg.atk} · Defesa ${cfg.def} · ${cfg.spd} min/campo · saque ${cfg.loot} · pop ${cfg.pop||1}</span></td>
-  <td class="small">${k==="sannin"?"—":`🪵${cfg.cost[0]} 🧱${cfg.cost[1]} ⛏️${cfg.cost[2]} cada`}</td>
+  <td class="small">${k==="sannin"?"—":costHtml(cfg.cost,res)+" cada<br><span id=\"time-"+k+"\">"+unitTimeHtml(v,res,k,qtyValue(v,k,maxQty(v,res,k).max))+"</span>"}</td>
   <td>${action}
   ${reqOk?"":`<br><span class="red small">Requer ${Object.entries(cfg.req).map(([rk,rv])=>B[rk].n+" "+rv).join(", ")}</span>`}</td></tr>`}).join("");
  $("app").innerHTML=`<h2>${esc(v.name)} <span class="small grey">${v.x}|${v.y} K${Math.floor(v.y/100)}${Math.floor(v.x/100)} · lealdade ${d.loyalty}</span></h2>
@@ -889,7 +900,7 @@ function renderVillage(){
  <table><tr><th>Edifício</th><th>Custo / tempo</th><th></th></tr>${rows}</table>
  <p class="small grey">Fila de construção única e sequencial, como no clássico. Recursos e tempos são validados no servidor.</p></div></div>
  <div class="panel"><div class="ph">Quartel Shinobi — treinar tropas</div><div class="pb">
- <table><tr><th>Unidade</th><th>Custo</th><th></th></tr>${unitRows}</table></div></div>
+ <table><tr><th>Unidade</th><th>Custo / tempo</th><th></th></tr>${unitRows}</table></div></div>
  </div><div>
  <div class="panel"><div class="ph">Filas</div><div class="pb">
  ${queue||trainQ?`<table>${queue}${trainQ}</table>`:"<p class='small grey'>Nenhuma construção ou treino em andamento.</p>"}
