@@ -3250,6 +3250,94 @@ function protBadge(o){const u=protUntil(o);if(u)return ` <span class="bonusBadge
 function ownProtUntil(){return protUntil(state&&state.beginner_protection)}
 function ownProtBadge(){const u=ownProtUntil();return u?
  ` <span class="bonusBadge" title="Sua proteção de iniciante: você não ataca/espiona jogador (abandonada pode) e não é atacado até ${when(u)}">🛡️ protegido até ${when(u)}</span>`:""}
+/* ===== itens 10/9/8 da auditoria TW 2026-12-27b (028/029) =====
+   Degrada graciosamente sem as migrações no servidor: os campos
+   (state.account, state.clan_prestige, clanData.prestige, mapa
+   owner_points/ratio_*) não vêm e a UI mostra a regra/nota sem
+   quebrar nem inventar dado. */
+const CLAN_SKILLS={construcao:["🏗️ Construção","tempo de construção"],
+ treino:["🥋 Treino","tempo de treino/promoção"],
+ marcha:["🐎 Marcha","tempo de marcha"],
+ defesa:["🛡️ Defesa","poder de defesa das aldeias"]};
+const PRESTIGE_AT=[0,100,250,500,900,1500,2400,3600,5200,7500];
+function clanLevelOf(p){let l=1;PRESTIGE_AT.forEach((v,i)=>{if((p||0)>=v)l=i+1});return l}
+function skillLabel(k){return CLAN_SKILLS[k]?CLAN_SKILLS[k][0]:(k||"—")}
+function prestigeInfo(){
+ const raw=(typeof clanData!=="undefined"&&clanData&&clanData.prestige)
+  ||(state&&state.clan_prestige)||null;
+ if(raw&&raw.level)return raw;
+ const c=(typeof clanData!=="undefined"&&clanData&&clanData.clan)||null;
+ if(c&&c.prestige!=null){const lvl=clanLevelOf(c.prestige);
+  return{prestige:c.prestige,level:lvl,level_at:PRESTIGE_AT[lvl-1],
+   next_level_at:lvl<10?PRESTIGE_AT[lvl]:null,skill:c.skill||null,
+   skill_bonus_pct:c.skill&&lvl>=2?Math.min(lvl-1,5):0}}
+ return null}
+function ratioLine(found){
+ if(!found||!found.owner||found.relation==="self")return"";
+ if(found.owner_points==null)return"";
+ const myPts=state&&state.account&&state.account.attack_ratio
+  ?state.account.attack_ratio.my_points:null;
+ const ratio=found.attack_ratio!=null?+found.attack_ratio
+  :(myPts!=null?myPts/Math.max(1,found.owner_points):null);
+ const blocked=found.ratio_blocked===true;
+ return `<br><span class="small">⚖️ Dono com <b>${fmt(found.owner_points)} pontos</b> no total${ratio!=null?` · você está <b>${ratio.toFixed(2).replace(".",",")}:1</b> contra ele`:""}${blocked?` · <b class="red">ataque bloqueado pela razão máxima${found.ratio_until_ms?" até "+when(found.ratio_until_ms):""}</b> (apoio e espionagem pode)`:""}</span>`}
+function accountPanelHtml(){
+ const a=state&&state.account,r=a&&a.attack_ratio;
+ const restartWait=a&&a.restart_available_ms&&a.restart_available_ms>nowMs()
+  ?a.restart_available_ms:null;
+ return `<div class="panel"><div class="ph">Conta — razão máxima, inatividade e restart</div><div class="pb">
+ <p class="small">⚖️ <b>Razão máxima de ataque:</b> ${r
+  ?`<b>${r.max_ratio}:1</b> nos primeiros ${r.days} dias do mundo ou da conta do defensor (o que terminar depois). Seus pontos: <b>${fmt(r.my_points??r.attacker_points??0)}</b>. ${r.active?`Janela ativa para você como defensor até <b>${when(r.until_ms)}</b> — ninguém com mais de ${r.max_ratio}× os seus pontos pode te atacar.`:"Janela já encerrada para a sua conta."}`
+  :"<b>20:1</b> nos primeiros 30 dias do mundo ou da conta do defensor (o servidor ainda não expõe os seus números — migração 028 pendente)."}
+ Aldeia abandonada, apoio e espionagem não têm razão máxima.</p>
+ <p class="small">💤 <b>Inatividade:</b> ${a
+  ?`<b>${a.inactivity_days} dias</b> sem entrar e suas aldeias viram <b>abandonadas</b> (prédios e tropas ficam nelas; você sai do clã e, se for líder, a liderança passa ao membro mais antigo). Último acesso registrado: <b>${a.last_seen_ms?when(a.last_seen_ms):"—"}</b>. Ao voltar, você funda uma aldeia nova sem convite, com proteção de iniciante.`
+  :"<b>14 dias</b> sem entrar e suas aldeias viram abandonadas (prédios/tropas ficam; você sai do clã). Ao voltar, funda aldeia nova sem convite, com proteção de iniciante."}</p>
+ <p class="small">🔄 <b>Reiniciar a conta (restart):</b> suas aldeias atuais viram abandonadas (prédios/tropas ficam nelas), você sai do clã, o Hokage se aposenta para a linhagem, as moedas de conquista zeram e nasce uma aldeia nova perto do centro, com proteção de iniciante. Intervalo entre restarts: <b>${a?a.restart_cooldown_days:7} dias</b>. Bloqueado se houver ataque inimigo a caminho das suas aldeias.</p>
+ <p><button ${!a||restartWait?"disabled":""} onclick="doRestart()" title="${!a?"Disponível após a migração 028 no servidor":restartWait?"Próximo restart só em "+when(restartWait):"Reiniciar a conta"}">🔄 Reiniciar minha conta…</button>
+ ${restartWait?`<span class="small grey">próximo restart só em <b>${when(restartWait)}</b></span>`:""}
+ ${!a?`<span class="small grey">restart disponível após a migração 028 no servidor</span>`:""}</p>
+ </div></div>`}
+async function doRestart(){
+ if(!confirm("REINICIAR a conta?\n\nSuas aldeias atuais viram ABANDONADAS (prédios e tropas ficam nelas, qualquer um pode farmar/conquistar), você sai do clã, o Hokage se aposenta, as moedas zeram e nasce uma aldeia nova perto do centro com proteção de iniciante.\n\nNão tem volta."))return;
+ const conf=prompt("Para confirmar, digite REINICIAR:");
+ if(conf==null)return;
+ if(conf.trim()!=="REINICIAR")return toast("Restart cancelado: confirmação não bateu.");
+ try{const r=await callRpc("restart_account",{p_confirm:"REINICIAR"});
+  activeVillageId=null;clanData=null;
+  await enterWorld();
+  toast("🔄 Conta reiniciada! Nova aldeia em "+r.spawn.x+"|"+r.spawn.y+".");
+ }catch(e){toast(e.message)}}
+function clanPrestigeHtml(perm){
+ const info=prestigeInfo();
+ if(!info)return `<div class="panel"><div class="ph">🏯 Prestígio e habilidade do clã</div><div class="pb">
+  <p class="small grey">Prestígio, níveis e habilidade do clã chegam com a migração 029 no servidor — ainda não expostos aqui.</p></div></div>`;
+ const lvl=info.level,cur=info.prestige,base=info.level_at||0,
+  next=info.next_level_at,
+  pctBar=next?Math.max(0,Math.min(100,Math.round(100*(cur-base)/(next-base)))):100;
+ const bonus=info.skill_bonus_pct||0,
+  nextBonus=lvl>=2?Math.min(lvl-1,5):1;
+ const wait=info.skill&&info.skill_available_ms
+  &&info.skill_available_ms>nowMs()?info.skill_available_ms:null;
+ const cards=Object.keys(CLAN_SKILLS).map(k=>{
+  const on=info.skill===k;
+  const dis=!perm.edit||lvl<2||(wait&&!on);
+  return `<div style="flex:1 1 140px;border:${on?"2px solid #b8860b":"1px solid #a67c3f"};border-radius:6px;padding:7px;background:${on?"rgba(255,240,200,.75)":"rgba(255,248,225,.45)"}">
+   <b>${CLAN_SKILLS[k][0]}</b>${on?" <span class='green'><b>ativa</b></span>":""}<br>
+   <span class="small">${k==="defesa"?"+":"−"}${on?bonus:nextBonus}% ${CLAN_SKILLS[k][1]}${on?" (nível atual)":""}</span><br>
+   <button ${dis?"disabled":""} onclick="doChooseSkill('${k}')" title="${lvl<2?"Desbloqueia no nível 2 de prestígio":!perm.edit?"Só líder ou conselheiro escolhe":wait&&!on?"Troca só em "+when(wait):"Escolher esta habilidade"}">${on?"Habilidade atual":"Escolher"}</button></div>`}).join("");
+ return `<div class="panel"><div class="ph">🏯 Prestígio do clã — nível ${lvl} · ${fmt(cur)} de prestígio${info.skill?` · ${skillLabel(info.skill)} ${info.skill==="defesa"?"+":"−"}${bonus}%`:" · sem habilidade escolhida"}</div><div class="pb">
+ <div style="height:12px;border:1px solid #8a6a3b;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.08)">
+  <div style="height:100%;width:${pctBar}%;background:linear-gradient(#d9a441,#a8761f)"></div></div>
+ <p class="small">${next?`Faltam <b>${fmt(next-cur)}</b> de prestígio para o nível ${lvl+1} (${fmt(next)}).`:"Nível máximo de prestígio."}
+ Prestígio nasce das ações coletivas: OD total/25 + pontos das aldeias/25 + 20 por aldeia + 15 por membro${info.od_total!=null?` — hoje: OD ${fmt(info.od_total)} · ${fmt(info.points||0)} pontos · ${info.villages||0} aldeia(s) · ${info.members||0} membro(s)`:""}. Ele só sobe: membro saindo não derruba o nível.</p>
+ <p class="small"><b>Habilidade do clã</b> (uma ativa, vale p/ todos os membros; bônus = nível−1, teto 5%):${lvl<2?` <span class="red">desbloqueia no <b>nível 2</b> (100 de prestígio)</span>.`:""}${wait?` Troca de habilidade só em <b>${when(wait)}</b>.`:""}${!perm.edit?" Só líder ou conselheiro escolhe/troca.":""}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${cards}</div>
+ </div></div>`}
+async function doChooseSkill(k){
+ if(!confirm("Escolher a habilidade "+skillLabel(k)+" para o clã?\n\nVale para todos os membros. Trocar depois espera o intervalo do servidor (7 dias)."))return;
+ clanAct('clan_choose_skill',{p_skill:k},'Habilidade do clã: '+skillLabel(k)+'.')}
+
 /* ===== dominação/fim de mundo (027): state.domination e
    get_rankings.world.domination {target_pct,days,freeze,leader,
    leader_villages,player_villages,leader_pct,since_ms,ends_ms,
@@ -3378,8 +3466,9 @@ function renderJoin(e){
 }
 function renderRefound(){
  $("nav").style.display="none";$("resbar").style.display="none";
- $("app").innerHTML=`<div class="panel login"><div class="ph">🏯 Sua última aldeia foi conquistada</div><div class="pb">
- <p class="small"><b>${esc(state.me)}</b>, você ficou sem aldeia neste mundo. Como já é jogador,
+ const inat=state.account&&state.account.abandoned_ms;
+ $("app").innerHTML=`<div class="panel login"><div class="ph">🏯 ${inat?"Suas aldeias viraram abandonadas":"Sua última aldeia foi conquistada"}</div><div class="pb">
+ <p class="small"><b>${esc(state.me)}</b>, ${inat?"você ficou tempo demais sem entrar e suas aldeias viraram abandonadas (prédios e tropas ficaram nelas)":"você ficou sem aldeia neste mundo"}. Como já é jogador,
  pode fundar uma nova aldeia <b>sem precisar de convite</b>: ela nasce num campo livre
  perto do centro do mapa, com os recursos e tropas iniciais.</p>
  <button onclick="doRefound()">Fundar nova aldeia</button>
@@ -4236,7 +4325,7 @@ function renderMap(){
   const dist=Math.hypot(sel.x-v.x,sel.y-v.y);
   selHtml=found?`<p><b>${esc(found.name)}</b> ${sel.x}|${sel.y}<br>
    <span class="small">${found.owner?"Jogador: "+playerLink(found.owner)+(found.clan_tag?" ["+esc(found.clan_tag)+"]":"")+relBadge(found.relation)+protBadge(found):"Aldeia abandonada"}${found.bonus?` · <span class="bonusBadge">${BONUS[found.bonus]||"⭐ Bônus"}</span>`:""}${found.doujutsu?` · ${eyeBadge(found.doujutsu)}`:""} · ${TIER_NAMES[villageTier(found.points)]} · ${fmt(found.points||0)} pontos</span><br>
-   <span class="small grey">Distância ${dist.toFixed(1)} campos · Genin ${dur(dist*18*60)}</span>
+   <span class="small grey">Distância ${dist.toFixed(1)} campos · Genin ${dur(dist*18*60)}</span>${ratioLine(found)}
    ${found.doujutsu?`<br><span class="small">👁️ <b>Aldeia especial de doujutsu</b> — defesa forte de Jonin com ${EYE[found.doujutsu].n}. Quem conquistar: ~15% dos Chunin promovidos despertam o ${EYE[found.doujutsu].n} enquanto controlar esta aldeia (Jonin herda, Sannin leva ao máximo). ${EYE[found.doujutsu].d}</span>`:""}
    ${found.stationed_support_genin?`<br><span class="small">🛡️ <b>${found.stationed_support_genin} Genin</b> de apoio de aldeias abandonadas vizinhas estacionados aqui</span>`:""}
    ${((mapData&&mapData.support_marches)||[]).filter(m=>m.to_x===sel.x&&m.to_y===sel.y)
@@ -4266,10 +4355,13 @@ function renderMap(){
     <span class="small grey">Buffa as tropas junto dele (teto +30% ataque / +26% defesa) e luta na batalha — se cair, morre para sempre.</span></p>`:""}
    ${(()=>{const alvoProt=found.owner&&found.relation!=="self"&&protUntil(found);
      const euProt=found.owner&&found.relation!=="self"&&ownProtUntil();
-     const bloq=alvoProt||euProt;return `<p><button ${bloq?'disabled title="Proteção de iniciante ativa até '+when(bloq)+'"':""} onclick="doMarch('attack')">⚔️ Atacar</button>
+     const bloq=alvoProt||euProt;
+     const ratioBloq=found.ratio_blocked===true&&found.relation!=="self";
+     return `<p><button ${bloq?'disabled title="Proteção de iniciante ativa até '+when(bloq)+'"':ratioBloq?'disabled title="Razão máxima de ataque: você tem pontos demais contra este jogador por enquanto"':""} onclick="doMarch('attack')">⚔️ Atacar</button>
    <button onclick="doMarch('support')">🛡️ Apoiar</button>
    ${alvoProt?`<span class="small">🛡️ Proteção de iniciante do alvo até <b>${when(alvoProt)}</b> — ataque/espionagem bloqueados (apoio permitido).</span>`:""}
-   ${euProt&&!alvoProt?`<span class="small">🛡️ Sua proteção de iniciante até <b>${when(euProt)}</b> — você não ataca/espiona jogador (abandonada e apoio pode).</span>`:""}</p>
+   ${euProt&&!alvoProt?`<span class="small">🛡️ Sua proteção de iniciante até <b>${when(euProt)}</b> — você não ataca/espiona jogador (abandonada e apoio pode).</span>`:""}
+   ${ratioBloq&&!bloq?`<span class="small">⚖️ <b>Razão máxima de ataque</b> bloqueia este ataque${found.ratio_until_ms?" até <b>"+when(found.ratio_until_ms)+"</b>":""} — ataque alguém do seu tamanho ou uma abandonada (apoio/espionagem pode).</span>`:""}</p>
    <p class="small">🕵️ Espionar com <input id="spyQty" type="number" value="1" min="1" style="width:52px"> ANBU (em casa ${v.data.troops.anbu||0})
    <button ${bloq?"disabled":""} onclick="doSpy()">Espionar</button><br>`})()}
    <span class="grey">Sem dano. Sobreviventes: ≥1 tropas · ≥50% recursos · ≥70% construções · &gt;90% tropas fora. ANBU defensor mata ANBU; o dobro anula.</span></p>`
@@ -4922,7 +5014,7 @@ function renderOverview(){
  ${rows}</table></div>
  <p class="small grey">Produção já inclui o bônus ⭐ da aldeia. Construir, treinar e marchar saem sempre da aldeia ativa — a mesma do seletor na barra superior.
  ${state.villages.length===1?"Quando conquistar outra aldeia, ela aparece aqui e você troca de controle num clique.":""}</p>
- </div></div>`;
+ </div></div>${accountPanelHtml()}`;
 }
 /* Relatórios: marcar lido é no servidor (report_mark_read{p_id},
    migração 023). Otimista na tela, mas se a RPC falhar reverte a marca
@@ -5123,7 +5215,7 @@ function renderClan(){
    <button onclick="clanAct('clan_create',{p_name:$('clanName').value.trim(),p_tag:$('clanTag').value.trim()},'Clã fundado!')">Fundar clã</button>
    </div></div>
    <div class="panel"><div class="ph">Clãs do mundo</div><div class="pb">
-   ${(clanData.clans||[]).length?`<table><tr><th>Clã</th><th>Tag</th><th>Membros</th><th>Pontos</th><th></th></tr>${clanData.clans.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.description?`<br><span class="small grey">${esc(x.description)}</span>`:""}</td><td>[${esc(x.tag)}]</td><td>${x.members}/25</td><td class="center"><b>${fmt(x.points||0)}</b></td><td>${x.open===true?`<button onclick="clanApply('${esc(x.tag)}')">Candidatar-se</button>`:'<span class="small grey">fechado (só convite)</span>'}</td></tr>`).join("")}</table>`:"<p class='small grey'>Nenhum clã ainda. Funde o primeiro!</p>"}
+   ${(clanData.clans||[]).length?`<table><tr><th>Clã</th><th>Tag</th><th>Membros</th><th>Pontos</th><th></th></tr>${clanData.clans.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.description?`<br><span class="small grey">${esc(x.description)}</span>`:""}${x.prestige!=null?`<br><span class="small grey">🏯 nível ${x.prestige_level||clanLevelOf(x.prestige)} · ${fmt(x.prestige)} de prestígio${(x.skill||x.clan_skill)?" · "+skillLabel(x.skill||x.clan_skill):""}</span>`:""}</td><td>[${esc(x.tag)}]</td><td>${x.members}/25</td><td class="center"><b>${fmt(x.points||0)}</b></td><td>${x.open===true?`<button onclick="clanApply('${esc(x.tag)}')">Candidatar-se</button>`:'<span class="small grey">fechado (só convite)</span>'}</td></tr>`).join("")}</table>`:"<p class='small grey'>Nenhum clã ainda. Funde o primeiro!</p>"}
    <p class="small grey">Candidate-se a um clã aberto ou peça convite a quem tem cargo de recrutador (ou acima), pelo seu nome no jogo.</p>
    </div></div></div>`;
  }else{
@@ -5150,6 +5242,7 @@ function renderClan(){
    <button onclick="if(confirm('Sair do clã?'))clanAct('clan_leave',{},'Você saiu do clã.')">Sair do clã</button>
    ${leader?`<button onclick="if(confirm('DISSOLVER o clã ${esc(c.name)}? Todos os membros saem, fórum e diplomacia apagam. Não tem volta.'))clanAct('clan_dissolve',{},'Clã dissolvido.')">🗑️ Dissolver clã</button>`:""}</p>
    </div></div>
+   ${clanPrestigeHtml(perm)}
    <div class="cols">
    ${perm.invite?`<div class="panel"><div class="ph">Convidar jogador</div><div class="pb">
     <label><b>Nome no jogo</b><br><input id="clanInviteName" maxlength="24" placeholder="Ex.: Rian" style="width:100%"></label><br><br>
@@ -5224,12 +5317,13 @@ function renderRanking(){
  }else{
   const rows=[...(rankingData.clans||[])].sort((a,b)=>b.points-a.points);
   body=rows.length?`<table><tr><th>#</th><th>Clã</th><th>Membros</th><th>Aldeias</th><th>Pontos</th>
-   <th>OD atacante</th><th>OD defensor</th><th>Dominação</th></tr>
+   <th>🏯 Prestígio</th><th>OD atacante</th><th>OD defensor</th><th>Dominação</th></tr>
    ${rows.map((c,i)=>`<tr class="${c.mine?"hl":""}"><td class="center">${i+1}</td>
     <td><b>${esc(c.name)}</b> [${esc(c.tag)}]${c.mine?" <span class='green'>(seu clã)</span>":""}
      ${c.description?`<br><span class="small grey">${esc(c.description)}</span>`:""}</td>
     <td class="center">${c.members}/25</td><td class="center">${c.villages}</td>
     <td class="center"><b>${fmt(c.points)}</b></td>
+    <td class="center">${c.prestige!=null?`<b>nível ${c.prestige_level||clanLevelOf(c.prestige)}</b><br><span class="small grey">${fmt(c.prestige)}${c.clan_skill?" · "+skillLabel(c.clan_skill):""}</span>`:"—"}</td>
     <td class="center">${fmt(c.od_atk||0)}</td><td class="center">${fmt(c.od_def||0)}</td>
     <td class="center">${(+c.domination_pct||0).toFixed(2)}%</td></tr>`).join("")}</table>`
    :"<p class='small grey'>Nenhum clã ainda. Funde o primeiro na tela Clã!</p>";
@@ -5447,8 +5541,12 @@ function demoSocial(t){
  if(window._demoSocial)return window._demoSocial;
  const semCla=new URLSearchParams(location.search).get("cla")==="sem";
  window._demoSocial={
-  clan:semCla?null:{id:1,name:"Folha Oculta",tag:"FOLHA",open:true,
+  clan:semCla?null:{id:1,name:"Folha Oculta",tag:"FOLHA",open:true,prestige:640,skill:"defesa",
    description:"Clã da folha. Apoio mútuo, ataques coordenados às 20h.\nRecrutamento pelo Sora."},
+  prestige:semCla?null:{prestige:640,level:4,level_at:500,next_level_at:900,
+   skill:"defesa",skill_bonus_pct:3,skill_changed_ms:t-8*86400000,
+   skill_cooldown_days:7,skill_available_ms:t-86400000,
+   members:4,villages:7,points:4740,od_total:7265},
   my_role:semCla?null:"leader",
   members:semCla?[]:[
    {name:"Kaen",role:"leader",village:"Aldeia de Kaen 500|500",villages:3,points:1240,od_atk:1840,od_def:620},
@@ -5460,10 +5558,10 @@ function demoSocial(t){
   claims:semCla?[]:[{id:1,x:505,y:503,village:"Aldeia abandonada",owner_name:null,claimed_by_name:"Daichi",mine:false,note:"farm do Daichi, não atacar",created_ms:t-3600000}],
   applications:semCla?[]:[{id:1,player:"Yuna",message:"Quero entrar!",status:"pending",created_ms:t-7200000}],
   sent_invites:[],blocked:[],
-  clans:[{name:"Folha Oculta",tag:"FOLHA",members:4,points:4740,description:"Clã da folha."},
-   {name:"Areia Viva",tag:"AREIA",members:2,points:3100,description:"Aliados do deserto."},
-   {name:"Névoa Negra",tag:"NEVOA",members:3,points:2890,description:""},
-   {name:"Pedra Alta",tag:"PEDRA",members:1,points:720,description:"PNA até o fim do mês."}],
+  clans:[{name:"Folha Oculta",tag:"FOLHA",members:4,points:4740,prestige:640,prestige_level:4,skill:"defesa",description:"Clã da folha."},
+   {name:"Areia Viva",tag:"AREIA",members:2,points:3100,prestige:410,prestige_level:3,skill:"marcha",description:"Aliados do deserto."},
+   {name:"Névoa Negra",tag:"NEVOA",members:3,points:2890,prestige:355,prestige_level:3,skill:"treino",description:""},
+   {name:"Pedra Alta",tag:"PEDRA",members:1,points:720,prestige:95,prestige_level:1,skill:null,description:"PNA até o fim do mês."}],
   topics:[
    {id:1,title:"Regras do clã e horários de guerra",pinned:true,author:"Kaen",created_ms:t-86400000,
     posts:[{id:1,author:"Kaen",created_ms:t-86400000,body:"Ataques coordenados às 20h. Quem for atacado avisa aqui e no sino. Apoio sempre que puder."},
@@ -5487,7 +5585,7 @@ function demoSocial(t){
 }
 function demoSocialRpc(name,args,t){
  const d=demoSocial(t);
- if(name==="get_clan")return Promise.resolve({clan:d.clan,my_role:d.my_role,members:d.members,
+ if(name==="get_clan")return Promise.resolve({clan:d.clan,prestige:d.prestige,my_role:d.my_role,members:d.members,
   invites:d.invites,diplomacy:d.diplomacy,clans:d.clans,
   permissions:{invite:["leader","counselor","recruiter"].includes(d.my_role),
    kick:["leader","counselor"].includes(d.my_role),
@@ -5556,7 +5654,10 @@ function demoSocialRpc(name,args,t){
   d.sent.unshift({id:Date.now(),to:args.p_to,subject:args.p_subject,body:args.p_body,read:false,created_ms:t});
   return Promise.resolve({ok:true});}
  if(name==="clan_create"){
-  d.clan={id:9,name:args.p_name,tag:(args.p_tag||"").toUpperCase()};d.my_role="leader";
+  d.clan={id:9,name:args.p_name,tag:(args.p_tag||"").toUpperCase(),prestige:15,skill:null};d.my_role="leader";
+  d.prestige={prestige:15,level:1,level_at:0,next_level_at:100,skill:null,
+   skill_bonus_pct:0,skill_changed_ms:null,skill_cooldown_days:7,
+   skill_available_ms:null,members:1,villages:3,points:1240,od_total:2460};
   d.members=[{name:"Kaen",role:"leader",village:"Aldeia de Kaen 500|500",villages:3,points:1240}];
   d.invites=[];return Promise.resolve({ok:true,clan_id:9});}
  if(name==="clan_invite_respond"){
@@ -5597,6 +5698,16 @@ function demoSocialRpc(name,args,t){
   if(args.p_accept)d.members.push({name:a.player,role:"member",
    village:"—",villages:1,points:120,od_atk:0,od_def:0});
   return Promise.resolve({ok:true,accepted:!!args.p_accept});}
+ if(name==="clan_choose_skill"){
+  if(!d.clan)return Promise.reject(new Error("você não está num clã"));
+  d.clan.skill=args.p_skill;
+  if(d.prestige){d.prestige.skill=args.p_skill;
+   d.prestige.skill_bonus_pct=Math.min(d.prestige.level-1,5);
+   d.prestige.skill_changed_ms=t;
+   d.prestige.skill_available_ms=t+7*86400000;}
+  return Promise.resolve({ok:true,skill:args.p_skill,prestige:d.prestige});}
+ if(name==="clan_prestige")return Promise.resolve({ok:true,
+  clan_id:d.clan?d.clan.id:null,prestige:d.prestige});
  if(name==="clan_set_open"){
   if(!d.clan)return Promise.reject(new Error("você não está num clã"));
   d.clan.open=!!args.p_open;return Promise.resolve({ok:true,open:d.clan.open});}
@@ -5691,10 +5802,10 @@ function demoRankings(t){
  players.forEach(p=>{p.od_total=p.od_atk+p.od_def;
   p.domination_pct=Math.round(10000*p.villages/total)/100});
  const clans=[
-  {name:"Folha Oculta",tag:"FOLHA",members:4,villages:7,points:4740,od_atk:5330,od_def:1935,mine:true,open:true,description:"Clã da folha."},
-  {name:"Areia Viva",tag:"AREIA",members:2,villages:3,points:3100,od_atk:2600,od_def:700,mine:false,open:true,description:"Aliados do deserto."},
-  {name:"Névoa Negra",tag:"NEVOA",members:3,villages:3,points:2890,od_atk:3100,od_def:480,mine:false,open:false,description:""},
-  {name:"Pedra Alta",tag:"PEDRA",members:1,villages:1,points:720,od_atk:300,od_def:150,mine:false,open:false,description:"PNA até o fim do mês."}];
+  {name:"Folha Oculta",tag:"FOLHA",members:4,villages:7,points:4740,od_atk:5330,od_def:1935,mine:true,open:true,prestige:640,prestige_level:4,clan_skill:"defesa",description:"Clã da folha."},
+  {name:"Areia Viva",tag:"AREIA",members:2,villages:3,points:3100,od_atk:2600,od_def:700,mine:false,open:true,prestige:410,prestige_level:3,clan_skill:"marcha",description:"Aliados do deserto."},
+  {name:"Névoa Negra",tag:"NEVOA",members:3,villages:3,points:2890,od_atk:3100,od_def:480,mine:false,open:false,prestige:355,prestige_level:3,clan_skill:"treino",description:""},
+  {name:"Pedra Alta",tag:"PEDRA",members:1,villages:1,points:720,od_atk:300,od_def:150,mine:false,open:false,prestige:95,prestige_level:1,clan_skill:null,description:"PNA até o fim do mês."}];
  clans.forEach(c=>c.domination_pct=Math.round(10000*c.villages/total)/100);
  const fim=new URLSearchParams(location.search).get("fim")==="1";
  const lider=clans.slice().sort((a,b)=>b.villages-a.villages)[0];
@@ -5747,6 +5858,20 @@ function demoRpc(name,args){
    status:hk==="marchando"?"marching":hk==="apoiando"?"supporting":hk==="sintonizando"?"attuning":"home",
    home_v:1,at_v:hk==="apoiando"?3:1,attune_until:hk==="sintonizando"?t+95*60000:null,
    cooldown_until:hk==="sintonizando"?t+23*3600000:null,pending:null}}
+ if(name==="account_status")return Promise.resolve({ok:true,
+  account:(window._demoState||{}).account||null});
+ if(name==="restart_account"){
+  if(args.p_confirm!=="REINICIAR")
+   return Promise.reject(new Error("confirmação inválida: digite REINICIAR"));
+  const st=window._demoState;
+  if(st&&st.villages&&st.villages.length){
+   const v=st.villages[0];
+   st.villages=[Object.assign({},v,{x:498,y:502})];
+   st.marches=[];st.incoming=[];
+   if(st.account){st.account.last_restart_ms=t;
+    st.account.restart_available_ms=t+7*86400000;st.account.villages=1;}
+   st.beginner_protection={until_ms:t+3*86400000,active:true};}
+  return Promise.resolve({ok:true,spawn:{x:498,y:502},village:1});}
  if(name==="get_state"&&window._demoState){
   const st=window._demoState;
   st.leader=demoLeader;st.leader_lineage=demoLineage;st.next_ordinal=demoNext;
@@ -5762,6 +5887,14 @@ function demoRpc(name,args){
   window._demoState={serverTime:t,
   world:{min:450,max:549,cx:500,cy:500,speed:1,timezone:"America/Belem"},
   beginner_protection:{until_ms:t-86400000,active:false},
+  account:{last_seen_ms:t,inactivity_days:14,
+   inactive_deadline_ms:t+14*86400000,abandoned_ms:null,
+   last_restart_ms:null,restart_cooldown_days:7,
+   restart_available_ms:null,villages:3,
+   attack_ratio:{max_ratio:20,days:30,world_started_ms:t-2*86400000,
+    until_ms:t+28*86400000,active:true,attacker_points:2600,
+    defender_points:2600,ratio:1,blocked:false,my_points:2600}},
+  clan_prestige:demoSocial(t).prestige,
   coins:window._demoCoins||0,emissary_cap:1+(window._demoCoins||0),emissaries:1,
   domination:{target_pct:80,days:3,freeze:false,leader:"clan:FOLHA",
    leader_villages:7,player_villages:13,leader_pct:53.85,
@@ -5941,12 +6074,13 @@ function demoRpc(name,args){
   return Promise.resolve(window._demoState)}
  if(name==="map_around")return Promise.resolve({serverTime:t,villages:[
   {x:500,y:500,name:"Aldeia de Kaen",owner:"Kaen",points:260,levels:18,element:"fogo",clan_tag:"FOLHA",relation:"self"},
-  {x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally"},
+  {x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally",owner_points:4600,attack_ratio:0.57,ratio_blocked:false,ratio_until_ms:t+28*86400000},
   {x:503,y:497,name:"Aldeia do Olho Branco",owner:"Kaen",points:150,levels:13,element:"agua",clan_tag:"FOLHA",relation:"self",doujutsu:"bya"},
   {x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35,clan_tag:"FOLHA",relation:"self"},
   {x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8,clan_tag:"FOLHA",relation:"own_clan",protected:true,protected_until_ms:t+2*86400000},
   {x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61,clan_tag:"FOLHA",relation:"own_clan"},
-  {x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy"},
+  {x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy",owner_points:790,attack_ratio:3.29,ratio_blocked:false,ratio_until_ms:t+28*86400000},
+  {x:508,y:498,name:"Aldeia de Pequeno",owner:"Pequeno",points:90,levels:9,element:"terra",clan_tag:null,relation:null,owner_points:90,attack_ratio:28.89,ratio_blocked:true,ratio_until_ms:t+29*86400000},
   {x:494,y:502,name:"Aldeia de Pedra",owner:"Genji",points:720,levels:28,element:"terra",clan_tag:"PEDRA",relation:"nap"},
   {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7,stationed_support_genin:4,element:"terra",bonus:"wood"},
   {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33,bonus:"all"},

@@ -278,7 +278,7 @@ begin
       raise exception '029 anchor process-tick: process_inactivity/market_tick';
     end if;
     def := substring(def from 1 for position(a in def) + length(a) - 1)
-      || chr(10) || '  perform private.clan_prestige_tick(); -- 029 prestígio'
+      || chr(10) || '  perform private.clan_prestige_tick();'
       || substring(def from position(a in def) + length(a));
     execute def;
     raise notice '029: process chama clan_prestige_tick';
@@ -301,7 +301,7 @@ begin
           || 'live_def_mult * private.clan_bonus_factor(tv.owner,''defesa'')'
           || ' * case when night then 2 else 1 end'
           || case when a like '%;' then ';' else '' end
-          || ' -- 029 habilidade defesa');
+          );
         done := true;
         exit;
       end if;
@@ -381,7 +381,7 @@ begin
       if position(a in def) > 0 then
         def := replace(def, a,
           substr(a, 1, length(a) - 1)
-          || ' * private.clan_time_factor(uid,''construcao''); -- 029');
+          || ' * private.clan_time_factor(uid,''construcao'');');
         done := true;
         exit;
       end if;
@@ -407,7 +407,7 @@ begin
     loop
       if position(a in def) > 0 then
         def := replace(def, a,
-          ' / speed * private.clan_time_factor(uid,''treino''); -- 029'
+          ' / speed * private.clan_time_factor(uid,''treino'');'
           || chr(10) || '  v.data := jsonb_set(v.data, ''{trainQ}''');
         done := true;
         exit;
@@ -455,7 +455,7 @@ begin
     end if;
     def := replace(def, a,
       'arrive := private.now_ms() + (dist * spd * 60000 / speed'
-      || ' * private.clan_time_factor(uid,''marcha''))::bigint; -- 029');
+      || ' * private.clan_time_factor(uid,''marcha''))::bigint;');
     execute def;
     raise notice '029: march com habilidade marcha';
   else raise notice '029: march já tem habilidade'; end if;
@@ -471,7 +471,7 @@ begin
     end if;
     def := replace(def, a,
       '+ (dist * coalesce(spd,10) * 60000 / speed'
-      || ' * private.clan_time_factor(uid,''marcha''))::bigint; -- 029');
+      || ' * private.clan_time_factor(uid,''marcha''))::bigint;');
     execute def;
     raise notice '029: march_from_stationed com habilidade marcha';
   end if;
