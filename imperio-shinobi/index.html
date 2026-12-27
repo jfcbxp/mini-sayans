@@ -3372,7 +3372,7 @@ function stationedHtml(v){
  const row=(x,btn)=>`<tr><td>${x.mine?"<b>Suas tropas</b>":playerLink(x.owner_name||"?")}
    <br><span class="small grey">de ${esc(x.from_name)} ${x.from_x}|${x.from_y}${x.host_mine?"":" → "+esc(x.host_name)+" "+x.host_x+"|"+x.host_y}</span></td>
   <td class="small"><b>${troopsTxt(x.troops)}</b>${x.leader?"<br>👑 <b>Hokage apoiando</b>":""}</td>
-  <td><button onclick="doSupportRecall(${x.id},${x.mine?"true":"false"})">${btn}</button></td></tr>`;
+  <td><button onclick="doSupportRecall(${x.id},${x.mine?"true":"false"})">${btn}</button>${x.mine&&!x.host_mine?`<br><span class="small">⚔️ Atacar daqui (todas as tropas${x.leader?", +👑":""}):<br><input id="stX-${x.id}" type="number" min="450" max="549" placeholder="x" style="width:52px">|<input id="stY-${x.id}" type="number" min="450" max="549" placeholder="y" style="width:52px"> <button onclick="doStationedAttack(${x.id})">Atacar</button><br><span class="grey">Sobreviventes+saque voltam p/ origem; feridos voltam separados e lentos p/ hospital.</span></span>`:""}</td></tr>`;
  return `<div class="panel"><div class="ph">🛡️ Apoio estacionado</div><div class="pb">
   ${here.length?`<p class="small" style="margin:2px 0">Estacionado <b>nesta aldeia</b> (defende junto, morre proporcional, não soma nas suas tropas):</p>
    <table>${here.map(x=>row(x,x.mine?"Recolher":"Devolver")).join("")}</table>`:""}
@@ -3388,6 +3388,15 @@ async function doSupportRecall(id,mine){
   await reload()}catch(e){toast(e.message)}
 }
 
+async function doStationedAttack(id){
+ const x=+$("stX-"+id).value,y=+$("stY-"+id).value;
+ const st=(state.stationed||[]).find(z=>z.id===id);
+ if(!st||!x||!y)return toast("Informe as coordenadas do alvo (x|y).");
+ if(!confirm("Atacar "+x+"|"+y+" com todas as tropas estacionadas em "+st.host_name+"? Sobreviventes e saque voltam para a aldeia de origem; feridos voltam separados, mais lentos, para o hospital."))return;
+ try{const r=await callRpc("march_from_stationed",{p_stationed:id,p_x:x,p_y:y,p_troops:st.troops,p_leader:!!st.leader});
+  toast("⚔️ Ataque a partir do apoio estacionado — chega "+when(r.arrive_ms)+".");
+  await reload()}catch(e){toast(e.message)}
+}
 /* Quartel agrupado (016): 1 linha Chunin c/ seletor de elemento,
    1 linha Jonin por especialidade c/ seletor do elemento de origem —
    nunca 20 linhas. Estoque por elemento aparece na própria linha. */
@@ -3476,9 +3485,9 @@ function renderVillage(){
   <span class="seal">${d.b[k]||0}</span><span class="nm">${k==="monument"?"👑 Monumento":B[k].n}</span></div>`).join("");
  const queue=(d.buildQ||[]).map((q,i)=>`<tr><td>${q.demolish?"🔨 demolindo ":""}${B[q.b]?B[q.b].n:q.b} → nível ${Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))}</td><td>pronto em <b data-end="${q.end}">${dur((q.end-nowMs())/1000)}</b> (${when(q.end)})</td></tr>`).join("");
  const trainQ=(d.trainQ||[]).map(q=>`<tr><td>${U[q.unit]?U[q.unit].n:q.unit} × ${q.left} restantes</td><td>próximo em <b data-end="${q.next}">${dur((q.next-nowMs())/1000)}</b></td></tr>`).join("");
- const marches=(state.marches||[]).filter(m=>m.from_v==null||m.from_v===v.id||(m.kind==="return"&&m.to_v===v.id)).map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno"}</td>
+ const marches=(state.marches||[]).filter(m=>m.from_v==null||m.from_v===v.id||((m.kind==="return"||m.kind==="wounded")&&m.to_v===v.id)).map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":m.kind==="wounded"?"✚ Retorno de feridos (lento)":"↩️ Retorno"}</td>
   <td>${m.meta&&m.meta.trade?cargoTxt(m.meta.cargo||m.loot):Object.entries(m.troops||{}).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", ")}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}${m.kind==="return"&&m.loot&&m.loot.some(x=>x>0)?"<br>💰 saque "+m.loot.map(x=>fmt(x)).join("/"):""}${m.meta&&m.meta.wounded&&Object.keys(m.meta.wounded).length?"<br>✚ feridos "+Object.entries(m.meta.wounded).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", "):""}</td>
-  <td>${m.kind==="return"?"volta em":"chega em"} <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`).join("");
+  <td>${m.kind==="return"||m.kind==="wounded"?"volta em":"chega em"} <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`).join("");
  const rows=Object.keys(B).map(k=>{
   const cfg=buildCfg(k),lvl=d.b[k]||0,queued=(d.buildQ||[]).filter(q=>q.b===k).length,eff=lvl+queued;
   const cost=[0,1,2].map(i=>Math.round(cfg.cost[i]*Math.pow(1.26,eff)));
@@ -3748,7 +3757,7 @@ function drawVillageIcon(c,cx,cy,t,v){
 function drawMarchingTroops(ctx,cx,cy,cw,ch){
  const now=nowMs(),items=[];
  const kindInfo={attack:["vermelho","#a02c22","⚔️"],support:["azul","#24509f","🛡️"],
-  return:["dourado","#b8860b","↩️"],spy:["roxo","#7a2fd6","🕵️"]};
+  return:["dourado","#b8860b","↩️"],wounded:["dourado","#c0392b","✚"],spy:["roxo","#7a2fd6","🕵️"]};
  for(const m of (state&&state.marches)||[]){
   if(m.from_x==null||m.to_x==null)continue;
   const n=Object.values(m.troops||{}).reduce((a,b)=>a+b,0);
@@ -4448,8 +4457,8 @@ function renderOverview(){
    stAway.length?"🛡️ seu apoio fora: "+stAway.map(x=>esc(x.host_name)+" ("+troopsTxt(x.troops)+(x.leader?" +👑":"")+")").join("; "):""].filter(Boolean).join("<br>");
   const buildQ=(d.buildQ||[]).map((q,i)=>(q.demolish?"🔨 ":"")+(B[q.b]?B[q.b].n:q.b)+" → "+Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))+" ("+dur((q.end-nowMs())/1000)+")").join("<br>");
   const trainQ=(d.trainQ||[]).map(q=>(U[q.unit]?U[q.unit].n:q.unit)+" × "+q.left+" ("+dur((q.next-nowMs())/1000)+")").join("<br>");
-  const marches=(state.marches||[]).filter(m=>m.from_v===v.id||(m.kind==="return"&&m.to_v===v.id))
-   .map(m=>(m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno")+(marchLeaderTxt(m)?" "+marchLeaderTxt(m):"")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
+  const marches=(state.marches||[]).filter(m=>m.from_v===v.id||((m.kind==="return"||m.kind==="wounded")&&m.to_v===v.id))
+   .map(m=>(m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":m.kind==="wounded"?"✚ Feridos voltando":"↩️ Retorno")+(marchLeaderTxt(m)?" "+marchLeaderTxt(m):"")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
   const inc=incomingFor(v.id).map(m=>`<span class="${m.kind==="attack"?"red":""}" style="${m.kind==="attack"?"font-weight:bold":""}">${m.kind==="attack"?"⚔️ Ataque inimigo":"🛡️ Apoio a caminho"} ${esc(m.from_owner||"")} ${m.from_x}|${m.from_y}${m.revealed?" · 👁️ "+troopsTxt(m.troops):""} · <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></span>`).join("<br>");
   const filas=[inc,buildQ,trainQ,marches].filter(Boolean).join("<br>")||"<span class='grey'>—</span>";
   const abbr={main:"Torre",monument:"Monumento",barracks:"Quartel",wood:"Bosque",clay:"Argila",iron:"Ferro",farm:"Fazenda",warehouse:"Armazém",wall:"Muralha",academia:"Academia",hideout:"Esconderijo",market:"Mercado",hospital:"Hospital"};
@@ -4859,6 +4868,10 @@ function demoSocialRpc(name,args,t){
   return Promise.resolve({ok:true});}
  if(name==="clan_dissolve"){d.clan=null;d.my_role=null;d.members=[];d.diplomacy=[];
   return Promise.resolve({ok:true});}
+ if(name==="march_from_stationed"){
+  window._demoStationed=(window._demoStationed||demoStationed(t))
+   .filter(x=>x.id!==args.p_stationed);
+  return Promise.resolve({ok:true,arrive_ms:t+48*60000});}
  if(name==="support_recall"){
   window._demoStationed=(window._demoStationed||demoStationed(t))
    .filter(x=>x.id!==args.p_stationed);
@@ -5045,7 +5058,8 @@ function demoRpc(name,args){
        meta:{trade:true,merchants:2,home_v:1,cargo:[0,2000,0]}}]:[]),
     {id:1,from_v:1,kind:"attack",troops:{genin:20},from_x:500,from_y:500,to_x:505,to_y:503,depart_ms:t-20*60000,arrive_ms:t+31*60000,meta:hk==="marchando"?{leader:{name:"Kaito",title:"Segundo Hokage"}}:null},
    {id:2,from_v:3,kind:"support",troops:{genin:15,chunin_terra:5},from_x:496,from_y:504,to_x:503,to_y:497,depart_ms:t-35*60000,arrive_ms:t+54*60000},
-   {id:3,from_v:2,kind:"return",troops:{genin:12},from_x:503,from_y:497,to_x:500,to_y:500,depart_ms:t-10*60000,arrive_ms:t+44*60000}],
+   {id:3,from_v:2,to_v:1,kind:"return",troops:{genin:12},loot:[120,120,120],from_x:503,from_y:497,to_x:500,to_y:500,depart_ms:t-10*60000,arrive_ms:t+44*60000},
+   {id:4,from_v:2,to_v:1,kind:"wounded",troops:{genin:3},from_x:503,from_y:497,to_x:500,to_y:500,depart_ms:t-10*60000,arrive_ms:t+98*60000,meta:{wounded_march:true}}],
   reports:[
     {at_ms:t-1800000,title:"🏯 Aldeia conquistada",read:false,
      body:"Ataque a Posto do Rio (503|497): venceu. Saque: 0/0/0. Moral: 100%. 🏯 CONQUISTA! Lealdade 25 → 0 (queda de 31): Posto do Rio agora é sua, lealdade 25. Tropas sobreviventes ficaram de guarnição; o Emissário ficou na aldeia.",
