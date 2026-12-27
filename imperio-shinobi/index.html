@@ -3475,7 +3475,7 @@ function renderVillage(){
  const queue=(d.buildQ||[]).map((q,i)=>`<tr><td>${q.demolish?"🔨 demolindo ":""}${B[q.b]?B[q.b].n:q.b} → nível ${Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))}</td><td>pronto em <b data-end="${q.end}">${dur((q.end-nowMs())/1000)}</b> (${when(q.end)})</td></tr>`).join("");
  const trainQ=(d.trainQ||[]).map(q=>`<tr><td>${U[q.unit]?U[q.unit].n:q.unit} × ${q.left} restantes</td><td>próximo em <b data-end="${q.next}">${dur((q.next-nowMs())/1000)}</b></td></tr>`).join("");
  const marches=(state.marches||[]).filter(m=>m.from_v==null||m.from_v===v.id||((m.kind==="return"||m.kind==="wounded")&&m.to_v===v.id)).map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":m.kind==="wounded"?"✚ Retorno de feridos (lento)":"↩️ Retorno"}</td>
-  <td>${m.meta&&m.meta.trade?cargoTxt(m.meta.cargo||m.loot):Object.entries(m.troops||{}).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", ")}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}${m.kind==="return"&&m.loot&&m.loot.some(x=>x>0)?"<br>💰 saque "+m.loot.map(x=>fmt(x)).join("/"):""}${m.meta&&m.meta.wounded&&Object.keys(m.meta.wounded).length?"<br>✚ feridos "+Object.entries(m.meta.wounded).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", "):""}</td>
+  <td>${m.meta&&m.meta.trade?cargoTxt(m.meta.cargo||m.loot):Object.entries(m.troops||{}).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", ")}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}${m.kind==="return"&&!(m.meta&&m.meta.trade)&&m.loot&&m.loot.some(x=>x>0)?"<br>💰 saque "+m.loot.map(x=>fmt(x)).join("/"):""}${m.meta&&m.meta.wounded&&Object.keys(m.meta.wounded).length?"<br>✚ feridos "+Object.entries(m.meta.wounded).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", "):""}</td>
   <td>${m.kind==="return"||m.kind==="wounded"?"volta em":"chega em"} <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`).join("");
  const rows=Object.keys(B).map(k=>{
   const cfg=buildCfg(k),lvl=d.b[k]||0,queued=(d.buildQ||[]).filter(q=>q.b===k).length,eff=lvl+queued;
@@ -4390,6 +4390,15 @@ function renderMarket(){
   e ficam em custódia até vender, cancelar ou expirar (24h).</p>
   <button ${lvl>=1?"":"disabled"} onclick="doMarketCreate()">Publicar oferta</button>
  </div></div>
+ <div class="panel"><div class="ph">Enviar recursos</div><div class="pb">
+  <p class="small">Destino <input id="msX" type="number" min="450" max="549" placeholder="x" style="width:58px" oninput="updMarketSend()">|<input id="msY" type="number" min="450" max="549" placeholder="y" style="width:58px" oninput="updMarketSend()">
+  ${state.villages.filter(o=>o.id!==v.id).map(o=>`<button style="margin:2px" onclick="document.getElementById('msX').value=${o.x};document.getElementById('msY').value=${o.y};updMarketSend()">${esc(o.name)} ${o.x}|${o.y}</button>`).join("")}</p>
+  <p class="small">🪵 <input id="msRes0" type="number" value="0" min="0" step="100" style="width:76px" oninput="updMarketSend()"> madeira<br>
+  🧱 <input id="msRes1" type="number" value="0" min="0" step="100" style="width:76px" oninput="updMarketSend()"> argila<br>
+  ⛏️ <input id="msRes2" type="number" value="0" min="0" step="100" style="width:76px" oninput="updMarketSend()"> ferro</p>
+  <p class="small grey" id="msInfo">Informe destino e quantidades. Só aldeia de jogador recebe; entrega com teto do Armazém do destino — excedente se perde.</p>
+  <button ${lvl>=1?"":"disabled"} onclick="doMarketSend()">Enviar caravana</button>
+ </div></div>
  <div class="panel"><div class="ph">Mercador NPC (2:1)</div><div class="pb">
   ${lvl>=10?`<p class="small">Dou <input id="npcGiveAmt" type="number" value="1000" min="100" step="100" style="width:76px">
    <select id="npcGiveRes">${resOpts(0)}</select>
@@ -4402,6 +4411,26 @@ function renderMarket(){
  </div></div>`;
  if(!md)loadMarket();
 }
+function marketSendVals(){const g=id=>{const e=$(id);return e?parseInt(e.value)||0:0};
+ return{x:g("msX"),y:g("msY"),cargo:[g("msRes0"),g("msRes1"),g("msRes2")]}}
+function updMarketSend(){const el=$("msInfo");if(!el)return;const v=village();
+ const{x,y,cargo}=marketSendVals();const total=cargo.reduce((a,b)=>a+b,0);
+ const need=Math.ceil(total/1000);
+ const dist=(x&&y)?Math.hypot(x-v.x,y-v.y):0;
+ const free=marketData?marketData.merchants_free:(v.data.b.market||0);
+ el.innerHTML=total>0?`Total <b>${fmt(total)}</b> · precisa <b>${need}</b> comerciante(s) (${free} livres)`
+  +(dist?` · ${dist.toFixed(1)} campos · chega em <b>${dur(dist*6*60)}</b>`:" · informe o destino x|y")
+  +(need>free?' <span class="red">— comerciantes insuficientes</span>':"")
+  :"Informe destino e quantidades. Só aldeia de jogador recebe; entrega com teto do Armazém do destino — excedente se perde."}
+async function doMarketSend(){const{x,y,cargo}=marketSendVals();
+ const total=cargo.reduce((a,b)=>a+b,0);
+ if(!x||!y)return toast("Informe o destino x|y.");
+ if(total<=0)return toast("Escolha quanto enviar.");
+ if(!confirm("Enviar "+cargoTxt(cargo)+" para "+x+"|"+y+" com "+Math.ceil(total/1000)+" comerciante(s)?"))return;
+ try{const r=await callRpc("market_send",{p_village:village().id,p_x:x,p_y:y,p_cargo:cargo});
+  toast("🧺 Caravana a caminho para "+(r.to_name||(x+"|"+y))+" — chega "+when(r.arrive_ms)+".");
+  marketData=null;await reload();await loadMarket();
+ }catch(e){toast(e.message)}}
 async function doMarketCreate(){
  const radius=parseInt($("mkRadius").value)||null;
  try{const r=await callRpc("market_create",{p_village:village().id,
@@ -4447,7 +4476,7 @@ function renderOverview(){
   const buildQ=(d.buildQ||[]).map((q,i)=>(q.demolish?"🔨 ":"")+(B[q.b]?B[q.b].n:q.b)+" → "+Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))+" ("+dur((q.end-nowMs())/1000)+")").join("<br>");
   const trainQ=(d.trainQ||[]).map(q=>(U[q.unit]?U[q.unit].n:q.unit)+" × "+q.left+" ("+dur((q.next-nowMs())/1000)+")").join("<br>");
   const marches=(state.marches||[]).filter(m=>m.from_v===v.id||((m.kind==="return"||m.kind==="wounded")&&m.to_v===v.id))
-   .map(m=>(m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":m.kind==="wounded"?"✚ Feridos voltando":"↩️ Retorno")+(marchLeaderTxt(m)?" "+marchLeaderTxt(m):"")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
+   .map(m=>(m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":m.kind==="wounded"?"✚ Feridos voltando":"↩️ Retorno")+(marchLeaderTxt(m)?" "+marchLeaderTxt(m):"")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
   const inc=incomingFor(v.id).map(m=>`<span class="${m.kind==="attack"?"red":""}" style="${m.kind==="attack"?"font-weight:bold":""}">${m.kind==="attack"?"⚔️ Ataque inimigo":"🛡️ Apoio a caminho"} ${esc(m.from_owner||"")} ${m.from_x}|${m.from_y}${m.revealed?" · 👁️ "+troopsTxt(m.troops):""} · <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></span>`).join("<br>");
   const filas=[inc,buildQ,trainQ,marches].filter(Boolean).join("<br>")||"<span class='grey'>—</span>";
   const abbr={main:"Torre",monument:"Monumento",barracks:"Quartel",wood:"Bosque",clay:"Argila",iron:"Ferro",farm:"Fazenda",warehouse:"Armazém",wall:"Muralha",academia:"Academia",hideout:"Esconderijo",market:"Mercado",hospital:"Hospital"};
@@ -5236,6 +5265,7 @@ function demoRpc(name,args){
   return Promise.resolve({ok:true})}
  if(name==="market_accept"){window._demoOffers=(window._demoOffers||[]).filter(o=>o.id!==args.p_offer);
   return Promise.resolve({ok:true,arrive_ms:t+43*60000,dist:7.2,merchants:2})}
+ if(name==="market_send")return Promise.resolve({ok:true,arrive_ms:t+43*60000,dist:7.2,merchants:Math.ceil((args.p_cargo||[]).reduce((a,b)=>a+b,0)/1000),to_name:"Aldeia de Sora",to_x:args.p_x,to_y:args.p_y});
  if(name==="npc_trade")return Promise.resolve({ok:true,received:Math.floor(args.p_give_amt/2)});
  if(name==="rename_village"){window._demoVillageName=args.p_name;
   return Promise.resolve({ok:true,name:args.p_name})}
