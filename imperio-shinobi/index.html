@@ -3505,7 +3505,7 @@ function renderVillage(){
   ${canDemolish?`<br><button style="margin-top:4px" title="Demolir um nível: metade do tempo de construir, sem devolução de recursos" onclick="doDemolish('${k}')">🔨 Demolir p/ ${lvl-1}</button>`:""}</td></tr>`}).join("");
  const unitRows=barracksRows(v,res);
  $("app").innerHTML=liveHtml()+`<h2><span title="Clique para renomear a aldeia" style="cursor:pointer" onclick="doRename()">${esc(v.name)} ✏️</span> ${d.bonus?`<span class="bonusBadge" title="Aldeia bônus conquistada: o bônus de produção fica para sempre">${BONUS[d.bonus]||"⭐ Bônus"}</span>`:""} ${eyeBadge(d.doujutsu)} <span class="small grey">${v.x}|${v.y} K${Math.floor(v.y/100)}${Math.floor(v.x/100)} · </span><span class="${(d.loyalty??100)<50?"red":"small grey"}" title="Lealdade: Emissário inimigo que vence derruba 20–35; a 0 a aldeia é conquistada. Regenera +1/hora.">🏯 lealdade <b>${Math.floor(d.loyalty??100)}</b>${(d.loyalty??100)<100?" (regenera +1/h)":""}</span>
- <span class="small grey">· elemento</span> <select id="elemSel" onchange="doSetElement(this.value)" title="Elemento da aldeia: fogo>vento>raio>terra>água>fogo, ±5% no ataque. Troca 1x a cada 24h.">${Object.keys(ELEM).map(e=>`<option value="${e}" ${(d.element||"fogo")===e?"selected":""}>${ELEM[e]}</option>`).join("")}</select></h2>
+</h2>
  <div class="cols"><div>
  <div class="panel"><div class="ph">Visão da aldeia</div><div id="villageArt"><canvas id="villageCanvas" width="1000" height="625" role="img" aria-label="Aldeia"></canvas>${spots}</div></div>
  <div class="panel"><div class="ph">Torre do Hokage — construir e melhorar</div><div class="pb">
@@ -3938,7 +3938,7 @@ function renderMap(){
   const found=((mapData&&mapData.villages)||[]).find(z=>z.x===sel.x&&z.y===sel.y);
   const dist=Math.hypot(sel.x-v.x,sel.y-v.y);
   selHtml=found?`<p><b>${esc(found.name)}</b> ${sel.x}|${sel.y}<br>
-   <span class="small">${found.owner?"Jogador: "+playerLink(found.owner)+(found.clan_tag?" ["+esc(found.clan_tag)+"]":"")+relBadge(found.relation):"Aldeia abandonada"}${found.bonus?` · <span class="bonusBadge">${BONUS[found.bonus]||"⭐ Bônus"}</span>`:""}${found.doujutsu?` · ${eyeBadge(found.doujutsu)}`:""} · ${TIER_NAMES[villageTier(found.points)]} · ${fmt(found.points||0)} pontos · elemento <b>${ELEM[found.element]||"?"}</b> (seu: ${ELEM[v.data.element||"fogo"]}${elemFactor(v.data.element||"fogo",found.element)>1?" · <span class='green'>vantagem +5%</span>":elemFactor(v.data.element||"fogo",found.element)<1?" · <span class='red'>desvantagem −5%</span>":""})</span><br>
+   <span class="small">${found.owner?"Jogador: "+playerLink(found.owner)+(found.clan_tag?" ["+esc(found.clan_tag)+"]":"")+relBadge(found.relation):"Aldeia abandonada"}${found.bonus?` · <span class="bonusBadge">${BONUS[found.bonus]||"⭐ Bônus"}</span>`:""}${found.doujutsu?` · ${eyeBadge(found.doujutsu)}`:""} · ${TIER_NAMES[villageTier(found.points)]} · ${fmt(found.points||0)} pontos</span><br>
    <span class="small grey">Distância ${dist.toFixed(1)} campos · Genin ${dur(dist*18*60)}</span>
    ${found.doujutsu?`<br><span class="small">👁️ <b>Aldeia especial de doujutsu</b> — defesa forte de Jonin com ${EYE[found.doujutsu].n}. Quem conquistar: ~15% dos Chunin promovidos despertam o ${EYE[found.doujutsu].n} enquanto controlar esta aldeia (Jonin herda, Sannin leva ao máximo). ${EYE[found.doujutsu].d}</span>`:""}
    ${found.stationed_support_genin?`<br><span class="small">🛡️ <b>${found.stationed_support_genin} Genin</b> de apoio de aldeias abandonadas vizinhas estacionados aqui</span>`:""}
@@ -4465,7 +4465,7 @@ function renderOverview(){
   const levels=Object.keys(B).map(k=>abbr[k]+" "+(d.b[k]||0)).join(" · ");
   return `<tr class="clicavel ${v.id===active.id?"ativa":""}" onclick="switchVillage(${v.id},true)" title="Controlar ${esc(v.name)}">
    <td><b>${esc(v.name)}</b>${v.id===active.id?" <span class='green'>(ativa)</span>":""}<br>
-    <span class="small grey">${v.x}|${v.y} K${Math.floor(v.y/100)}${Math.floor(v.x/100)} · ${ELEM[d.element||"fogo"]}</span>${d.bonus?`<br><span class="bonusBadge">${BONUS[d.bonus]||"⭐ Bônus"}</span>`:""}${d.doujutsu?`<br>${eyeBadge(d.doujutsu)}`:""}</td>
+    <span class="small grey">${v.x}|${v.y} K${Math.floor(v.y/100)}${Math.floor(v.x/100)}</span>${d.bonus?`<br><span class="bonusBadge">${BONUS[d.bonus]||"⭐ Bônus"}</span>`:""}${d.doujutsu?`<br>${eyeBadge(d.doujutsu)}`:""}</td>
    <td class="center"><b>${fmt(pts)}</b><br><span class="small grey">${levels}</span></td>
    <td class="small">${resHtml("🪵",res[0],cap(d.b.warehouse||0),prodBonus(v,0))}<br>${resHtml("🧱",res[1],cap(d.b.warehouse||0),prodBonus(v,1))}<br>
     ${resHtml("⛏️",res[2],cap(d.b.warehouse||0),prodBonus(v,2))}<br>${popHtml(v)}</td>
