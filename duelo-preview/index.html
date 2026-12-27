@@ -300,13 +300,13 @@ function trailSegment(x1,y1,x2,y2,w){const len=Math.hypot(x2-x1,y2-y1),steps=Mat
 function stampColor(x,y,r,rgba){ensureTrail();const g=trailCtx;g.save();g.translate(x/2,y/2);g.scale(1,.55);
  const gr=g.createRadialGradient(0,0,2,0,0,r/2);gr.addColorStop(0,rgba);gr.addColorStop(1,"rgba(0,0,0,0)");
  g.fillStyle=gr;g.beginPath();g.arc(0,0,r/2,0,7);g.fill();g.restore()}
-function flameAt(x,y,n,big){for(let i=0;i<n&&particles.length<480;i++)particles.push({kind:"flame",
+function flameAt(x,y,n,big){for(let i=0;i<n&&particles.length<960;i++)particles.push({kind:"flame",
  x:x+(Math.random()-.5)*56*(big||1),y:y-Math.random()*26,vx:(Math.random()-.5)*46,vy:-70-Math.random()*110,
  t:0,life:.35+Math.random()*.5,c:["#ff5a1f","#ff8a2a","#ffc93d","#fff3b0"][i%4],r:(3.5+Math.random()*5.5)*(big||1)})}
-function sparkAt(x,y,n){for(let i=0;i<n&&particles.length<480;i++){const a=Math.random()*6.28;
+function sparkAt(x,y,n){for(let i=0;i<n&&particles.length<960;i++){const a=Math.random()*6.28;
  particles.push({kind:"spark",x,y,vx:Math.cos(a)*(90+Math.random()*260),vy:-Math.random()*190,
  t:0,life:.16+Math.random()*.3,c:["#fff","#bfe9ff","#4dc3ff","#ffe14d"][i%4],r:1.6+Math.random()*2})}}
-function dropsAt(x,y,n){for(let i=0;i<n&&particles.length<480;i++)particles.push({kind:"drop",
+function dropsAt(x,y,n){for(let i=0;i<n&&particles.length<960;i++)particles.push({kind:"drop",
  x:x+(Math.random()-.5)*70,y:y-Math.random()*40,vx:(Math.random()-.5)*160,vy:-40-Math.random()*130,
  t:0,life:.4+Math.random()*.5,c:["#e8f7ff","#bfe9ff","#7cc7f2","#fff"][i%4],r:2+Math.random()*2.6})}
 function ignite(x,y,radius){TREES.forEach(t=>{if(!t.dead&&!t.burn&&Math.hypot(t.x-x,t.y-y)<radius+30){t.burn=4.5;t.wet=0}});
@@ -337,9 +337,9 @@ function stepEnv(dt){for(const t of TREES.concat(BUSHES)){if(t.dead)continue;
   if(t.burn<=0){t.dead=true;t.charred=true;stampColor(t.x,t.y,120,"rgba(20,12,6,.8)");spawnShards(t.x,t.y-30,"tree")}}
  else if(t.wet>0){t.wet-=dt;if(Math.random()<.25)dropsAt(t.x,t.y-40,1)}}}
 function spawnGround(x,y,scale){if(inLake(x,y,0))return;
- groundFx.push({x,y,scale:Math.max(.5,Math.min(2.4,scale||1)),t:0,flip:Math.random()<.5?-1:1});
- if(groundFx.length>40)groundFx.shift()}
-function addCrater(x,y,r){spawnGround(x,y,r/46);dynCraters.push({x,y,r});if(dynCraters.length>60)dynCraters.shift();
+ groundFx.push({x,y,scale:Math.max(.5,Math.min(4.8,scale||1)),t:0,flip:Math.random()<.5?-1:1}); /* teto 2x p/ Nv3 (João) */
+ if(groundFx.length>80)groundFx.shift()}
+function addCrater(x,y,r){spawnGround(x,y,r/46);dynCraters.push({x,y,r});if(dynCraters.length>120)dynCraters.shift();
  stampTrail(x,y,SC.crater,r*2.6,.95);stampTrail(x,y,SC.cracked,r*3.4,.55);destroyAt(x,y,r)}
 function destroyAt(x,y,radius){
  TREES.forEach(t=>{if(!t.dead&&Math.hypot(t.x-x,t.y-y)<radius+16){t.dead=true;spawnShards(t.x,t.y-40,"tree")}});
@@ -685,64 +685,64 @@ function boomAt(x,y,els,scale,txt){
    queima tudo ao redor (árvores/arbustos pegam fogo, chão carbonizado) */
 /* Nv3 de qualquer elemento (João): efeito especial + estrago no mapa
    equivalente ao Kirin — buraco grande, destruição e ambiente do elemento */
-function nv3Impact(el,x,y){
+function nv3Impact(el,x,y){ /* destruição do mapa 2x (João 2026-12-27): raios/estragos dobrados, dano/chakra iguais */
  D.nv3Fx.push({el,x,y,t:0,seed:Math.random()*1000}); /* efeito especial grande e prolongado, tipo Kirin */
- D.shake=26;D.hitstop=Math.max(D.hitstop||0,.14);sfxHit(2800);
+ D.shake=52;D.hitstop=Math.max(D.hitstop||0,.28);sfxHit(2800);
  sfxNoise(1.15,el==="fogo"?420:el==="agua"?700:el==="vento"?1500:260,el==="vento"?"bandpass":"lowpass",.46);
  if(el==="fogo")sfxNoise(.9,180,"lowpass",.4);
- addCrater(x,y+4,155);addCrater(x-78,y+28,92);addCrater(x+80,y+24,92);
- spawnGround(x,y+4,2.4);spawnGround(x-118,y+32,1.7);spawnGround(x+120,y+30,1.7);
- destroyAt(x,y+4,165);
- for(let i=0;i<36&&particles.length<470;i++)particles.push({kind:"shard",
-  x:x+(Math.random()-.5)*210,y:y-Math.random()*80,vx:(Math.random()-.5)*820,
-  vy:-Math.random()*500,t:0,life:.5+Math.random()*.8,
-  c:[EL[el].c,"#3a2a1a","#6b4a2a","#fff"][i%4],r:3+Math.random()*5});
- for(let i=0;i<14;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*240,y:y-16-Math.random()*54,
-  vx:(Math.random()-.5)*96,vy:-70-Math.random()*84,t:0,life:1.1+Math.random(),r:18+Math.random()*20});
- if(el==="fogo"){ignite(x,y,330);TREES.forEach(t=>{if(t.burn>0)t.burn=Math.max(t.burn,7)});
-  stampColor(x,y+6,440,"rgba(16,9,4,.92)");stampColor(x,y+6,300,"rgba(255,96,18,.36)");
-  flameAt(x,y,52,1.7);flameAt(x-100,y+16,22,1.35);flameAt(x+102,y+14,22,1.35)}
- else if(el==="agua"){soak(x,y,330);stampColor(x,y+6,460,"rgba(10,44,70,.78)");
-  stampColor(x,y+6,310,"rgba(120,200,245,.34)");dropsAt(x,y-30,60);disturbWater(x,y,2.6,0);
-  for(let i=0;i<8;i++){const a=i/8*6.28;stampColor(x+Math.cos(a)*210,y+6+Math.sin(a)*116,150,"rgba(16,60,92,.55)")}}
- else if(el==="vento"){trailSegment(x-260,y+10,x+260,y+10,64);trailSegment(x-190,y-46,x+190,y+56,44);
-  stampColor(x,y+6,380,"rgba(120,200,160,.20)");sparkAt(x,y-40,20);
-  for(let i=0;i<30&&particles.length<470;i++)particles.push({kind:"shard",x:x+(Math.random()-.5)*300,
-   y:y-Math.random()*110,vx:(Math.random()-.5)*980,vy:-Math.random()*300,t:0,life:.5+Math.random()*.6,
-   c:["#dff6ff","#7ee8a2","#fff"][i%3],r:2+Math.random()*3.4})}
- else if(el==="terra"){stampColor(x,y+6,430,"rgba(66,46,26,.85)");
-  for(let i=0;i<9;i++){const a=i/9*6.28,r=120+Math.random()*130;
-   addCrater(x+Math.cos(a)*r,y+10+Math.sin(a)*r*.55,52+Math.random()*36)}
-  spawnGround(x-150,y+20,2);spawnGround(x+152,y+18,2)}
- if(inLake(x,y,30))disturbWater(x,y,2.4,0)}
-function kirinImpact(x,y){
+ addCrater(x,y+4,310);addCrater(x-156,y+56,184);addCrater(x+160,y+48,184);
+ spawnGround(x,y+4,4.8);spawnGround(x-236,y+64,3.4);spawnGround(x+240,y+60,3.4);
+ destroyAt(x,y+4,330);
+ for(let i=0;i<72&&particles.length<940;i++)particles.push({kind:"shard",
+  x:x+(Math.random()-.5)*420,y:y-Math.random()*160,vx:(Math.random()-.5)*1640,
+  vy:-Math.random()*1000,t:0,life:.5+Math.random()*.8,
+  c:[EL[el].c,"#3a2a1a","#6b4a2a","#fff"][i%4],r:6+Math.random()*10});
+ for(let i=0;i<28;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*480,y:y-32-Math.random()*108,
+  vx:(Math.random()-.5)*192,vy:-140-Math.random()*168,t:0,life:1.1+Math.random(),r:36+Math.random()*40});
+ if(el==="fogo"){ignite(x,y,660);TREES.forEach(t=>{if(t.burn>0)t.burn=Math.max(t.burn,7)});
+  stampColor(x,y+6,880,"rgba(16,9,4,.92)");stampColor(x,y+6,600,"rgba(255,96,18,.36)");
+  flameAt(x,y,104,3.4);flameAt(x-200,y+32,44,2.7);flameAt(x+204,y+28,44,2.7)}
+ else if(el==="agua"){soak(x,y,660);stampColor(x,y+6,920,"rgba(10,44,70,.78)");
+  stampColor(x,y+6,620,"rgba(120,200,245,.34)");dropsAt(x,y-60,120);disturbWater(x,y,5.2,0);
+  for(let i=0;i<8;i++){const a=i/8*6.28;stampColor(x+Math.cos(a)*420,y+6+Math.sin(a)*232,300,"rgba(16,60,92,.55)")}}
+ else if(el==="vento"){trailSegment(x-520,y+10,x+520,y+10,128);trailSegment(x-380,y-92,x+380,y+112,88);
+  stampColor(x,y+6,760,"rgba(120,200,160,.20)");sparkAt(x,y-80,40);
+  for(let i=0;i<60&&particles.length<940;i++)particles.push({kind:"shard",x:x+(Math.random()-.5)*600,
+   y:y-Math.random()*220,vx:(Math.random()-.5)*1960,vy:-Math.random()*600,t:0,life:.5+Math.random()*.6,
+   c:["#dff6ff","#7ee8a2","#fff"][i%3],r:4+Math.random()*6.8})}
+ else if(el==="terra"){stampColor(x,y+6,860,"rgba(66,46,26,.85)");
+  for(let i=0;i<9;i++){const a=i/9*6.28,r=240+Math.random()*260;
+   addCrater(x+Math.cos(a)*r,y+10+Math.sin(a)*r*.55,104+Math.random()*72)}
+  spawnGround(x-300,y+40,4);spawnGround(x+304,y+36,4)}
+ if(inLake(x,y,30))disturbWater(x,y,4.8,0)}
+function kirinImpact(x,y){ /* destruição 2x igual aos outros Nv3 (João) */
  D.kirinFx.push({x,y,t:0,seed:Math.random()*1000});
- D.shake=24;D.hitstop=Math.max(D.hitstop||0,.13);
+ D.shake=48;D.hitstop=Math.max(D.hitstop||0,.26);
  sfxHit(2600);sfxNoise(.9,3200,"highpass",.34);sfxNoise(1.1,220,"lowpass",.4);
  /* queima tudo ao redor ANTES de destruir o centro: anel externo pega
     fogo e queima por mais tempo; centro vira buraco carbonizado */
- ignite(x,y,320);
+ ignite(x,y,640);
  TREES.forEach(t=>{if(t.burn>0)t.burn=Math.max(t.burn,7)});
  BUSHES.forEach(b=>{if(b.burn>0)b.burn=Math.max(b.burn,4)});
  /* buraco grande no chão */
- addCrater(x,y+4,155);addCrater(x-70,y+26,90);addCrater(x+74,y+22,90);
- spawnGround(x,y+4,2.4);spawnGround(x-110,y+30,1.7);spawnGround(x+112,y+28,1.7);
+ addCrater(x,y+4,310);addCrater(x-140,y+52,180);addCrater(x+148,y+44,180);
+ spawnGround(x,y+4,4.8);spawnGround(x-220,y+60,3.4);spawnGround(x+224,y+56,3.4);
  /* chão queimado ao redor do buraco */
- stampColor(x,y+6,430,"rgba(16,9,4,.92)");stampColor(x,y+6,300,"rgba(30,16,6,.9)");
- stampColor(x,y+6,210,"rgba(255,96,18,.34)");stampColor(x,y+6,120,"rgba(255,190,60,.30)");
- for(let i=0;i<10;i++){const a=i/10*6.28+Math.random()*.4,r=170+Math.random()*130;
-  stampColor(x+Math.cos(a)*r,y+6+Math.sin(a)*r*.55,120+Math.random()*70,"rgba(22,12,5,.75)")}
- destroyAt(x,y+4,150);
+ stampColor(x,y+6,860,"rgba(16,9,4,.92)");stampColor(x,y+6,600,"rgba(30,16,6,.9)");
+ stampColor(x,y+6,420,"rgba(255,96,18,.34)");stampColor(x,y+6,240,"rgba(255,190,60,.30)");
+ for(let i=0;i<10;i++){const a=i/10*6.28+Math.random()*.4,r=340+Math.random()*260;
+  stampColor(x+Math.cos(a)*r,y+6+Math.sin(a)*r*.55,240+Math.random()*140,"rgba(22,12,5,.75)")}
+ destroyAt(x,y+4,300);
  /* explosão de fogo/faíscas/fumaça/escombros */
- flameAt(x,y,42,1.55);flameAt(x-90,y+16,18,1.25);flameAt(x+92,y+14,18,1.25);
- sparkAt(x,y-60,54);sparkAt(x,y+2,36);
- for(let i=0;i<34&&particles.length<470;i++)particles.push({kind:"shard",
-  x:x+(Math.random()-.5)*190,y:y-Math.random()*70,vx:(Math.random()-.5)*760,
-  vy:-Math.random()*460,t:0,life:.5+Math.random()*.8,
-  c:["#3a2a1a","#6b4a2a","#ff8a2a","#ffe14d"][i%4],r:3+Math.random()*5});
- for(let i=0;i<14;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*220,y:y-16-Math.random()*50,
-  vx:(Math.random()-.5)*90,vy:-70-Math.random()*80,t:0,life:1.1+Math.random(),r:18+Math.random()*20});
- if(inLake(x,y,30)){disturbWater(x,y,2.4,0);sparkAt(x,y-10,40)}}
+ flameAt(x,y,84,3.1);flameAt(x-180,y+32,36,2.5);flameAt(x+184,y+28,36,2.5);
+ sparkAt(x,y-120,108);sparkAt(x,y+2,72);
+ for(let i=0;i<68&&particles.length<940;i++)particles.push({kind:"shard",
+  x:x+(Math.random()-.5)*380,y:y-Math.random()*140,vx:(Math.random()-.5)*1520,
+  vy:-Math.random()*920,t:0,life:.5+Math.random()*.8,
+  c:["#3a2a1a","#6b4a2a","#ff8a2a","#ffe14d"][i%4],r:6+Math.random()*10});
+ for(let i=0;i<28;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*440,y:y-32-Math.random()*100,
+  vx:(Math.random()-.5)*180,vy:-140-Math.random()*160,t:0,life:1.1+Math.random(),r:36+Math.random()*40});
+ if(inLake(x,y,30)){disturbWater(x,y,4.8,0);sparkAt(x,y-10,80)}}
 function resolveBeams(a,c){
  const x=(a.x+c.x)/2,y=(a.y+c.y)/2,la=a.lvl||1,lc=c.lvl||1;
  /* ciclo+nível (João): vantagem vale +1 nível — Nv1 c/ vantagem
@@ -1101,19 +1101,19 @@ function draw(){
    const cg=g.createRadialGradient(cx,cy,8,cx,cy,cr);
    cg.addColorStop(0,"rgba(24,32,44,.42)");cg.addColorStop(1,"rgba(24,32,44,0)");
    g.fillStyle=cg;g.beginPath();g.ellipse(cx,cy,cr,cr*.34,0,0,7);g.fill()}g.restore();
-  g.save();g.globalAlpha=.45+.35*Math.sin(D.t*34);g.strokeStyle="#ffe14d";g.lineWidth=4;
-  g.beginPath();g.ellipse(k.x,k.y+4,120,34,0,0,7);g.stroke();
-  g.globalAlpha*=.6;g.beginPath();g.ellipse(k.x,k.y+4,190,52,0,0,7);g.stroke();g.restore();
+  g.save();g.globalAlpha=.45+.35*Math.sin(D.t*34);g.strokeStyle="#ffe14d";g.shadowColor="#ffe14d";g.shadowBlur=52;g.lineWidth=8;
+  g.beginPath();g.ellipse(k.x,k.y+4,240,68,0,0,7);g.stroke();
+  g.globalAlpha*=.6;g.beginPath();g.ellipse(k.x,k.y+4,380,104,0,0,7);g.stroke();g.restore();
   drawJutsu(g,"raio",k.x,k.y-190,1,2.1,.95,3)}
  for(const e of D.kirinFx||[]){ /* raio gigante do céu + clarão + onda */
   const u=e.t/1.05,a=Math.max(0,1-u);
   g.save();g.globalCompositeOperation="lighter";
-  const fg=g.createRadialGradient(e.x,e.y-70,10,e.x,e.y-70,560);
+  const fg=g.createRadialGradient(e.x,e.y-70,20,e.x,e.y-70,1120); /* glow/bloom 2x (João) */
   fg.addColorStop(0,"rgba(255,255,255,"+.85*a+")");
   fg.addColorStop(.35,"rgba(160,220,255,"+.5*a+")");fg.addColorStop(1,"rgba(90,170,255,0)");
-  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-70,560,0,7);g.fill();
-  g.strokeStyle="rgba(255,225,120,"+.75*a+")";g.lineWidth=7;
-  g.beginPath();g.ellipse(e.x,e.y+6,60+e.t*640,(60+e.t*640)*.3,0,0,7);g.stroke();
+  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-70,1120,0,7);g.fill();
+  g.strokeStyle="rgba(255,225,120,"+.75*a+")";g.shadowColor="#ffe14d";g.shadowBlur=52;g.lineWidth=14;
+  g.beginPath();g.ellipse(e.x,e.y+6,120+e.t*1280,(120+e.t*1280)*.3,0,0,7);g.stroke();
   /* raio principal serrilhado, do céu até a cabeça, com ramificações */
   let seed=(e.seed+Math.floor(e.t*26)*97)>>>0;
   const rng=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -1122,20 +1122,20 @@ function draw(){
    pts.push([e.x+46*(1-v)+(rng()-.5)*120*Math.sin(v*3.14),e.y-780+700*v])}
   pts[N]=[e.x,e.y-80];
   const bolt=(w,col,al)=>{g.globalAlpha=al*a;g.strokeStyle=col;g.lineWidth=w;
-   g.lineJoin="round";g.lineCap="round";g.shadowColor="#5fc4ff";g.shadowBlur=26;
+   g.lineJoin="round";g.lineCap="round";g.shadowColor="#5fc4ff";g.shadowBlur=52;
    g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
-  bolt(30,"rgba(70,170,255,.55)",.8);bolt(16,"rgba(170,230,255,.9)",.95);bolt(7,"#ffffff",1);
+  bolt(60,"rgba(70,170,255,.55)",.8);bolt(32,"rgba(170,230,255,.9)",.95);bolt(14,"#ffffff",1);
   for(let b=0;b<6;b++){const i0=3+Math.floor(rng()*8),dir=rng()<.5?-1:1;
    let bx=pts[i0][0],by=pts[i0][1];g.globalAlpha=.75*a;g.strokeStyle="#bfe9ff";
-   g.lineWidth=4;g.beginPath();g.moveTo(bx,by);
-   for(let k2=0;k2<4;k2++){bx+=dir*(34+rng()*52);by+=44+rng()*58;g.lineTo(bx,by)}g.stroke()}
+   g.lineWidth=8;g.beginPath();g.moveTo(bx,by);
+   for(let k2=0;k2<4;k2++){bx+=dir*(68+rng()*104);by+=88+rng()*116;g.lineTo(bx,by)}g.stroke()}
   g.restore()}
 
  for(const sp of D.specials||[]){ /* telegrafo do Nv3: nasce no alvo */
   const u=1-Math.max(0,sp.t)/.6,col=EL[sp.el].c;
-  g.save();g.globalAlpha=.5+.35*Math.sin(D.t*30);g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=26;g.lineWidth=5;
-  g.beginPath();g.ellipse(sp.x,sp.y+4,70+u*130,(70+u*130)*.3,0,0,7);g.stroke();
-  g.globalAlpha*=.65;g.beginPath();g.ellipse(sp.x,sp.y+4,120+u*170,(120+u*170)*.3,0,0,7);g.stroke();g.restore();
+  g.save();g.globalAlpha=.5+.35*Math.sin(D.t*30);g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=52;g.lineWidth=10;
+  g.beginPath();g.ellipse(sp.x,sp.y+4,140+u*260,(140+u*260)*.3,0,0,7);g.stroke();
+  g.globalAlpha*=.65;g.beginPath();g.ellipse(sp.x,sp.y+4,240+u*340,(240+u*340)*.3,0,0,7);g.stroke();g.restore();
   if(sp.el==="raio"){g.save();for(const [cx,cy,cr] of [[sp.x,sp.y-345,230],[sp.x-130,sp.y-318,150],[sp.x+135,sp.y-320,155]]){
     const cg=g.createRadialGradient(cx,cy,8,cx,cy,cr);
     cg.addColorStop(0,"rgba(24,32,44,.42)");cg.addColorStop(1,"rgba(24,32,44,0)");
@@ -1150,21 +1150,21 @@ function draw(){
  for(const e of D.nv3Fx||[]){ /* impacto Nv3 grande/prolongado, equivalente ao Kirin */
   const u=e.t/(e.el==="vento"?1.7:1.25),a=Math.max(0,1-u),col=EL[e.el].c;
   g.save();g.globalCompositeOperation="lighter";
-  const fg=g.createRadialGradient(e.x,e.y-80,10,e.x,e.y-80,620); /* glow/bloom na cor do elemento */
+  const fg=g.createRadialGradient(e.x,e.y-80,20,e.x,e.y-80,1240); /* glow/bloom 2x na cor do elemento (João) */
   fg.addColorStop(0,"rgba(255,255,255,"+.9*a+")");
   fg.addColorStop(.32,col+(Math.round(150*a)).toString(16).padStart(2,"0"));
   fg.addColorStop(1,"rgba(0,0,0,0)");
-  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-80,620,0,7);g.fill();
+  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-80,1240,0,7);g.fill(); /* raio 2x = área 4x; intensidade igual p/ não estourar branco */
   /* coluna vertical do elemento subindo do buraco */
-  const cg2=g.createLinearGradient(0,e.y+10,0,e.y-460);
+  const cg2=g.createLinearGradient(0,e.y+10,0,e.y-920);
   cg2.addColorStop(0,col+(Math.round(190*a)).toString(16).padStart(2,"0"));
   cg2.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=cg2;
-  g.beginPath();g.ellipse(e.x,e.y-190,105*(1-u*.35),215,0,0,7);g.fill();
+  g.beginPath();g.ellipse(e.x,e.y-380,210*(1-u*.35),430,0,0,7);g.fill();
   /* onda de choque dupla */
-  g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=34;g.globalAlpha=.9*a;g.lineWidth=9;
-  g.beginPath();g.ellipse(e.x,e.y+6,70+e.t*720,(70+e.t*720)*.3,0,0,7);g.stroke();
-  g.globalAlpha=.55*a;g.lineWidth=5;
-  g.beginPath();g.ellipse(e.x,e.y+6,40+e.t*500,(40+e.t*500)*.3,0,0,7);g.stroke();
+  g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=68;g.globalAlpha=.9*a;g.lineWidth=18;
+  g.beginPath();g.ellipse(e.x,e.y+6,140+e.t*1440,(140+e.t*1440)*.3,0,0,7);g.stroke();
+  g.globalAlpha=.55*a;g.lineWidth=10;
+  g.beginPath();g.ellipse(e.x,e.y+6,80+e.t*1000,(80+e.t*1000)*.3,0,0,7);g.stroke();
   g.globalAlpha=1;g.restore();
   /* sprite NTSD do Nv3 gigante no alvo, crescendo */
   const sc=1.45+u*.85,al=Math.min(1,a*1.5);
@@ -1172,16 +1172,16 @@ function draw(){
   else if(e.el==="agua"){drawJutsu(g,"agua",e.x,e.y-70,1,sc,al,3);drawJutsu(g,"agua",e.x,e.y-190,-1,sc*.7,al*.8,3)}
   else if(e.el==="vento"){ /* animação NTSD do impacto: domo->vórtice->lâminas */
    if(IMG.rasen&&IMG.rasen.naturalWidth){const fr=Math.min(9,Math.floor(u*10));
-    const w=600,h=480;g.save();g.globalAlpha=Math.min(1,(1-u)*3.2);g.shadowColor="#7ee8a2";g.shadowBlur=30;
+    const w=600,h=480;g.save();g.globalAlpha=Math.min(1,(1-u)*3.2);g.shadowColor="#7ee8a2";g.shadowBlur=60;
     g.drawImage(IMG.rasen,fr*320,0,320,256,e.x-w/2,e.y+18-h,w,h);g.restore()}
    else drawJutsu(g,"vento",e.x,e.y-120,1,sc,al,3);
-   g.save();g.strokeStyle="rgba(215,245,255,"+.8*a+")";g.lineWidth=5;g.shadowColor="#7ee8a2";g.shadowBlur=14;
+   g.save();g.strokeStyle="rgba(215,245,255,"+.8*a+")";g.lineWidth=10;g.shadowColor="#7ee8a2";g.shadowBlur=28;
    for(let i=0;i<3;i++){g.beginPath();const ph=D.t*16+i*2.1;
-    for(let k=0;k<=20;k++){const v=k/20,aa=ph+v*5.2,rr=60+v*300;
+    for(let k=0;k<=20;k++){const v=k/20,aa=ph+v*5.2,rr=120+v*600;
      const x=e.x+Math.cos(aa)*rr,y=e.y-90+Math.sin(aa)*rr*.42;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore()}
   else if(e.el==="terra"){drawJutsu(g,"terra",e.x,e.y-70,1,sc,al,3);
    if(IMG.ground&&IMG.ground.naturalWidth){const fr=Math.min(7,Math.floor(e.t/1.25*8));
-    g.save();g.globalAlpha=al;g.drawImage(IMG.ground,fr*256,0,256,192,e.x-330,e.y-260,660,495);g.restore()}}}
+    g.save();g.globalAlpha=al;g.drawImage(IMG.ground,fr*256,0,256,192,e.x-660,e.y-520,1320,990);g.restore()}}}
  for(const b of D.beams){if(b.rasengan)drawHandFx(g,"vento",1,b.x,b.y,78); /* Rasengan comum */
   else drawJutsu(g,b.el,b.x,b.y,b.dir,[0,.55,.95,1.35][b.lvl||1],.97,b.lvl||1)}
  for(const e of D.boomFx||[]){const k=e.t/.55;if(k>1)continue;
