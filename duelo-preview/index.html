@@ -347,7 +347,7 @@ function startArena(o){
  </div>`;
  document.body.appendChild(wrap);
  D={...o,wrap,cv:wrap.querySelector("#duelCv"),keys:{},touch:{},joy:{x:0,y:0},
-  oppInput:{},beams:[],clash:null,over:false,t:0,
+  oppInput:{},beams:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
   me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
   opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
  window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>t.dead=false);ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>b.dead=false);
@@ -395,7 +395,7 @@ function botInput(){const m=D.me,o=D.opp,d=m.x-o.x,inp={};
  else if(Math.abs(d)>320&&o.chakra>30&&Math.random()<.015)inp.j1=true;
  else if(Math.abs(d)<=320&&Math.abs(d)>140&&(o.els[0]==="raio"||o.els[0]==="vento")&&o.chakra>30&&Math.random()<.02)inp.j1=true;
  if(o.chakra<25)inp.charge=true;if(Math.random()<.004)inp.sub=true;
- if(D.clash||D.handClash)inp.j1=true;
+ if(D.handClash)inp.j1=true; /* injeção só Chidori x Rasengan */
  const inc=D.beams.find(b=>b.owner==="me"&&!b.dead&&Math.sign(m.x-b.x)===b.dir&&Math.abs(m.x-b.x)<420&&Math.abs(m.y-52-b.y)<70);
  if(inc&&o.els[0]!=="raio"&&o.els[0]!=="vento"&&o.chakra>20&&o.cd<=0)inp.j1=true;
  return inp}
@@ -431,13 +431,18 @@ function stepF(f,foe,inp,dt){
  const px0=f.x,py0=f.y;
  f.x=Math.max(50,Math.min(WORLD.w-50,f.x+(f.vx+f.kx)*dt));
  f.y=Math.max(90,Math.min(WORLD.h-40,f.y+(f.vy+f.ky)*dt));
- if(f.hand&&f.hand.el==="raio"&&f.moving){ /* rastro rasgando o chão, igual NTSD */
-  if(inLake(f.x,f.y,0)){if(D.t-f.waterAt>.1){f.waterAt=D.t;disturbWater(f.x,f.y+6,.7,Math.atan2(f.vy,f.vx))}}
-  else{trailSegment(px0,py0+4,f.x,f.y+4,20);destroyAt(f.x,f.y+4,34);
-   if(Math.random()<.35)spawnGround(f.x,f.y+4,.75)}
-  for(let i=0;i<2&&particles.length<470;i++)particles.push({kind:"shard",
-   x:f.x+(Math.random()-.5)*36,y:f.y-6-Math.random()*46,vx:-f.vx*.25+(Math.random()-.5)*160,
-   vy:-40-Math.random()*120,t:0,life:.28+Math.random()*.25,c:["#bfe9ff","#4dc3ff","#fff"][i%3],r:2+Math.random()*2.4})}
+ if(f.hand&&f.hand.el==="raio"&&f.moving){ /* rastro NTSD: sprite ground rasgando + faísca */
+  if(inLake(f.x,f.y,0)){if(D.t-f.waterAt>.08){f.waterAt=D.t;disturbWater(f.x,f.y+6,.85,Math.atan2(f.vy,f.vx))}}
+  else{destroyAt(f.x,f.y+4,30);
+   /* carimba o frame do ground.bmp NTSD a cada ~24px percorridos */
+   const steps=Math.max(1,Math.round(Math.hypot(f.x-px0,f.y-py0)/34));
+   for(let i=1;i<=steps;i++){const gx=px0+(f.x-px0)*i/steps,gy=py0+(f.y-py0)*i/steps+4;
+    groundFx.push({x:gx,y:gy,scale:.30+.07*f.hand.lvl,t:.28+Math.random()*.2,flip:f.vx<0?-1:1});
+    stampTrail(gx,gy,SC.cracked,40,.85)}
+   if(groundFx.length>90)groundFx.splice(0,groundFx.length-90)}
+  for(let i=0;i<2&&particles.length<480;i++)particles.push({kind:"shard",
+   x:f.x-f.face*18+(Math.random()-.5)*44,y:f.y-4-Math.random()*58,vx:-f.vx*.3+(Math.random()-.5)*220,
+   vy:-50-Math.random()*150,t:0,life:.22+Math.random()*.28,c:["#bfe9ff","#4dc3ff","#fff","#ffe14d"][i%4],r:2+Math.random()*2.6})}
  const kspd=Math.hypot(f.kx,f.ky);
  if(kspd>330){
   if(inLake(f.x,f.y+4,4)){if(D.t-f.waterAt>.08){f.waterAt=D.t;
@@ -466,7 +471,7 @@ function stepF(f,foe,inp,dt){
   if(pdx>6&&pdx<88&&Math.abs(foe.y-f.y)<52&&foe.subCd<4.2){
    foe.hp-=(foe.guarding?2:7)*(f.eye==="byakugan"&&f.eyeT>0?2:1);foe.hurt=.25;foe.kx+=f.face*(foe.guarding?140:520);foe.ky+=(foe.y-f.y)*2}}
  const jIn=inp.j1?0:inp.j2?1:null;
- const inClash=!!(D.clash||D.handClash);
+ const inClash=!!D.handClash;
  if(inClash){f.jIdx=null;f.jCharge=0;if(f.charge>0&&!inp.charge)f.charge=0}
  else if(jIn!=null&&f.els[jIn]){if(f.jIdx!==jIn){f.jIdx=jIn;f.jCharge=0}
   f.jCharge+=dt;f.charge=f.jCharge;f.castEl=f.els[jIn]}
@@ -479,6 +484,36 @@ function stepF(f,foe,inp,dt){
  f.chakra=Math.min(100,f.chakra+2.5*dt);
  if(f.log){f.log.t-=dt;if(f.log.t<=0)f.log=null}
 }
+
+/* Choque de projéteis (regra do João): mesmo elemento anula e explode;
+   vantagem no ciclo vence direto (água apaga fogo); neutro: nível maior
+   vence enfraquecido, igual anula. SEM injeção de chakra aqui. */
+function boomAt(x,y,els,scale,txt){
+ D.boomFx.push({x,y,els,t:0,scale:scale||1});
+ if(txt)D.fxTexts.push({x,y:y-96,txt,t:0});
+ D.shake=Math.min(13,5+(scale||1)*4);D.hitstop=Math.max(D.hitstop||0,.045);
+ addCrater(x,y+52,52*(scale||1));spawnGround(x,y+52,1.15*(scale||1));
+ if(inLake(x,y+52,20))disturbWater(x,y+52,1.2,0);
+ for(let i=0;i<26&&particles.length<470;i++){const el=els[i%els.length];
+  particles.push({kind:"shard",x:x+(Math.random()-.5)*70,y:y+(Math.random()-.5)*50,
+   vx:(Math.random()-.5)*560,vy:-Math.random()*340,t:0,life:.4+Math.random()*.6,
+   c:[EL[el].c,"#fff","#ffd94d"][i%3],r:2.5+Math.random()*4})}
+ for(let i=0;i<7;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*60,y:y-10,
+  vx:(Math.random()-.5)*70,vy:-50-Math.random()*60,t:0,life:.8+Math.random()*.7,r:13+Math.random()*13})}
+function resolveBeams(a,c){
+ const x=(a.x+c.x)/2,y=(a.y+c.y)/2,la=a.lvl||1,lc=c.lvl||1;
+ if(a.el===c.el){a.dead=c.dead=true;
+  boomAt(x,y,[a.el],.8+.35*Math.max(la,lc),"ANULOU!");return}
+ let win=null,lose=null;
+ if(BEATS[a.el]===c.el){win=a;lose=c}
+ else if(BEATS[c.el]===a.el){win=c;lose=a}
+ else if(la!==lc){win=la>lc?a:c;lose=win===a?c:a}
+ if(!win){a.dead=c.dead=true;boomAt(x,y,[a.el,c.el],1,"ANULOU!");return}
+ lose.dead=true;
+ /* vencedor segue, enfraquecido se o perdedor era mais carregado */
+ win.dmgMul=(win.dmgMul||1)*Math.max(.45,1-.22*Math.max(0,(lose.lvl||1)-(win.lvl||1)));
+ boomAt(x,y,[win.el,lose.el],.75+.3*(win.lvl||1),
+  EL[win.el].n.toUpperCase()+" VENCE "+EL[lose.el].n.toUpperCase()+"!")}
 function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);
  if(D.hitstop>0){D.hitstop-=dt;dt*=.12} /* impacto congela um instante, igual Mini */
  D.last=now;D.t+=dt;
@@ -494,28 +529,21 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);
    for(const f of [D.me,D.opp])for(const o of TREES.concat(ROCKS)){
     if(o.dead)continue;const dx=f.x-o.x,dy=f.y-o.y,d=Math.hypot(dx,dy),r=o.big?34:24;
     if(d>0&&d<r&&Math.abs(dy)<40){f.x=o.x+dx/d*r}}
-   for(const b of D.beams){b.px=b.x;if(!D.clash){const px=b.x;b.x+=b.dir*520*dt*((b.owner==="me"&&D.opp.eye==="sharingan"&&D.opp.eyeT>0)||(b.owner==="opp"&&D.me.eye==="sharingan"&&D.me.eyeT>0)?.35:1);
+   for(const b of D.beams){b.px=b.x;const px=b.x;
+    b.x+=b.dir*520*dt*((b.owner==="me"&&D.opp.eye==="sharingan"&&D.opp.eyeT>0)||(b.owner==="opp"&&D.me.eye==="sharingan"&&D.me.eyeT>0)?.35:1);
     if(inLake(b.x,b.y+52,10))disturbWater(b.x,b.y+52,.8,b.dir>0?0:Math.PI);
-    else{trailSegment(px,b.y+52,b.x,b.y+52,30);destroyAt(b.x,b.y+52,64);if(Math.random()<.22)spawnGround(b.x,b.y+52,.8)}}
+    else{trailSegment(px,b.y+52,b.x,b.y+52,30);destroyAt(b.x,b.y+52,64);
+     if(Math.random()<.22)spawnGround(b.x,b.y+52,.8)}}
+   /* colisão projétil x projétil: resolve na hora, sem disputa/injeção */
+   for(const a of D.beams)for(const c of D.beams){
+    if(a.owner===c.owner||a.dead||c.dead||a.owner!=="me")continue;
+    const crossed=(a.px-c.px)*(a.x-c.x)<=0&&Math.abs(a.x-c.x)<150;
+    if(Math.abs(a.y-c.y)<76&&(Math.abs(a.x-c.x)<96||crossed))resolveBeams(a,c)}
+   for(const b of D.beams){if(b.dead)continue;
     const foe=b.owner==="me"?D.opp:D.me;
-    const foeBeam=D.beams.find(o=>o.owner!==b.owner&&!o.dead);
-    if(!D.clash&&!foeBeam&&Math.abs(b.x-foe.x)<34&&b.y>foe.y-112&&b.y<foe.y-6&&foe.subCd<4.2){
-     foe.hp-=(foe.guarding?5:16)*b.adv*[0,1,1.8,2.8][b.lvl||1]*((b.owner==="me"?D.me:D.opp).eye==="byakugan"&&(b.owner==="me"?D.me:D.opp).eyeT>0?2:1);b.dead=true;foe.hurt=.3;foe.kx+=b.dir*(foe.guarding?220:760)*b.adv;addCrater(foe.x,foe.y+4,44)}}
-   const a=D.beams.find(b=>b.owner==="me"&&!b.dead),
-         c=D.beams.find(b=>b.owner==="opp"&&!b.dead);
-   const crossed=a&&c&&((a.px-c.px)*(a.x-c.x)<=0&&Math.abs(a.x-c.x)<130);
-   if(a&&c&&Math.abs(a.y-c.y)<76&&(Math.abs(a.x-c.x)<96||crossed)){
-    if(!D.clash)D.clash={x:(a.x+c.x)/2,y:(a.y+c.y)/2,aEl:a.el,cEl:c.el,t:0};
-    D.clash.t+=dt;
-    const injMe=(inp.j1||inp.j2)&&D.me.chakra>0?1:0,injOpp=(oi.j1||oi.j2)&&D.opp.chakra>0?1:0;
-    if(injMe)D.me.chakra=Math.max(0,D.me.chakra-16*dt); /* injetar chakra igual Mini */
-    if(injOpp)D.opp.chakra=Math.max(0,D.opp.chakra-16*dt);
-    const push=(injMe-injOpp)*1.15+(adv(a.el,c.el)-adv(c.el,a.el))*.9+((a.lvl||1)-(c.lvl||1))*.3;
-    D.clash.x+=push*190*dt;a.x=c.x=D.clash.x;destroyAt(D.clash.x,D.clash.y+52,90);if(Math.random()<.3)spawnGround(D.clash.x,D.clash.y+52,1.3);if(Math.random()<.3)stampTrail(D.clash.x,D.clash.y+52,SC.crater,150,.5);if(inLake(D.clash.x,D.clash.y+52,20))disturbWater(D.clash.x,D.clash.y+52,1.1,0);
-    if(Math.abs(D.clash.x-D.me.x)<46||Math.abs(D.clash.x-D.opp.x)<46||D.clash.t>6){
-     const loser=Math.abs(D.clash.x-D.me.x)<Math.abs(D.clash.x-D.opp.x)?D.me:D.opp;
-     loser.hp-=loser.guarding?8:22;loser.hurt=.5;loser.kx+=(loser===D.me?-1:1)*900;addCrater(D.clash.x,D.clash.y+52,70);D.beams=[];D.clash=null}}
-   else D.clash=null;
+    if(Math.abs(b.x-foe.x)<34&&b.y>foe.y-112&&b.y<foe.y-6&&foe.subCd<4.2){
+     foe.hp-=(foe.guarding?5:16)*b.adv*(b.dmgMul||1)*[0,1,1.8,2.8][b.lvl||1]*((b.owner==="me"?D.me:D.opp).eye==="byakugan"&&(b.owner==="me"?D.me:D.opp).eyeT>0?2:1);
+     b.dead=true;foe.hurt=.3;foe.kx+=b.dir*(foe.guarding?220:760)*b.adv;addCrater(foe.x,foe.y+4,44)}}
    /* Chidori x Rasengan: contato das esferas = clash */
    if(D.me.hand&&D.opp.hand&&Math.abs(D.me.x-D.opp.x)<105&&Math.abs(D.me.y-D.opp.y)<70){
     if(!D.handClash)D.handClash={x:(D.me.x+D.opp.x)/2,t:0};
@@ -548,13 +576,13 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
    if(D.me.hp<=0||D.opp.hp<=0)endDuel(D.opp.hp<=0)}
   if(D.sendState&&D.t%0.05<dt)D.sendState({me:ser(D.me),opp:ser(D.opp),
-   beams:D.beams,clash:D.clash,over:D.over,won:D.won});
+   beams:D.beams,boomFx:D.boomFx,fxTexts:D.fxTexts,over:D.over,won:D.won});
  }else{
   if(D.sendInput)D.sendInput(inp);
   if(D.netState){Object.assign(D.opp,D.netState.me);Object.assign(D.me,D.netState.opp);
-   D.beams=D.netState.beams;D.clash=D.netState.clash;
+   D.beams=D.netState.beams;D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
- groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});stepFx(dt);draw();requestAnimationFrame(loop)}
+ groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);draw();requestAnimationFrame(loop)}
 function ser(f){return{x:f.x,y:f.y,hp:f.hp,chakra:f.chakra,face:f.face,faceY:f.faceY,
  els:f.els,charge:f.charge,punchT:f.punchT,hurt:f.hurt,log:f.log,subCd:f.subCd,
  name:f.name,app:f.app,moving:f.moving,anim:f.anim,guarding:f.guarding,
@@ -663,12 +691,14 @@ function draw(){
  /* jutsus pintados na forma do elemento, viajando e colidindo */
  drawParticles(g);
  for(const b of D.beams)drawJutsu(g,b.el,b.x,b.y,b.dir,[0,.8,1.25,1.8][b.lvl||1],.97);
- if(D.clash){
-  drawJutsu(g,D.clash.aEl,D.clash.x-110,D.clash.y,1,1.05,.97);
-  drawJutsu(g,D.clash.cEl,D.clash.x+110,D.clash.y,-1,1.05,.97);
-  g.save();g.font="900 24px Trebuchet MS,sans-serif";g.textAlign="center";
-  g.fillStyle="#fff";g.shadowColor="#4dc3ff";g.shadowBlur=12;
-  g.fillText("DISPUTA DE JUTSU! Segure o jutsu!",D.clash.x,D.clash.y-120);g.restore()}
+ for(const e of D.boomFx||[]){const k=e.t/.55;if(k>1)continue;
+  e.els.forEach((el,i)=>drawJutsu(g,el,e.x+(i?20:-20)*(1-k),e.y,i?-1:1,(.55+k*.95)*e.scale,.95*(1-k)));
+  g.save();g.globalAlpha=.28*(1-k);g.fillStyle="#fff";
+  g.beginPath();g.arc(e.x,e.y,(18+k*64)*e.scale,0,7);g.fill();g.restore()}
+ for(const t of D.fxTexts||[]){const k=t.t/1.15;if(k>1)continue;
+  g.save();g.font="900 27px Trebuchet MS,sans-serif";g.textAlign="center";
+  g.globalAlpha=1-k*k;g.fillStyle="#ffe27a";g.shadowColor="#000";g.shadowBlur=8;
+  g.fillText(t.txt,t.x,t.y-k*46);g.restore()}
  if(D.handClash){g.save();g.font="900 24px Trebuchet MS,sans-serif";g.textAlign="center";
   g.fillStyle="#fff";g.shadowColor="#4dc3ff";g.shadowBlur=12;
   g.fillText("CHIDORI × RASENGAN! Segure o jutsu!",D.handClash.x,Math.min(D.me.y,D.opp.y)-130);g.restore()}
@@ -687,13 +717,13 @@ function draw(){
  txt("duelHpOppT","HP "+Math.ceil(Math.max(0,D.opp.hp)));
  txt("duelCkOppT","CHAKRA "+Math.floor(D.opp.chakra));
  const clashEl=document.getElementById("duelClash");
- if(clashEl){clashEl.classList.toggle("on",!!(D.clash||D.handClash));
-  const CL=D.clash||D.handClash;
+ if(clashEl){clashEl.classList.toggle("on",!!D.handClash);
+  const CL=D.handClash;
    if(CL){const p=Math.max(4,Math.min(96,
     50+(CL.x-(D.me.x+D.opp.x)/2)/Math.max(120,Math.abs(D.opp.x-D.me.x)/2)*50));
    const a=document.getElementById("duelClashA"),b=document.getElementById("duelClashB");
-   if(a){a.style.width=p+"%";a.style.background=EL[D.clash?D.clash.aEl:D.me.hand.el].c}
-   if(b)b.style.background=EL[D.clash?D.clash.cEl:D.opp.hand.el].c}}
+   if(a){a.style.width=p+"%";a.style.background=EL[D.me.hand?D.me.hand.el:"raio"].c}
+   if(b)b.style.background=EL[D.opp.hand?D.opp.hand.el:"vento"].c}}
 }
 })();
 
