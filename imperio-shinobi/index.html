@@ -166,7 +166,7 @@ td,th{overflow-wrap:break-word}
 <span id="nav" style="display:none">
 <a onclick="go('village')">Aldeia <span class="badge" id="incBadge" style="display:none" title="Ataques a caminho"></span></a> &nbsp;<a onclick="go('overview')">Visão geral</a> &nbsp;<a onclick="go('map')">Mapa <span class="badge anbu" id="anbuBadge" style="display:none" title="Marchas reveladas pelo ANBU posicionado (raio 5 campos)"></span></a> &nbsp;
 <a id="navLive" onclick="go('village')" style="display:none" title="Batalha ao vivo: janela de ordens aberta">⚔️ Ao vivo <span class="badge" id="liveBadge"></span></a> &nbsp;<a onclick="go('market')">🧺 Mercado <span class="badge" id="marketBadge" style="display:none"></span></a> &nbsp;<a onclick="go('reports')">Relatórios <span class="badge" id="repBadge" style="display:none"></span></a> &nbsp;
-<a id="navHokage" onclick="go('leader')">👑 Hokage</a> &nbsp;<a onclick="go('clan')">Clã <span class="badge" id="clanBadge" style="display:none"></span></a> &nbsp;<a onclick="go('ranking')">🏆 Ranking</a> &nbsp;<a onclick="go('forum')">Fórum <span class="badge" id="forumBadge" style="display:none"></span></a> &nbsp;<a onclick="go('messages')">Mensagens <span class="badge msg" id="msgBadge" style="display:none"></span></a> &nbsp;<a onclick="go('invite')">Convidar</a> &nbsp;<a onclick="logout()">Sair</a></span>
+<a id="navHokage" onclick="go('leader')">👑 Hokage</a> &nbsp;<a onclick="go('clan')">Clã <span class="badge" id="clanBadge" style="display:none"></span></a> &nbsp;<a onclick="go('ranking')">🏆 Ranking</a> &nbsp;<a onclick="go('forum')">Fórum <span class="badge" id="forumBadge" style="display:none"></span></a> &nbsp;<a onclick="go('messages')">Mensagens <span class="badge msg" id="msgBadge" style="display:none"></span></a> &nbsp;<a onclick="go('friends')">🤝 Amigos <span class="badge" id="friendBadge" style="display:none"></span></a> &nbsp;<a onclick="go('invite')">Convidar</a> &nbsp;<a onclick="logout()">Sair</a></span>
 <span id="bell" title="Notificações" onclick="toggleNotifs()">🔔<span class="badge" id="notifBadge" style="display:none"></span></span>
 <div id="notifPanel" class="panel"></div>
 <span style="margin-left:auto" id="vilName"></span>
@@ -3549,7 +3549,7 @@ function villagePoints(v){return Object.keys(B).reduce((a,k)=>{const l=(v.data.b
 /* Faixas de evolução do ícone no mapa, por pontos da aldeia */
 function villageTier(points){const p=points||0;return p>=4000?4:p>=1500?3:p>=500?2:p>=100?1:0}
 const TIER_NAMES=["Povoado","Aldeia","Aldeia murada","Fortaleza","Capital"];
-function go(s){view.screen=s;render();if(s==="map")loadMap();if(s==="market")loadMarket();if(["clan","forum","messages"].includes(s))loadSocial(s);if(s==="ranking")loadRanking()}
+function go(s){view.screen=s;render();if(s==="map")loadMap();if(s==="market")loadMarket();if(["clan","forum","messages","friends"].includes(s))loadSocial(s);if(s==="ranking")loadRanking()}
 async function refreshRevealed(){
  /* ANBU posicionado avisa em qualquer tela: revealed_marches vem do
     map_around (raio do posto, independe do centro do mapa). */
@@ -3566,7 +3566,7 @@ async function reload(){state=await callRpc("get_state",{});serverOffset=state.s
  /* telas sociais/mercado/mapa/ranking também atualizam no polling,
     sem apagar o formulário (render preserva os campos) */
  try{
-  if(["clan","forum","messages"].includes(view.screen))await loadSocial(view.screen);
+  if(["clan","forum","messages","friends"].includes(view.screen))await loadSocial(view.screen);
   else if(view.screen==="market")await loadMarket();
   else if(view.screen==="ranking")await loadRanking();
   else if(view.screen==="map")await loadMap();
@@ -3598,7 +3598,7 @@ function renderInner(){
  <span style="margin-left:auto" class="small">${ph.icon} ${ph.label} · Servidor (Belém): <b id="srvClock"></b></span>`;
  const nh=$("navHokage");if(nh)nh.textContent=state.leader?"👑 "+leaderDisplay(state.leader):"👑 Hokage";
  updateBadges();
- ({village:renderVillage,overview:renderOverview,map:renderMap,market:renderMarket,reports:renderReports,invite:renderInvite,leader:renderLeader,clan:renderClan,forum:renderForum,messages:renderMessages,ranking:renderRanking,profile:renderProfile}[view.screen]||renderVillage)();
+ ({village:renderVillage,overview:renderOverview,map:renderMap,market:renderMarket,reports:renderReports,invite:renderInvite,leader:renderLeader,clan:renderClan,forum:renderForum,messages:renderMessages,friends:renderFriends,ranking:renderRanking,profile:renderProfile}[view.screen]||renderVillage)();
  /* painel de batalha ao vivo em TODAS as telas (janela de 90s) */
  const app=$("app");
  if(app&&!app.querySelector("[data-live-panel]")){
@@ -5194,7 +5194,7 @@ const ROLE={leader:"👑 Líder",counselor:"Conselheiro",diplomat:"Diplomata",
  recruiter:"Recrutador",member:"Membro"};
 function relBadge(rel){const r=REL[rel];return r?` <span class="state" style="background:${r[1]}">${r[0]}</span>`:""}
 function playerLink(name){return `<a onclick="openProfile('${esc(name)}')" title="Ver perfil de ${esc(name)}"><b>${esc(name)}</b></a>`}
-const NOTIF_ICON={attack_incoming:"⚔️",battle_win:"🏆",battle_loss:"💥",support:"🛡️",spy:"🕵️",leader:"👑",message:"✉️",clan_invite:"🏯",clan_join:"🏯",report:"📜",conquest:"🏯",loyalty:"🏯"};
+const NOTIF_ICON={attack_incoming:"⚔️",battle_win:"🏆",battle_loss:"💥",support:"🛡️",spy:"🕵️",leader:"👑",message:"✉️",clan_invite:"🏯",clan_join:"🏯",friend:"🤝",report:"📜",conquest:"🏯",loyalty:"🏯"};
 async function loadSocial(screen){
  try{
   if(screen==="clan"){clanData=await callRpc("get_clan",{});
@@ -5216,6 +5216,8 @@ async function loadSocial(screen){
    if(!forumData.error){try{await callRpc("forum_mark_read",{});
      if(state&&state.badges)state.badges.forum_unread=0;updateBadges()}catch(e){}}}
   if(screen==="messages")msgData=await callRpc("msg_list",{});
+  if(screen==="friends"){try{friendsData=await callRpc("friends_list",{})}
+   catch(e){friendsData={error:e.message,friends:[],incoming:[],outgoing:[]}}}
  }catch(e){toast(e.message)}
  if(view.screen===screen)render();
 }
@@ -5338,6 +5340,74 @@ function renderClan(){
  }
  $("app").innerHTML=html;
 }
+
+/* ---- amigos (031): lista, pedidos, busca, remover ---- */
+let friendsData=null,friendSearchData=null,friendQuery="";
+function lastSeenTxt(f){
+ if(f.online)return `<span class="green"><b>● online</b></span>`;
+ if(!f.last_seen_ms)return `<span class="grey">último acesso desconhecido</span>`;
+ const s=Math.max(0,(nowMs()-f.last_seen_ms)/1000);
+ return `<span class="grey">visto há ${dur(s)}</span>`}
+async function friendAct(name,args,msg){
+ try{const r=await callRpc(name,args||{});
+  toast(r&&r.status==="accepted"?"Agora vocês são amigos! 🤝":msg);
+  if(state&&state.badges&&name==="friend_respond")
+   state.badges.friend_requests=Math.max(0,(state.badges.friend_requests||0)-1);
+  updateBadges();
+  if(view.screen==="friends")await loadSocial("friends");else render();
+ }catch(e){toast(e.message)}}
+async function friendSearch(){
+ friendQuery=(($("friendQ")||{}).value||"").trim();
+ try{friendSearchData=await callRpc("friend_search",{p_q:friendQuery})}
+ catch(e){friendSearchData={error:e.message,players:[]}}
+ if(view.screen==="friends")render();}
+function friendRow(f,actions){
+ return `<tr><td>${playerLink(f.name)}${f.clan_tag?` <span class="small grey">[${esc(f.clan_tag)}]</span>`:""}
+  <br><span class="small">${lastSeenTxt(f)}</span></td>
+  <td class="center">${f.villages} aldeia(s)<br><b>${fmt(f.points)}</b> pontos</td>
+  <td>${actions}</td></tr>`}
+function renderFriends(){
+ if(!friendsData){$("app").innerHTML="<h2>🤝 Amigos</h2><p>Carregando…</p>";loadSocial("friends");return}
+ const d=friendsData;
+ if(d.error){$("app").innerHTML=`<h2>🤝 Amigos</h2><div class="panel"><div class="pb">
+  <p>Amigos ainda não está ativo no servidor (migração 031 pendente).</p>
+  <p class="small grey">${esc(d.error)}</p></div></div>`;return}
+ const msgBtn=n=>`<button onclick="profileMsgTo='${esc(n)}';msgTab='new';openMsg=null;go('messages')">✉️ Mensagem</button>`;
+ const inc=(d.incoming||[]).map(f=>friendRow(f,
+  `<button onclick="friendAct('friend_respond',{p_name:'${esc(f.name)}',p_accept:true},'Pedido aceito!')">Aceitar</button>
+   <button onclick="friendAct('friend_respond',{p_name:'${esc(f.name)}',p_accept:false},'Pedido recusado.')">Recusar</button>`)).join("");
+ const out=(d.outgoing||[]).map(f=>friendRow(f,
+  `<span class="small grey">aguardando resposta</span>
+   <button onclick="friendAct('friend_remove',{p_name:'${esc(f.name)}'},'Pedido cancelado.')">Cancelar</button>`)).join("");
+ const fr=(d.friends||[]).map(f=>friendRow(f,
+  `${msgBtn(f.name)}
+   <button onclick="if(confirm('Remover ${esc(f.name)} dos amigos?'))friendAct('friend_remove',{p_name:'${esc(f.name)}'},'Amizade removida.')">Remover</button>`)).join("");
+ let searchHtml="";
+ if(friendSearchData){
+  if(friendSearchData.error)searchHtml=`<p class="small grey">${esc(friendSearchData.error)}</p>`;
+  else searchHtml=(friendSearchData.players||[]).length?`<table>${friendSearchData.players.map(pl=>`<tr>
+   <td>${playerLink(pl.name)}${pl.clan_tag?` <span class="small grey">[${esc(pl.clan_tag)}]</span>`:""}</td>
+   <td class="center">${pl.villages} aldeia(s) · <b>${fmt(pl.points)}</b> pontos</td>
+   <td>${pl.relation==="friend"?`<span class="green"><b>🤝 amigo</b></span> ${msgBtn(pl.name)}`
+     :pl.relation==="outgoing"?`<span class="small grey">pedido enviado</span>`
+     :pl.relation==="incoming"?`<button onclick="friendAct('friend_respond',{p_name:'${esc(pl.name)}',p_accept:true},'Pedido aceito!')">Aceitar pedido</button>`
+     :`<button onclick="friendAct('friend_request',{p_name:'${esc(pl.name)}'},'Pedido enviado para ${esc(pl.name)}!')">🤝 Adicionar</button>`}</td></tr>`).join("")}</table>`
+   :`<p class="small grey">Nenhum jogador encontrado${friendQuery?" para “"+esc(friendQuery)+"”":""}.</p>`}
+ $("app").innerHTML=`<h2>🤝 Amigos</h2>
+ ${inc?`<div class="panel"><div class="ph">Pedidos recebidos (${d.incoming.length})</div><div class="pb"><div class="overviewWrap"><table>${inc}</table></div></div></div>`:""}
+ <div class="cols"><div class="panel"><div class="ph">Meus amigos (${(d.friends||[]).length})</div><div class="pb">
+  ${fr?`<div class="overviewWrap"><table>${fr}</table></div>`
+   :`<p class="small grey">Nenhum amigo ainda. Busque um jogador ao lado e envie um pedido.</p>`}
+  ${out?`<h3>Pedidos enviados</h3><div class="overviewWrap"><table>${out}</table></div>`:""}
+ </div></div>
+ <div class="panel"><div class="ph">Adicionar amigo</div><div class="pb">
+  <label><b>Buscar jogador</b><br><input id="friendQ" maxlength="24" placeholder="nome no jogo" value="${esc(friendQuery)}"
+   onkeydown="if(event.key==='Enter')friendSearch()" style="width:100%"></label><br><br>
+  <button onclick="friendSearch()">🔎 Buscar</button>
+  <button onclick="friendQuery='';friendSearchData=null;$('friendQ').value='';friendSearch()">Ver todos</button>
+  <div style="margin-top:10px">${searchHtml}</div>
+  <p class="small grey">Amizade é mútua: o outro precisa aceitar. Online = entrou nos últimos 10 minutos.</p>
+ </div></div></div>`}
 /* ---- ranking + perfil ---- */
 let rankingData=null,rankingTab="players",profileData=null,profileMsgTo="";
 async function loadRanking(){
@@ -5413,7 +5483,8 @@ function renderProfile(){
   <tr><td>OD total</td><td><b>${fmt(p.od_total||0)}</b></td></tr>
   ${protUntil(p)?`<tr><td>Proteção de iniciante</td><td>🛡️ até <b>${when(protUntil(p))}</b></td></tr>`:""}
   </table>
-  ${p.me?"":`<p><button onclick="profileMsgTo='${esc(p.name)}';msgTab='new';openMsg=null;go('messages')">✉️ Mandar mensagem</button></p>`}
+  ${p.me?"":`<p><button onclick="profileMsgTo='${esc(p.name)}';msgTab='new';openMsg=null;go('messages')">✉️ Mandar mensagem</button>
+  <button onclick="friendAct('friend_request',{p_name:'${esc(p.name)}'},'Pedido de amizade enviado para ${esc(p.name)}!')">🤝 Adicionar amigo</button></p>`}
   <p><a onclick="go('ranking')">« Ranking</a> · <a onclick="go('map')">Mapa</a> · <a onclick="go('clan')">Clã</a></p>
  </div></div>
  <div class="panel"><div class="ph">Aldeias (${(p.villages||[]).length})</div><div class="pb">
@@ -5582,6 +5653,7 @@ function updateBadges(){
  setB("clanBadge",(bd.clan_invites||0)+(bd.clan_applications||0));
  setB("forumBadge",bd.forum_unread||0);
  setB("marketBadge",bd.market_offers||0);
+ setB("friendBadge",bd.friend_requests||0);
 }
 
 /* ---- modo demonstração (só visual, ?demo=1) ---- */
@@ -5632,6 +5704,51 @@ function demoSocial(t){
  };
  return window._demoSocial;
 }
+
+function demoFriends(t){
+ if(window._demoFriends)return window._demoFriends;
+ const mk=(name,tag,villages,points,online,ago)=>({name,clan_tag:tag,villages,points,
+  online,last_seen_ms:t-ago,protected:false,status:"accepted",direction:"friend",created_ms:t-86400000});
+ window._demoFriends={
+  friends:[mk("Sora","FOLHA",2,980,true,120000),mk("Daichi","FOLHA",1,640,false,5400000)],
+  incoming:[Object.assign(mk("Rian","AREIA",1,1500,false,1800000),{status:"pending",direction:"incoming"})],
+  outgoing:[Object.assign(mk("Yuna",null,1,210,false,7200000),{status:"pending",direction:"outgoing"})],
+  all:[["Sora","FOLHA",2,980],["Daichi","FOLHA",1,640],["Rian","AREIA",1,1500],
+       ["Yuna",null,1,210],["Takeshi","AREIA",3,2210]]};
+ return window._demoFriends}
+function demoFriendsRpc(name,args,t){
+ const d=demoFriends(t);
+ const rel=n=>d.friends.some(f=>f.name===n)?"friend"
+  :d.outgoing.some(f=>f.name===n)?"outgoing"
+  :d.incoming.some(f=>f.name===n)?"incoming":"none";
+ if(name==="friends_list")return Promise.resolve({friends:d.friends,incoming:d.incoming,outgoing:d.outgoing});
+ if(name==="friend_search"){const q=(args.p_q||"").toLowerCase();
+  return Promise.resolve({players:d.all.filter(a=>a[0].toLowerCase().includes(q))
+   .map(a=>({name:a[0],clan_tag:a[1],villages:a[2],points:a[3],relation:rel(a[0])}))});}
+ if(name==="friend_request"){const a=d.all.find(x=>x[0]===args.p_name);
+  if(!a)return Promise.reject(new Error("jogador não encontrado: "+args.p_name));
+  if(rel(a[0])==="friend")return Promise.reject(new Error("vocês já são amigos"));
+  if(rel(a[0])==="outgoing")return Promise.reject(new Error("pedido já enviado, aguardando resposta"));
+  if(rel(a[0])==="incoming"){d.incoming=d.incoming.filter(f=>f.name!==a[0]);
+   d.friends.push({name:a[0],clan_tag:a[1],villages:a[2],points:a[3],online:false,
+    last_seen_ms:t-1800000,status:"accepted",direction:"friend",created_ms:t});
+   return Promise.resolve({ok:true,status:"accepted"});}
+  d.outgoing.push({name:a[0],clan_tag:a[1],villages:a[2],points:a[3],online:false,
+   last_seen_ms:t-3600000,status:"pending",direction:"outgoing",created_ms:t});
+  return Promise.resolve({ok:true,status:"pending"});}
+ if(name==="friend_respond"){const f=d.incoming.find(x=>x.name===args.p_name);
+  if(!f)return Promise.reject(new Error("não há pedido pendente deste jogador"));
+  d.incoming=d.incoming.filter(x=>x.name!==args.p_name);
+  if(args.p_accept){f.status="accepted";f.direction="friend";d.friends.push(f);
+   return Promise.resolve({ok:true,status:"accepted"});}
+  return Promise.resolve({ok:true,status:"declined"});}
+ if(name==="friend_remove"){const before=d.friends.length+d.outgoing.length;
+  d.friends=d.friends.filter(f=>f.name!==args.p_name);
+  d.outgoing=d.outgoing.filter(f=>f.name!==args.p_name);
+  if(d.friends.length+d.outgoing.length===before)
+   return Promise.reject(new Error("vocês não são amigos nem há pedido seu pendente"));
+  return Promise.resolve({ok:true});}
+ return Promise.reject(new Error("demo: "+name))}
 function demoSocialRpc(name,args,t){
  const d=demoSocial(t);
  if(name==="get_clan")return Promise.resolve({clan:d.clan,prestige:d.prestige,my_role:d.my_role,members:d.members,
@@ -5659,6 +5776,8 @@ function demoSocialRpc(name,args,t){
   window._demoStationed=(window._demoStationed||demoStationed(t))
    .filter(x=>x.id!==args.p_stationed);
   return Promise.resolve({ok:true,arrive_ms:t+36*60000,by_owner:true});}
+ if(name==="friends_list"||name==="friend_search"||name==="friend_request"||
+   name==="friend_respond"||name==="friend_remove")return demoFriendsRpc(name,args,t);
  if(name==="get_rankings")return Promise.resolve(demoRankings(t));
  if(name==="player_profile")return Promise.resolve(demoProfile(args.p_name,t));
  if(name==="forum_list"){
@@ -5950,7 +6069,7 @@ function demoRpc(name,args){
    since_ms:fimD?t-3*86400000:null,ends_ms:fimD?t:null,
    finished_ms:fimD?t:null,winner:fimD?"clan:FOLHA":null},
   reports_total:10,
-  badges:{clan_invites:demoSocial(t).invites.length,
+  badges:{friend_requests:1,clan_invites:demoSocial(t).invites.length,
    clan_applications:(demoSocial(t).applications||[]).filter(a=>a.status==="pending").length,
    forum_unread:demoSocial(t).forum_read_ms?0:1,market_offers:2,
    claims:(demoSocial(t).claims||[]).length},
