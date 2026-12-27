@@ -418,6 +418,8 @@ const Snd={ac:null,master:null,muted:false,last:{},
 // aproveitar destruição/sprites e economizar. Personagens NÃO mudam.
 const bg=document.createElement("canvas");bg.width=W;bg.height=H;
 const SCENERY_ATLAS=new Image();
+const LAKE={x:640,y:590,rx:448,ry:122}; // duelo LAKE 800,820,560,170 escalado .8/.72
+const inLake=(x,y,pad=0)=>((x-LAKE.x)/(LAKE.rx+pad))**2+((y-LAKE.y)/(LAKE.ry+pad))**2<1;
 const SC={grass:0,grassFlower:1,dirt:2,crater:3,cracked:5,water:6,sand:8,
  burnt:9,bigTree:10,pine:11,stump:12,bigRock:13,smallRock:14,rubble:15,
  bush:16,flowerPatch:17};
@@ -449,15 +451,15 @@ function paintBG(){
   let sd=(gx*73856093^gy*19349663)>>>0;
   const rr=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff};
   const px=gx*460+rr()*460,py=gy*460+rr()*460,pick=rr();
-  if(pick<.45)scCell(g,SC.grassFlower,px,py,330,330,.5,rr()*.6-.3);
-  else if(pick<.58)scCell(g,SC.dirt,px,py,300,300,.34,rr()*3);}
- // lago na base, igual ao duelo: areia + água dos tiles
+  if(pick<.4)scCell(g,SC.grassFlower,px,py,330,330,.5,rr()*.6-.3);
+  else if(pick<.52)scCell(g,SC.dirt,px,py,300,300,.38,rr()*3);}
+ // lago na base, igual ao duelo: areia + água dos tiles (proporcional,
+ // visível na arena — antes centro y=772 ficava fora dos 720 de altura)
  g.fillStyle=scPattern(SC.sand);g.beginPath();
- g.ellipse(640,772,580,168,0,0,7);g.fill();
- g.save();g.beginPath();g.ellipse(640,772,560,150,0,0,7);g.clip();
- g.fillStyle=scPattern(SC.water);g.fillRect(80,622,1120,300);g.restore();
- g.strokeStyle="rgba(240,252,255,.55)";g.lineWidth=3;
- g.beginPath();g.ellipse(640,772,560,150,0,Math.PI*1.08,Math.PI*1.92);g.stroke();
+ g.ellipse(LAKE.x,LAKE.y,LAKE.rx+16,LAKE.ry+12,0,0,7);g.fill();
+ g.save();g.beginPath();g.ellipse(LAKE.x,LAKE.y,LAKE.rx,LAKE.ry,0,0,7);g.clip();
+ g.fillStyle=scPattern(SC.water);
+ g.fillRect(LAKE.x-LAKE.rx,LAKE.y-LAKE.ry,LAKE.rx*2,LAKE.ry*2);g.restore();
  const v=g.createRadialGradient(640,380,330,640,380,830);
  v.addColorStop(0,"rgba(255,224,160,0)");v.addColorStop(1,"rgba(20,50,20,.28)");
  g.fillStyle=v;g.fillRect(0,0,W,H);
@@ -983,15 +985,19 @@ function aliveList(army){return army.filter(f=>!f.dead);}
 function mkScenery(){
  // objetos do cenário do duelo: árvores/pedras/arbustos dos tiles,
  // nas bordas da arena (centro livre p/ a luta), destrutíveis
- const trees=[];const r=rng(4242);
- const add=(kind,x,y,sc)=>trees.push({kind,x,y,s:sc,dir:x<640?1:-1,
+ const trees=[];let sd=1337; // mesma seed/geração do duelo, escalada .8/.72
+ const r=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff};
+ const add=(kind,x,y,sc,big)=>trees.push({kind,x,y,s:sc,big:!!big,dir:x<640?1:-1,
   hp:kind==="rock"?150:100,state:0,burnT:0,wetT:0,fallT:0,idx:trees.length,blobs:[]});
- for(let i=0;i<5;i++){add(i%2?"pine":"tree",34+r()*26,120+i*118,.62+r()*.22);
-  add(i%2?"tree":"pine",1246-r()*26,120+i*118,.62+r()*.22);}
- for(let i=0;i<7;i++)add(i%2?"tree":"pine",110+i*178+r()*40,86+r()*26,.58+r()*.2);
- for(let i=0;i<5;i++)add(i%2?"pine":"tree",150+i*245+r()*50,622+r()*14,.5+r()*.16);
- for(let i=0;i<8;i++)add("rock",90+r()*1100,i<4?118+r()*30:612+r()*30,.5+r()*.45);
- for(let i=0;i<12;i++)add(i%2?"bush":"flower",60+r()*1160,i<6?128+r()*36:600+r()*38,.55+r()*.4);
+ for(let i=0;i<46;i++){const x=(50+r()*1500)*.8,y=(60+r()*880)*.72;
+  if(((x-LAKE.x)/496)**2+((y-LAKE.y)/166)**2<1)continue;
+  if(Math.abs(y-360)<94&&x>200&&x<1080)continue;
+  const sc=(.75+r()*.6)*.55,big=r()<.35;
+  add(big?"tree":"pine",x,y,sc,big);}
+ for(let i=0;i<20;i++){const x=(60+r()*1480)*.8,y=(80+r()*840)*.72;
+  const sc=(.6+r()*.8)*.55,big=r()<.4;add("rock",x,y,sc,big);}
+ for(let i=0;i<26;i++){const x=(40+r()*1520)*.8,y=(60+r()*880)*.72;
+  const sc=(.6+r()*.7)*.7,flower=r()<.5;add(flower?"flower":"bush",x,y,sc,flower);}
  const wall=[];
  for(let i=0;i<8;i++)wall.push({x:i*160,w:160,hp:100,cracks:[],chunks:[]});
  return{trees,wall};
@@ -1142,34 +1148,35 @@ function launchUp(f,vz,spin){
 const DECAL_SPRITES={};
 function decalSprite(kind,variant){
  const key=kind+variant;if(DECAL_SPRITES[key])return DECAL_SPRITES[key];
- const c=document.createElement("canvas");c.width=200;c.height=110;
+ const c=document.createElement("canvas");c.width=256;c.height=256;
  const g=c.getContext("2d");const r=rng(hash(key)*7+variant*131);
- const cx=100,cy=55;
+ const cx=128,cy=128;
  if(SCENERY_ATLAS.naturalWidth){ // destruição com os tiles do duelo
   const idx=kind==="cratera"?SC.crater:kind==="queimado"?SC.burnt:
    kind==="rachado"?SC.cracked:kind==="molhado"?SC.water:SC.dirt;
   const cw=SCENERY_ATLAS.naturalWidth/6,ch=SCENERY_ATLAS.naturalHeight/3;
   const ix=cw*.035,iy=ch*.035; // inset: sem faixa preta da borda
-  g.save();g.translate(cx,cy);g.rotate((variant%3-1)*.7);g.scale(1,.55);
-  g.globalAlpha=kind==="molhado"?.45:.8;
+  // igual stampImg do duelo: célula quadrada + máscara radial.
+  // Antes: sprite achatado .55 E desenho achatado .55 = cratera oval
+  // repetida (squash duplo) — divergência que o João viu no oficial.
+  g.save();g.translate(cx,cy);g.rotate((variant%3-1)*.7);
+  g.globalAlpha=kind==="molhado"?.45:kind==="cratera"?.72:.8;
   g.drawImage(SCENERY_ATLAS,(idx%6)*cw+ix,Math.floor(idx/6)*ch+iy,
-   cw-2*ix,ch-2*iy,-96,-96,192,192);g.restore();
+   cw-2*ix,ch-2*iy,-128,-128,256,256);g.restore();
   g.globalCompositeOperation="destination-in";
-  const mg=g.createRadialGradient(cx,cy,18,cx,cy,98);
+  const mg=g.createRadialGradient(cx,cy,30,cx,cy,128);
   mg.addColorStop(0,"rgba(0,0,0,1)");mg.addColorStop(.72,"rgba(0,0,0,.92)");
-  mg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=mg;
-  g.save();g.translate(cx,cy);g.scale(1,.55);g.translate(-cx,-cy);
-  g.fillRect(0,-60,200,220);g.restore();
+  mg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=mg;g.fillRect(0,0,256,256);
   DECAL_SPRITES[key]=c;return c;}
  if(kind==="cratera"){ // buraco escuro elíptico, borda levantada, rachaduras
   g.fillStyle="rgba(226,196,148,.85)"; // terra levantada (luz embaixo)
-  g.beginPath();g.ellipse(cx,cy+7,86,34,0,0,7);g.fill();
+  g.beginPath();g.ellipse(cx,cy+9,104,77,0,0,7);g.fill();
   g.fillStyle="rgba(120,90,55,.9)";
-  g.beginPath();g.ellipse(cx,cy+2,82,32,0,0,7);g.fill();
-  const gr=g.createRadialGradient(cx,cy-4,4,cx,cy,72);
+  g.beginPath();g.ellipse(cx,cy+3,100,74,0,0,7);g.fill();
+  const gr=g.createRadialGradient(cx,cy-6,4,cx,cy,88);
   gr.addColorStop(0,"rgba(24,16,10,.97)");gr.addColorStop(.62,"rgba(52,36,22,.96)");
   gr.addColorStop(1,"rgba(96,68,40,.92)");
-  g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,70,26,0,0,7);g.fill();
+  g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,86,64,0,0,7);g.fill();
   g.strokeStyle="rgba(255,240,200,.55)";g.lineWidth=4; // crista iluminada
   g.beginPath();g.ellipse(cx,cy+3,80,31,0,.12*Math.PI,.88*Math.PI);g.stroke();
   g.strokeStyle="rgba(70,48,28,.75)";g.lineWidth=2.4; // rachaduras radiais
@@ -1217,7 +1224,11 @@ function decalSprite(kind,variant){
  DECAL_SPRITES[key]=c;return c;
 }
 function addDecal(x,y,kind,size){
- size=size||1;groundDirty=true;
+ size=size||1;
+ if(kind!=="molhado"&&inLake(x,y,10)){ // duelo: no lago, água perturba
+  burst(x,y,10,"rgba(190,230,255,.9)",150,.55,3.2,120);
+  shockwave(x,y,60+40*size,"rgba(160,220,255,.9)");return;}
+ groundDirty=true;
  if(kind==="cratera"){ // funde crateras vizinhas: buraco cresce, não empilha
   for(const d of decals)if(d.kind==="cratera"&&
    Math.hypot(d.x-x,d.y-y)<26*Math.max(d.size,size)){
@@ -2639,7 +2650,7 @@ function drawSceneryDamage(){
    else if(t.kind==="rock")scCell(ctx,SC.rubble,t.x,t.y-sz*.2,sz*.8,sz*.8);
    continue;}
   const idx=t.kind==="tree"?SC.bigTree:t.kind==="pine"?SC.pine:
-   t.kind==="rock"?(t.s>.72?SC.bigRock:SC.smallRock):
+   t.kind==="rock"?(t.big?SC.bigRock:SC.smallRock):
    t.kind==="flower"?SC.flowerPatch:SC.bush;
   // sombra + dano: chamuscado conforme hp (estado 3 = queimada de pé)
   ctx.save();ctx.fillStyle="rgba(20,40,16,.35)";
@@ -2687,13 +2698,13 @@ function draw(t){
    const gg=groundCv.getContext("2d");gg.clearRect(0,0,W,H);
    for(const d of decals){
     const spr=decalSprite(d.kind,d.variant||0);
-    const wdt=(d.kind==="cratera"?80:92)*d.size;
-    gg.drawImage(spr,d.x-wdt/2,d.y-wdt*.275,wdt,wdt*.55);}}
+    const wdt=(d.kind==="cratera"?92:100)*d.size;
+    gg.drawImage(spr,d.x-wdt/2,d.y-wdt*.37,wdt,wdt*.74);}}
   ctx.drawImage(groundCv,vx,vy,vw2,vh2,vx,vy,vw2,vh2);
  }else for(const d of decals){
   const spr=decalSprite(d.kind,d.variant||0);
-  const wdt=(d.kind==="cratera"?80:92)*d.size;
-  ctx.drawImage(spr,d.x-wdt/2,d.y-wdt*.275,wdt,wdt*.55);}
+  const wdt=(d.kind==="cratera"?92:100)*d.size;
+  ctx.drawImage(spr,d.x-wdt/2,d.y-wdt*.37,wdt,wdt*.74);}
  drawSceneryDamage();
  drawShockwaves();
  drawAvatars();
