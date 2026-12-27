@@ -153,6 +153,14 @@ body.dusk{background:#b98a5e;background-image:radial-gradient(ellipse at 50% 0,#
 // cima, corpo gira para a direção, braços/pernas mudam por ação.
 // Simulação determinística por seed do relatório: rever = mesma batalha.
 // A encenação NÃO muda números: mortos por lado = perdas reais do relatório.
+// RITMO (2026-12-27, João: "mais lento e dramático igual no anime" +
+// "dar vontade de assistir"): tame-tsume (encarada longa -> explosão),
+// anticipation/hold/recovery em cada golpe, trocas curtas com respiro,
+// selos com charge-up, slow-mo + impact frame nos destaques, câmera que
+// acompanha o duelo principal, escalada (começo esparso -> clímax) e
+// final em slow-mo. Catálogo de 100+ eventos combináveis (EVENTS abaixo)
+// sorteados com peso por rank/elemento/especialidade/doujutsu/contexto,
+// sem repetir demais; tudo pela seed do replay (determinístico).
 "use strict";
 const BattleTopDown=(()=>{
 const W=1280,H=720;
@@ -174,11 +182,11 @@ function buildCFG(b){
  const balance=total?Math.min(atkReal,defReal)/Math.max(1,Math.max(atkReal,defReal)):0;
  const wipe=(atkReal>0&&atkSurv===0)||(defReal>0&&defSurv===0);
  // extermínio desigual não arrasta: a luta acaba quando um lado acaba
- let dur=total<=40?13:total<=120?17:balance>.55?26:balance>.3?21:16;
- if(wipe)dur=clamp(9+total/18,11,20);
+ let dur=total<=40?19:total<=120?25:balance>.55?38:balance>.3?31:24;
+ if(wipe)dur=clamp(13+total/13,16,29);
  // janela de mortes: encarada sem morte -> escalada -> pico -> reta final.
  // combatEnd = última morte; depois só comemoração/resultado (sem cauda).
- const combatStart=2.1,combatEnd=dur-2.6;
+ const combatStart=3.2,combatEnd=dur-3.6;
  // se um lado é exterminado, o golpe final cai em wipeT e TODAS as mortes
  // do vencedor acontecem ANTES dele (ninguém morre com o inimigo já no chão)
  const wipeT=wipe?combatStart+(combatEnd-combatStart)*
@@ -742,6 +750,16 @@ let avatars=[],fxBursts=[],susanoGate={'-1':0,'1':0};
 let sceneryCv=null,sceneryDirty=true,groundCv=null,groundDirty=true;
 let jutsuGate={ '-1':0,'1':0};
 let shake=0,camX=640,camY=380,camZ=1,slowmo=0,stats=null,avatarT=-1;
+let focus=null,impactT=-9,livePlay=false,evUsed={},evCount=0,evLog=[];
+function setFocus(x,y,z,secs){focus={x,y,z:z||1.2,until:simT+(secs||2.2)};}
+function impactFrame(){impactT=simT;}
+function dramaticSlow(secs){if(livePlay)slowmo=Math.max(slowmo,secs);}
+// fase da luta: 0 encarada -> 1 escalada -> 2 clímax -> 3 desfecho
+function phase(){if(simT<CFG.combatStart)return 0;
+ const k=(simT-CFG.combatStart)/Math.max(1,CFG.combatEnd-CFG.combatStart);
+ return k<.38?1:k<.78?2:3;}
+// começo esparso (respiro), clímax mais denso — nunca frenético
+function paceMul(){return [1.6,1.35,1,.82][phase()];}
 const DT=1/30;
 function rowsFor(troops,nVis,extraGenin){
  // descritores por ninja a partir das chaves de tropa:
@@ -848,8 +866,8 @@ function mkArmy(n,side,lossFrac,rows,elem,woundedN){
   const eye=d.eye||null;
   const caster=row>=6||(row===2&&spec==="nin")||(row===1&&R()<.52)||
    (eye&&row>=1&&spec!=="tai"); // doujutsu conjura mesmo fora do ninjutsu
-  const baseSp=row>=6?255:row===2?235:row===3?225:row===1?205:180;
-  const spMul=isTai({row,spec})?1.6:row>=6?1.45:row===3?1.3:
+  const baseSp=row>=6?168:row===2?154:row===3?148:row===1?134:118;
+  const spMul=isTai({row,spec})?1.38:row>=6?1.28:row===3?1.18:
    spec==="gen"?1.05:spec==="nin"&&row===2?.95:1;
   arr.push({id:side+"_"+i,side,row,rank:row,spec,elem:myElem,eye,eyeCd:2+R()*4,copyCd:0,chakraBlock:0,blackBurn:0,
    x:side<0?86+col*spX+R()*12:1194-col*spX-R()*12,
@@ -857,12 +875,12 @@ function mkArmy(n,side,lossFrac,rows,elem,woundedN){
    hp:100,maxhp:100,doomed:dieSet.has(i),wounded:woundSet.has(i),incapacitated:false,woundPh:R()*10,collectA:1,
    dieT:dieSet.has(i)?dieAt.get(i):Infinity,lastDoomed:i===lastDoomedIdx,
    lethalWin:n>=200?1.75:n>=90?1.35:clamp((dieEnd-dieStart)/Math.max(6,deaths)*2.2,.55,1.15),
-   throwCd:1+R()*3,subCd:2+R()*5,cloneCd:3+R()*6,
+   throwCd:2+R()*4,subCd:3+R()*6,cloneCd:5+R()*7,evCd:1+R()*3,lastEv:null,
    dead:false,deadT:0,pose:"guarda",poseT:0,state:"espera",stateT:R()*.5,
-   target:null,atkCd:R()*.8,
-   tpCd:isTai({row,spec})?1+R()*2.4:row===3?1.2+R()*2.6:1+R()*3,
-   jutsuCd:row===2&&spec==="nin"?1+R()*2.5:row>=6?1.4+R()*3:2.2+R()*6,
-   genCd:row>=6?4+R()*5:3+R()*6,castT:0,castElem:null,forceElem:null,
+   target:null,atkCd:.5+R()*1.6,
+   tpCd:isTai({row,spec})?2+R()*3.4:row===3?2.4+R()*3.6:2.2+R()*4,
+   jutsuCd:row===2&&spec==="nin"?2+R()*3.5:row>=6?2.4+R()*4:3.6+R()*7,
+   genCd:row>=6?6+R()*6:5+R()*7,castT:0,castElem:null,forceElem:null,
    elemIdx:Math.floor(R()*ELEMS.length),genLock:0,comboN:0,ghostT:0,
    susanoCd:(row===6&&d.eye==="sha")?2.4+(side>0?2.1:0)+(hash(CFG.seed+':susano:'+side+':'+i)%100)/100*2.2:0,
    caster,laneY:y0+rowI*spY,
@@ -939,7 +957,7 @@ function resetSim(){
  if(CFG.support>0)logLines.push({t:.1,raw:true,log:"Apoio de aldeias vizinhas: +"+CFG.support+
    " Genin de "+CFG.supportHomes+" aldeia(s)"});
  if(CFG.night)logLines.push({t:.2,raw:true,log:"🌙 Bônus noturno: defesa +100%"});
- shake=0;camX=640;camY=380;camZ=1;slowmo=0;simT=0;jutsuGate={'-1':0,'1':0};
+ shake=0;camX=640;camY=380;camZ=1;slowmo=0;simT=0;jutsuGate={'-1':0,'1':0};focus=null;impactT=-9;evUsed={};evCount=0;evLog=[];
  avatarT=-1; // Susano: só Sannin conjura (castSusano)
  stats={hits:0,dodges:0,blocks:0,jutsus:0,jutsusByElem:{},steam:0,kos:0,
   teleports:0,clones:0,clonesPopped:0,genjutsu:0,taiCombos:0,craters:0,
@@ -1125,7 +1143,8 @@ function kill(f,cause){if(f.isClone){popClone(f);return;}
  else if(R()<.3)floater(f.x,f.y,"K.O.!","#ffd23c",true);
  Snd.death();
  const leftA=aliveList(armyA).length,leftD=aliveList(armyD).length;
- if((leftA===0||leftD===0)&&simT<DUR-1.2){slowmo=Math.max(slowmo,.9);shake=Math.max(shake,7);}
+ if((leftA===0||leftD===0)&&simT<DUR-1.2){dramaticSlow(1.5);impactFrame();setFocus(f.x,f.y,1.32,3);shake=Math.max(shake,7);}
+ else if(f.row>=2||f.lastDoomed){impactFrame();setFocus(f.x,f.y,1.24,2.2);if(f.row>=6)dramaticSlow(.9);}
 }
 function combatOver(){
  // desfecho atingido: um lado zerou ou a janela de mortes fechou
@@ -1294,8 +1313,9 @@ function castJutsu(f,target){
    copyQueue.push({t:simT+.55,src:copier,elem,target:f});}}
  const poseBy={amaterasu:"selos",fogo:"sopro_fogo",agua:"invocar_agua",terra:"invocar_terra",
   vento:"invocar_vento",raio:"selos",gelo:"invocar_agua",esfera:"selos"};
- f.pose=poseBy[elem]||"selos";f.poseT=.55;f.state="conjura";
- f.stateT=f.counterProj?.26:.5; // contra-jutsu sai rápido pra dar clash
+ f.pose=poseBy[elem]||"selos";f.poseT=1.05;f.state="conjura";
+ f.stateT=f.counterProj?.45:.95; // selos com charge-up (tame) antes do jutsu
+ if(f.row>=2)setFocus(f.x,f.y,1.2,2.4); // contra-jutsu sai rápido pra dar clash
  f.ang=Math.atan2(target.y-f.y,target.x-f.x);
  stats.jutsus++;stats.jutsusByElem[elem]=(stats.jutsusByElem[elem]||0)+1;
  addLog(casterLabel(f)+(f.eye?" ("+EYE_PT[f.eye]+")":"")+
@@ -1308,9 +1328,9 @@ function castJutsu(f,target){
  dust(f.x,f.y+10,4,55);
 }
 function castGenjutsu(f,target){
- f.state="genjutsu";f.stateT=.48;f.pose="selos";f.poseT=.6;
+ f.state="genjutsu";f.stateT=.9;f.pose="selos";f.poseT=1;setFocus(f.x,f.y,1.18,2.2);
  f.ang=Math.atan2(target.y-f.y,target.x-f.x);
- f.genCd=f.row>=6?8+R()*5:7+R()*5;
+ f.genCd=(f.row>=6?11+R()*6:10+R()*6)*paceMul();
  stats.genjutsu++;
  addLogGate("gen"+f.side,4.5,casterLabel(f)+
   " — Genjutsu: Ilusão dos Clones Fantasma!");
@@ -1319,13 +1339,13 @@ function castGenjutsu(f,target){
 }
 // Susano: SÓ Sannin Sharingan (Mangekyou) conjura.
 function castSusano(f,target){
- f.state="susano";f.stateT=3.1;f.pose="selos";f.poseT=3.1;
+ f.state="susano";f.stateT=4.2;f.pose="selos";f.poseT=4.2;setFocus(f.x,f.y,1.26,4.4);dramaticSlow(1);impactFrame();
  f.ang=Math.atan2(target.y-f.y,target.x-f.x);
- f.susanoCd=10+R()*5;susanoGate[f.side]=simT+5.5;
+ f.susanoCd=14+R()*6;susanoGate[f.side]=simT+8;
  stats.susano++;stats.avatar=true;
  addLog("Sannin (Mangekyou Sharingan) — "+JUTSU_LOG.susano,true);
  avatars.push({src:f,side:f.side,target,x:f.x,y:f.y,ang:f.ang,
-  t:0,dur:3.1,struck:false,seed:f.seed});
+  t:0,dur:4.2,struck:false,seed:f.seed});
  shockwave(f.x,f.y,165,"#b06bff");dustRing(f.x,f.y+10,95,16);
  burst(f.x,f.y-30,30,"rgba(176,107,255,.9)",190,.8,5,-60);
  burst(f.x,f.y+6,16,"rgba(215,175,255,.9)",120,.7,4,-30);
@@ -1339,7 +1359,7 @@ function spawnClone(f,ox,oy,kind){
   x:clamp(f.x+ox,46,W-46),y:clamp(f.y+oy,140,H-36),z:0,vz:0,rot:0,
   ang:f.ang,dead:false,pose:"guarda",poseT:0,runPh:R()*10,seed:R()*1000,
   hair:f.hair,hairColor:f.hairColor,variant:f.variant,scale:f.scale,flash:0,
-  atkCd:.25+R()*.4,life:kind==="sombra"?6.5+R()*3:4.5+R()*2,src:f};
+  atkCd:.7+R()*.8,life:kind==="sombra"?8+R()*3:5.5+R()*2,src:f};
  clones.push(c);stats.clones++;
  if(kind==="sombra")stats.shadowClones++;
  smoke(c.x,c.y-8,7,false);
@@ -1352,7 +1372,7 @@ function castShadowClones(f){
  for(let i=0;i<n;i++){
   const a=f.ang+(i-(n-1)/2)*1.25+(R()-.5)*.5;
   spawnClone(f,Math.cos(a)*(40+R()*26),Math.sin(a)*(26+R()*20),"sombra");}
- f.cloneCd=11+R()*7;cloneGate[f.side]=simT+2.4;
+ f.cloneCd=15+R()*8;cloneGate[f.side]=simT+4;
  smoke(f.x,f.y-8,12,true);
  floater(f.x,f.y-26,"👥 CLONES DAS SOMBRAS!","#ffffff",true);
  addLogGate("sombra"+f.side,6,casterLabel(f)+
@@ -1382,16 +1402,16 @@ function launchJutsu(f){
  if(!target)return;
  const tx=target.x,ty=target.y;
  if(elem==="raio"&&f.row>=2){ // chidori: corre com a mão elétrica até o alvo
-  f.state="chidori";f.stateT=1.15;f.pose="chidori";f.poseT=1.15;
+  f.state="chidori";f.stateT=1.7;f.pose="chidori";f.poseT=1.7;setFocus(f.x,f.y,1.22,2);
   Snd.zap();return;
  }
  if(elem==="terra"||elem==="gelo"){ // espinhos sob o grupo alvo
-  projs.push({type:elem,side:f.side,x:tx,y:ty,tx,ty,t:0,dur:.95,src:f,hitDone:false,seed:R()*10,pow:rankPow(f)});
+  projs.push({type:elem,side:f.side,x:tx,y:ty,tx,ty,t:0,dur:1.45,src:f,hitDone:false,seed:R()*10,pow:rankPow(f)});
   if(elem==="terra")Snd.earth();else Snd.water();
   return;
  }
- const spd=elem==="amaterasu"?520:elem==="fogo"?430:elem==="agua"?360:elem==="vento"?520:
-  elem==="raio"?580:330;
+ const spd=elem==="amaterasu"?360:elem==="fogo"?300:elem==="agua"?255:elem==="vento"?365:
+  elem==="raio"?400:235;
  const sx=f.x+Math.cos(f.ang)*22,sy=f.y-12+Math.sin(f.ang)*10;
  projs.push({type:elem,side:f.side,x:sx,y:sy,dist0:Math.max(60,Math.hypot(tx-sx,ty-sy)),
   tx,ty,target,counter:f.counterProj||null,t:0,spd,src:f,seed:R()*10,pow:rankPow(f),r:(elem==="amaterasu"?26:elem==="fogo"?30:elem==="agua"?34:20)*rankPow(f)});
@@ -1401,6 +1421,7 @@ function launchJutsu(f){
  else Snd.cast();
 }
 function jutsuImpact(p){
+ if((p.pow||1)>=1.15){impactFrame();setFocus(p.x,p.y,1.24,2.4);dramaticSlow(.55);}
  const RADIUS={fogo:96,agua:104,vento:84,terra:92,gelo:92,esfera:110,susano:132,amaterasu:88};
  const rad=(RADIUS[p.type]||84)*(p.pow||1);
  shake=Math.max(shake,(p.type==="susano"?9:p.type==="esfera"?8:5.5)*Math.min(1.8,p.pow||1));
@@ -1470,7 +1491,7 @@ function steamAt(x,y){stats.steam++;
 function stepProj(p,dt){
  p.t+=dt;
  if(p.type==="terra"||p.type==="gelo"){
-  if(!p.hitDone&&p.t>=.34){p.hitDone=true;jutsuImpact(p);}
+  if(!p.hitDone&&p.t>=.55){p.hitDone=true;jutsuImpact(p);}
   return p.t<p.dur;
  }
  if(p.counter&&!p.counter.dead){p.tx=p.counter.x;p.ty=p.counter.y;}
@@ -1504,7 +1525,7 @@ function landImpact(f,impactV){
 function throwBlade(f,t){
  const kind=R()<.5?"shuriken":"kunai";
  const dx=t.x-f.x,dy=(t.y-14)-f.y,d=Math.max(1,Math.hypot(dx,dy));
- const spd=640;
+ const spd=455;
  blades.push({kind,side:f.side,src:f,target:t,
   x:f.x+dx/d*20,y:f.y-14+dy/d*20,
   vx:dx/d*spd+(t.vx||0)*.35,vy:dy/d*spd+(t.vy||0)*.35,
@@ -1526,7 +1547,7 @@ function stepBlades(dt){
    const dx=t.x-b.x,dy=(t.y-14)-b.y,d=Math.max(1,Math.hypot(dx,dy));
    const cur=Math.atan2(b.vy,b.vx),want=Math.atan2(dy,dx);
    const na=angLerp(cur,want,dt*2.6);
-   b.vx=Math.cos(na)*640;b.vy=Math.sin(na)*640;b.ang=na;
+   b.vx=Math.cos(na)*455;b.vy=Math.sin(na)*455;b.ang=na;
    if(d<30){ // chegou: esquiva, rebate ou acerta
     const roll=R();
     const dodgeP=(isFast(t)?.3:t.row>=2?.22:.14)+(t.eye==="sha"?.24:0);
@@ -1576,10 +1597,10 @@ function startClash(a,b){
  const pa=clashPower(a,b),pb=clashPower(b,a);
  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
  clashes.push({a,b,pa,pb,x:mx,y:my,t:0,
-  dur:.95+Math.min(.75,Math.abs(pa-pb)*.3)+R()*.3,
+  dur:1.7+Math.min(1.1,Math.abs(pa-pb)*.45)+R()*.5,
   ax:a.x,ay:a.y,bx:b.x,by:b.y});
  stats.clashes++;
- floater(mx,my-56,"⚡ CLASH DE JUTSUS!","#ffd23c",true);
+ floater(mx,my-56,"⚡ CLASH DE JUTSUS!","#ffd23c",true);setFocus(mx,my,1.28,3);dramaticSlow(.9);impactFrame();
  addLog("⚡ "+(ELEM_PT[a.type]||a.type)+" × "+(ELEM_PT[b.type]||b.type)+
   ": batalha de poder!",true);
  shockwave(mx,my,120,"#ffffff");shake=Math.max(shake,4.5);
@@ -1626,7 +1647,7 @@ function resolveClash(c){
  loser.dead=true;
  burst(loser.x,loser.y,26,ELEM_COLOR[loser.type],260,.7,4.6,20);
  relaunchProj(winner);
- shake=Math.max(shake,6);Snd.boom();
+ shake=Math.max(shake,6);Snd.boom();impactFrame();dramaticSlow(.5);
 }
 function relaunchProj(p){
  // vencedor do clash retoma o caminho até o alvo (ou o inimigo mais perto)
@@ -1664,6 +1685,118 @@ function stepClashes(dt){
  }
  clashes=clashes.filter(c=>c.t<c.dur);
 }
+
+// ---------- catálogo de eventos de luta (100+ variedades combináveis) ----------
+// Cada entrada: categoria, peso, condição (rank/elemento/especialidade/
+// doujutsu/contexto) e efeito visual/movimento. Seleção randômica pela seed
+// do replay, peso cai a cada repetição na mesma luta (evUsed) e o mesmo
+// ninja não repete o último evento. Eventos NÃO causam dano: a sincronia
+// de mortes/contadores continua só nos sistemas de combate.
+const EVENTS=[];
+function ev(id,cat,w,cond,fx){EVENTS.push({id,cat,w:w||1,cond:cond||null,fx});}
+const _dirs=[["frente",1,0],["recuo",-1,0],["lateral",0,1]];
+for(const[nm,pose,spd]of[["dash","corrida",300],["deslize","desvio",240],
+  ["salto-curto","pulo",190],["giro","desvio",170],["passo-fantasma","teleporte",330],
+  ["avanço-baixo","corrida",265],["recuo-elastico","desvio",285],["zigue-zague","corrida",255]])
+ for(const[dn,dx,dy]of _dirs)
+  ev("mov-"+nm+"-"+dn,"movimento",1,null,{pose,move:[dx,dy],spd,ghost:spd>270,dust:3});
+for(const[nm,txt]of[["rolamento","ROLAMENTO!"],["salto-mortal",""],["queda-controlada",""],
+  ["desvio-minimo","POR POUCO!"],["giro-esquiva",""],["passo-sombra","SUMIU?"]])
+ for(const dn of["esq","dir"])
+  ev("esq-"+nm+"-"+dn,"esquiva",1.1,null,{pose:"desvio",move:[0,dn==="esq"?-1:1],spd:320,ghost:true,txt,smoke:4});
+for(const[nm,txt]of[["guarda-alta",""],["guarda-cruzada","BLOQUEIO!"],["antebraco",""],
+  ["postura-rocha","FIRME!"],["desvio-com-palma",""],["recuo-absorvendo",""]])
+ ev("blo-"+nm,"bloqueio",1,null,{pose:"bloqueio",move:[-.6,0],spd:120,txt,spark:6});
+for(const[nm,txt]of[["contra-soco","CONTRA-ATAQUE!"],["contra-chute","CONTRA!"],
+  ["varredura","VARREDURA!"],["cotovelada",""],["joelhada",""],["palma-aberta","PALMA!"],
+  ["chute-giratorio","GIRO!"],["soco-curto",""]])
+ ev("con-"+nm,"contra-ataque",.9,f=>f.row>=1,{pose:nm.includes("chute")||nm==="varredura"||nm==="joelhada"?"chute":"soco",
+  move:[1,0],spd:250,txt,ghost:true});
+for(const[nm,pose]of[["sequencia-socos","soco"],["sequencia-chutes","chute"],
+  ["soco-duplo","soco"],["chute-alto","chute"],["chute-baixo","chute"],["soco-giratorio","soco"],
+  ["palmas-rapidas","soco"],["chute-voador","chute"],["soco-cruzado","soco"],
+  ["chute-lateral","chute"],["soco-ascendente","soco"],["chute-descendente","chute"]])
+ ev("tai-"+nm,"taijutsu",1.2,f=>isTai(f)||f.row>=2,{pose,move:[.8,0],spd:215,ghost:true,dust:2});
+for(const[nm,txt]of[["girar-kunai",""],["kunai-finta","FINTE!"],["shuriken-alta","✴️"],
+  ["kunai-baixa","🗡️"],["arremesso-duplo",""],["fio-invisivel","🧵 FIO!"],
+  ["kunai-no-chao",""],["troca-de-mao",""]])
+ ev("arm-"+nm,"arma",.8,f=>f.row>=1,{pose:"soco",txt,spark:5});
+for(const el of ELEMS)for(const[nm,txt]of[["selos-rapidos","SELOS!"],["charge-up","CHAKRA!"]])
+ ev("jut-"+el+"-"+nm,"jutsu",1.1,f=>f.caster&&f.elem===el,
+  {pose:"selos",txt,color:ELEM_COLOR[el],aura:14,focus:f=>f.row>=2});
+for(const[nm,txt,col]of[["rajada-vento","🍃 VENTO!","#e8f6da"],["folhas","🍂","#c8e6a0"],
+  ["poeira-subindo","","rgba(210,182,136,.8)"],["pedrinhas","🪨","#cbb490"],
+  ["faiscas-chao","✨","#ffe9a8"],["neblina-curta","🌫️","rgba(235,240,245,.8)"],
+  ["terra-treme","TREMEU!","#d8b878"],["galho-cai","🌿","#9ec97a"],
+  ["passaros","🐦","#ffffff"],["brisa-quente","♨️","#ffd9a0"],
+  ["sombra-nuvem","☁️","rgba(120,130,150,.7)"],["cinzas","🌋","rgba(90,80,80,.9)"],
+  ["gotas-orvalho","💧","#bfe9ff"],["eco-distante","🔔","#ffe9bd"]])
+ ev("amb-"+nm,"ambiente",.7,null,{txt,ambient:true,color:col==="#cbb490"?"#cbb490":col,puff:12});
+for(const[nm,txt]of[["encarada-dupla","👀 ENCARADA!"],["provocacao","VEM!"],
+  ["sinal-aliado","SINAL!"],["cobertura-aliado","COBERTURA!"],["cerco","CERCO!"],
+  ["troca-de-alvo","TROCOU!"],["finta-dupla","FINTE!"],["grito-guerra","⚔️!"],
+  ["respiracao","💨"],["postura-final",""],["olhar-ameacador","😠"],["passo-sincrono","SINCRONIA!"]])
+ ev("int-"+nm,"interacao",.8,null,{pose:"guarda",txt,focus:true});
+for(const[nm,fx]of[["close-duelo",{focus:true,zoom:1.3}],["slow-curto",{slow:.45}],
+  ["impact-frame",{impact:true}],["shake-leve",{shake:2.4}],
+  ["vinheta-tensao",{slow:.3,focus:true}],["zoom-out-respiro",{zoom:1.02}],
+  ["foco-selos",{focus:true,zoom:1.26}],["pausa-dramatica",{slow:.6,impact:true}]])
+ ev("cam-"+nm,"camera",.55,f=>f.row>=2,fx);
+for(const[nm,txt]of[["leitura-movimento","🔴 LEU!"],["copia-postura","🔴 COPIOU A POSTURA!"],
+  ["olho-acende","🔴"],["genjutsu-olhar","🔴 GENJUTSU!"],["preve-golpe","🔴 PREVIU!"],
+  ["contra-perfeito","🔴 CONTRA PERFEITO!"]])
+ ev("sha-"+nm,"doujutsu",1.3,f=>f.eye==="sha",{pose:"guarda",txt,color:"#ff8a7a",focus:true,eyeFlash:true});
+for(const[nm,txt]of[["veias-saltam","⚪ VEIAS!"],["visao-360","⚪ 360°!"],
+  ["pontos-chakra","⚪ PONTOS!"],["palma-precisa","⚪ PALMA PRECISA!"],
+  ["defesa-absoluta","⚪ DEFESA ABSOLUTA!"],["le-fluxo","⚪ LEU O CHAKRA!"]])
+ ev("bya-"+nm,"doujutsu",1.3,f=>f.eye==="bya",{pose:"guarda",txt,color:"#eaf6ff",focus:true,eyeFlash:true});
+for(const[spec,list]of[["tai",["passo-relampago","punho-pesado","chute-tornado","postura-portao"]],
+  ["nin",["selos-uma-mao","chakra-visivel","aura-elemental","concentracao"]],
+  ["gen",["ilusao-breve","sussurro","sombra-dupla","olhar-vazio"]],
+  ["espiao",["sumir-sombra","mascara-ajuste","passo-silencioso","agulha-oculta"]],
+  ["sannin",["presenca-esmagadora","aura-colossal","olhar-lendario","chakra-ancestral"]]])
+ for(const nm of list)
+  ev("esp-"+spec+"-"+nm,"especialidade",1.15,f=>f.spec===spec||(spec==="sannin"&&f.row>=6),
+   {pose:spec==="tai"?"corrida":"selos",txt:spec==="sannin"?"👑 PRESENÇA!":"",
+    aura:spec==="sannin"?22:10,focus:spec==="sannin",ghost:spec==="tai"});
+function pickEvent(f){
+ let tot=0;const cand=[];
+ for(const e of EVENTS){
+  if(e.id===f.lastEv)continue;
+  if(e.cond&&!e.cond(f))continue;
+  const w=e.w*Math.pow(.32,evUsed[e.id]||0)*(f.row>=6?1.25:f.row>=2?1.1:1);
+  cand.push([e,w]);tot+=w;}
+ if(!tot)return null;
+ let r=R()*tot;
+ for(const[e,w]of cand){r-=w;if(r<=0)return e;}
+ return cand[cand.length-1][0];
+}
+function runEvent(f,t){
+ const e=pickEvent(f);if(!e)return;
+ evUsed[e.id]=(evUsed[e.id]||0)+1;evCount++;f.lastEv=e.id;
+ if(evLog.length<400)evLog.push(e.id);
+ const fx=e.fx,ang=t?Math.atan2(t.y-f.y,t.x-f.x):f.ang;
+ if(fx.pose){f.pose=fx.pose;f.poseT=Math.max(f.poseT,.55);}
+ if(fx.move){const[dx,dy]=fx.move,ca=Math.cos(ang),sa=Math.sin(ang);
+  f.vx+=(ca*dx-sa*dy)*(fx.spd||200);f.vy+=(sa*dx+ca*dy)*(fx.spd||200)*.8;
+  if(fx.pose==="pulo"&&f.z===0){f.vz=225;f.z=1;}}
+ if(fx.ghost){ghost(f);ghost(f);}
+ if(fx.dust)dust(f.x,f.y+8,fx.dust,70);
+ if(fx.smoke)smoke(f.x,f.y-8,fx.smoke,false);
+ if(fx.spark)burst(f.x+Math.cos(ang)*18,f.y-10,fx.spark,"#ffe9a8",170,.35,2.8,0);
+ if(fx.aura)burst(f.x,f.y+4,fx.aura,fx.color||"#b06bff",80,.6,3.8,-50);
+ if(fx.ambient)for(let i=0;i<(fx.puff||10);i++)
+  spawnP(f.x+(R()-.5)*190,f.y+(R()-.5)*70,(R()-.5)*90,-14-R()*36,
+   .8+R()*.7,6+R()*8,fx.color||"rgba(220,200,160,.6)",-16,1.2,"puff");
+ if(fx.txt)floater(f.x,f.y-16,fx.txt,fx.color||"#fff3d8",!!fx.focus);
+ if(fx.eyeFlash)f.eyeFlash=.7;
+ if(fx.focus&&(typeof fx.focus!=="function"||fx.focus(f)))
+  setFocus(f.x,f.y,fx.zoom||1.22,2);
+ if(fx.slow)dramaticSlow(fx.slow);
+ if(fx.impact)impactFrame();
+ if(fx.shake)shake=Math.max(shake,fx.shake);
+}
+
 function stepFighter(f,dt){
  if(f.dead){f.flash=0;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=Math.pow(.02,dt);f.vy*=Math.pow(.02,dt);
   if(f.incapacitated){f.woundPh=(f.woundPh||0)+dt;
@@ -1677,7 +1810,7 @@ function stepFighter(f,dt){
   return;}
  f.flash=Math.max(0,f.flash-dt);
  f.poseT-=dt;f.atkCd-=dt;f.tpCd-=dt;f.jutsuCd-=dt;f.genCd-=dt;f.stun-=dt;
- f.throwCd-=dt;f.subCd-=dt;f.cloneCd-=dt;
+ f.throwCd-=dt;f.subCd-=dt;f.cloneCd-=dt;f.evCd-=dt;
  if(f.doomed&&simT>f.dieT-3.2) // enfraquece até o golpe visível derrubar
   f.hp=Math.min(f.hp,Math.max(6,52*(f.dieT-simT)/3.2));
  if(f.susanoCd>0)f.susanoCd-=dt;
@@ -1703,7 +1836,7 @@ function stepFighter(f,dt){
    if(f.pose==="pulo"){f.pose="guarda";f.poseT=.15;}}}
  else if(f.rot)f.rot*=Math.pow(.0001,dt); // endireita ao tocar o chão
  f.x=clamp(f.x,42,W-42);f.y=clamp(f.y,138,H-32);
- if(simT<.75){f.pose="guarda";return;} // encarada inicial dramática
+ if(simT<1.6){f.pose="guarda";f.ang=angLerp(f.ang,f.side<0?0:Math.PI,dt*2);return;} // encarada (tame): vento/poeira, ninguém corre
  if(f.doomed&&simT>=f.dieT){finisher(f);return;}
  const over=combatOver();
  if(over){f.target=null;}
@@ -1737,8 +1870,8 @@ function stepFighter(f,dt){
   return;}
  if(f.state==="chidori"){f.stateT-=dt;f.pose="chidori";f.poseT=.2;
   f.ang=angLerp(f.ang,wantAng,dt*10);
-  const sp=560;f.x+=Math.cos(f.ang)*sp*dt;f.y+=Math.sin(f.ang)*sp*dt;
-  f.runPh+=dt*22;ghost(f);dust(f.x,f.y+8,1,70);
+  const sp=395;f.x+=Math.cos(f.ang)*sp*dt;f.y+=Math.sin(f.ang)*sp*dt;
+  f.runPh+=dt*15;ghost(f);dust(f.x,f.y+8,1,70);
   spawnP(f.x+Math.cos(f.ang)*26,f.y-10+Math.sin(f.ang)*14,(R()-.5)*130,(R()-.5)*130,.2,3.4,"#dff2ff",0,2);
   if(dist<34){ // perfura!
    stats.hits++;shake=Math.max(shake,5);
@@ -1754,8 +1887,15 @@ function stepFighter(f,dt){
    f.state="luta";f.jutsuCd=6+R()*6;
   }else if(f.stateT<=0){f.state="luta";f.jutsuCd=4+R()*4;}
   return;}
+ if(f.state==="antecipa"){f.stateT-=dt; // wind-up: recua, gira o corpo, segura a pose
+  f.ang=angLerp(f.ang,wantAng,dt*7);
+  f.x-=Math.cos(f.ang)*34*dt;f.y-=Math.sin(f.ang)*34*dt;
+  if(f.stateT<=0){f.state="golpe";f.stateT=.3;f.pose=f.golpeKind;f.poseT=.52;
+   if(f.golpeKind==="chute"&&R()<.4&&f.z===0){f.vz=200;f.z=1;}
+   Snd.whoosh();}
+  return;}
  if(f.state==="golpe"){f.stateT-=dt;
-  const adv=isTai(f)?360:f.row>=6?320:260;
+  const adv=isTai(f)?235:f.row>=6?215:175;
   f.x+=Math.cos(f.ang)*adv*dt;f.y+=Math.sin(f.ang)*adv*dt; // avanço do golpe
   if(isFast(f)&&R()<.55)ghost(f); // afterimage do golpe rápido
   if(f.stateT<=0){f.state="luta";
@@ -1766,33 +1906,37 @@ function stepFighter(f,dt){
     if(maxCombo&&(res==="hit"||res==="block")&&!t.dead&&!t.isClone&&
      f.comboN<maxCombo&&Math.hypot(t.x-f.x,t.y-f.y)<84){
      f.comboN++;stats.taiCombos++;
-     f.state="golpe";f.stateT=.13;
+     f.state="golpe";f.stateT=.24; // combo com hold entre golpes
      f.golpeKind=f.golpeKind==="soco"?"chute":"soco";
-     f.pose=f.golpeKind;f.poseT=.3;
+     f.pose=f.golpeKind;f.poseT=.48;
      f.ang=Math.atan2(t.y-f.y,t.x-f.x);ghost(f);
      if(f.comboN>=2&&R()<.25)
       floater(t.x,t.y,"COMBO x"+(f.comboN+1)+"!","#ffb02e",true);
      if(f.comboN>=2)addLogGate("tai"+f.side,5,casterLabel(f)+
       " — Taijutsu: Combo Relâmpago corpo a corpo!");
      Snd.whoosh();
-    }else{f.comboN=0;f.atkCd=Math.max(f.atkCd,isTai(f)?.55+R()*.55:.3);}
+    }else{f.comboN=0;f.atkCd=Math.max(f.atkCd,(isTai(f)?1.15+R()*1.1:.9+R()*.9)*paceMul());} // respiro pós-troca
    }
    else if(t&&!t.dead){/* alvo saiu: persegue, nada de socar o vento */f.tpCd=Math.min(f.tpCd,.1);f.comboN=0;}
   }
   return;}
  if(f.stun>0||f.root>0){if(f.poseT<=0||f.genLock>0)f.pose=f.root>0&&f.genLock<=0?"bloqueio":"impacto";return;}
+ // evento de luta (catálogo): respiro/espetáculo entre trocas, sem dano
+ if(f.evCd<=0&&phase()>=1&&!combatOver()){
+  f.evCd=(2.6+R()*4.5)*paceMul()*clamp(fighters.length/90,.55,2.6);
+  if(R()<clamp(150/Math.max(20,fighters.length),.14,1))runEvent(f,t);}
  // Mangekyou abre a batalha com Amaterasu (chama negra) uma vez
  if(f.row===6&&f.eye==="sha"&&!f.amaterasuDone&&f.chakraBlock<=0&&
-    simT>2.0&&simT<CFG.combatEnd-2&&dist>40&&dist<940&&t&&!t.dead){
+    simT>CFG.combatStart&&simT<CFG.combatEnd-2&&dist>40&&dist<940&&t&&!t.dead){
   f.jutsuCd=4+R()*3;castJutsu(f,t);return;}
  // contra-jutsu: responde ao projétil inimigo -> CLASH de poder no meio
- if(f.caster&&f.chakraBlock<=0&&f.jutsuCd<=3.2&&simT>1.6&&simT<CFG.combatEnd-1.7){
+ if(f.caster&&f.chakraBlock<=0&&f.jutsuCd<=3.2&&simT>CFG.combatStart&&simT<CFG.combatEnd-1.7){
   const incoming=projs.find(p=>p.side!==f.side&&!p.dead&&!p.inClash&&
    ["fogo","agua","vento","esfera","raio"].includes(p.type)&&
    Math.hypot(p.x-f.x,p.y-f.y)<780);
-  if(incoming&&simT-(logGate["counter"+f.side]||-9)>2.2&&R()<.9){
+  if(incoming&&simT-(logGate["counter"+f.side]||-9)>4.5&&R()<.9){
    logGate["counter"+f.side]=simT;
-   jutsuGate[f.side]=simT+1.05;f.jutsuCd=5+R()*6;f.counterProj=incoming;
+   jutsuGate[f.side]=simT+2.2;f.jutsuCd=8+R()*7;f.counterProj=incoming;
    // sannin escolhe o elemento que vence o incoming; os outros vão do seu
    f.forceElem=f.row>=6?
      (Object.keys(ELEM_BEATS).find(e=>ELEM_BEATS[e]===incoming.type)||"fogo")
@@ -1802,39 +1946,39 @@ function stepFighter(f,dt){
  }
  // Susano: só Sannin Sharingan (Mangekyou) — nem Jonin, nem Hokage,
  // nem Sannin sem o olho vermelho
- if(f.row===6&&f.eye==="sha"&&f.amaterasuDone&&f.susanoCd<=0&&simT>2&&simT<CFG.combatEnd-2.3&&dist>50&&dist<780&&
+ if(f.row===6&&f.eye==="sha"&&f.amaterasuDone&&f.susanoCd<=0&&simT>CFG.combatStart+2&&simT<CFG.combatEnd-2.3&&dist>50&&dist<780&&
   simT>=susanoGate[f.side]){castSusano(f,t);return;}
  // genjutsu: clones ilusórios + paralisia (sem projétil elemental)
- if(isGen(f)&&!(f.row===6&&f.eye==="sha"&&!f.amaterasuDone)&&f.genCd<=0&&dist>60&&dist<640&&simT>1.8&&simT<CFG.combatEnd-1.8&&
+ if(isGen(f)&&!(f.row===6&&f.eye==="sha"&&!f.amaterasuDone)&&f.genCd<=0&&dist>60&&dist<640&&simT>CFG.combatStart&&simT<CFG.combatEnd-1.8&&
   !t.isClone){castGenjutsu(f,t);return;}
  // jutsu elemental: jonin ninjutsu conjura mais (cooldown menor),
  // chunin médio, sannin colossal alternando elemento
- if(f.caster&&f.chakraBlock<=0&&f.jutsuCd<=0&&dist>70&&dist<rankRange(f)&&simT>1.6&&
+ if(f.caster&&f.chakraBlock<=0&&f.jutsuCd<=0&&dist>70&&dist<rankRange(f)&&simT>CFG.combatStart&&
   simT<CFG.combatEnd-1.5&&simT>=jutsuGate[f.side]){
   const late=simT>DUR*.45;
-  jutsuGate[f.side]=simT+(f.row===2&&f.spec==="nin"?(late?.6:.95):late?.78:1.15);
-  f.jutsuCd=(f.row===2&&f.spec==="nin"?(late?2.2:2.9)+R()*3.2:
-   f.row>=6?(late?2.6:3.4)+R()*3.4:(late?3.8:5)+R()*5)*
-   (f.elem==="raio"?.78:f.elem==="terra"?.88:1);
+  jutsuGate[f.side]=simT+(f.row===2&&f.spec==="nin"?(late?1.5:2.2):late?1.9:2.7)*paceMul();
+  f.jutsuCd=(f.row===2&&f.spec==="nin"?(late?4.2:5.4)+R()*5:
+   f.row>=6?(late?5:6.4)+R()*5.5:(late?7:9)+R()*7)*
+   (f.elem==="raio"?.82:f.elem==="terra"?.9:1)*paceMul();
   castJutsu(f,t);return;}
  // clones das sombras: jonin/sannin lutam acompanhados das cópias
- if(f.row>=1&&f.cloneCd<=0&&simT>2.2&&simT<CFG.combatEnd-2.6&&
+ if(f.row>=1&&f.cloneCd<=0&&simT>CFG.combatStart+.6&&simT<CFG.combatEnd-2.6&&
     dist<560&&simT>=cloneGate[f.side]&&clones.length<34&&
     (f.row>=2||R()<.5)){
   castShadowClones(f);return;
  }
  // kunai/shuriken arremessada a meia distância (variedade visível)
- if(f.throwCd<=0&&dist>95&&dist<350&&simT>1.5&&
+ if(f.throwCd<=0&&dist>95&&dist<350&&simT>CFG.combatStart&&
     simT<CFG.combatEnd-.7&&simT>=bladeGate[f.side]&&blades.length<44){
-  bladeGate[f.side]=simT+clamp(1.25-fighters.length/420,.34,1.05);
-  f.throwCd=(isTai(f)?1.9:2.6)+R()*3.2;
+  bladeGate[f.side]=simT+clamp(2.6-fighters.length/300,.9,2.2)*paceMul();
+  f.throwCd=((isTai(f)?3.6:4.8)+R()*5)*paceMul();
   throwBlade(f,t);
  }
  // teleporte para as costas: tai/anbu/sannin de bem mais perto e seguido
  const tpDist=isFast(f)?215:300;
- if(dist>tpDist&&f.tpCd<=0&&R()<.8){
-  f.tpCd=isTai(f)?3+R()*3.4:f.row===3?3.2+R()*3.6:
-   f.row>=6?3+R()*3.6:3.2+R()*4.5;
+ if(dist>tpDist&&f.tpCd<=0&&R()<.55){
+  f.tpCd=(isTai(f)?5.5+R()*5:f.row===3?6+R()*5.5:
+   f.row>=6?5.5+R()*5.5:6.5+R()*6.5)*paceMul();
   teleportBehind(f,t);
   if(isTai(f)){f.atkCd=Math.min(f.atkCd,.06);
    addLogGate("taiTp"+f.side,7,casterLabel(f)+
@@ -1842,21 +1986,21 @@ function stepFighter(f,dt){
   return;}
  // taijutsu some no meio da troca e reaparece atrás golpeando
  if(isTai(f)&&dist<86&&dist>30&&f.tpCd<=0&&R()<.3){
-  f.tpCd=3.6+R()*3;teleportBehind(f,t);f.atkCd=Math.min(f.atkCd,.05);
+  f.tpCd=6.5+R()*5;teleportBehind(f,t);f.atkCd=Math.min(f.atkCd,.05);
   ghost(f);return;}
  if(dist>34){ // corre até o alvo (com pulos ocasionais)
-  f.ang=angLerp(f.ang,wantAng,dt*9);
-  const sp=f.speed*(f.wet>0?.82:1);
+  f.ang=angLerp(f.ang,wantAng,dt*6);
+  const sp=f.speed*(f.wet>0?.82:1)*(simT<CFG.combatStart?.42:1); // avanço contido na encarada
   // separação leve de aliados
   let sx=0,sy=0;
   for(let i=0;i<fighters.length;i+=7){const o=fighters[i];
    if(o===f||o.dead||o.side!==f.side)continue;
    const ox=f.x-o.x,oy=f.y-o.y,od=ox*ox+oy*oy;
-   if(od<2116&&od>1){sx+=ox/Math.sqrt(od)*105;sy+=oy/Math.sqrt(od)*105;}}
-  f.x+=(Math.cos(f.ang)*sp+sx)*dt;f.y+=(Math.sin(f.ang)*sp+sy+clamp((f.laneY-f.y)*1.1,-70,70))*dt;
-  f.runPh+=dt*(11+sp/26);
+   if(od<3600&&od>1){sx+=ox/Math.sqrt(od)*150;sy+=oy/Math.sqrt(od)*150;}}
+  f.x+=(Math.cos(f.ang)*sp+sx)*dt;f.y+=(Math.sin(f.ang)*sp+sy+clamp((f.laneY-f.y)*1.5,-95,95))*dt;
+  f.runPh+=dt*(7+sp/30);
   if(f.poseT<=0)f.pose="corrida";
-  if(R()<dt*.16&&f.z===0){f.vz=235;f.pose="pulo";f.poseT=.42;Snd.whoosh();}
+  if(R()<dt*.07&&f.z===0){f.vz=235;f.pose="pulo";f.poseT=.42;Snd.whoosh();}
   // poeira levantando onde corre (mais onde corre rápido)
   if(R()<dt*(sp>330?17:6))
    spawnP(f.x-Math.cos(f.ang)*10,f.y+8,-Math.cos(f.ang)*55,-10-R()*22,
@@ -1866,19 +2010,22 @@ function stepFighter(f,dt){
  }else{ // no alcance: golpeia de verdade
   f.ang=angLerp(f.ang,wantAng,dt*14);
   if(f.atkCd<=0){
-   f.atkCd=isTai(f)?.34+R()*.42:f.row>=6?.45+R()*.5:
-    f.row===3?.55+R()*.6:.85+R()*1.05;
+   f.atkCd=(isTai(f)?.9+R()*.95:f.row>=6?1.1+R()*1.05:
+    f.row===3?1.3+R()*1.25:1.75+R()*1.85)*paceMul();
    f.comboN=0;
    const kind=R()<(isTai(f)?.42:.3)?"chute":"soco";
-   f.golpeKind=kind;f.state="golpe";f.stateT=.17;
-   f.pose=kind;f.poseT=.34;
-   if(kind==="chute"&&R()<.4&&f.z===0){f.vz=200;f.z=1;}
-   Snd.whoosh();
+   f.golpeKind=kind;f.state="antecipa";
+   f.stateT=(kind==="chute"?.3:.22)*(isTai(f)?.75:1); // anticipation
+   f.pose="guarda";f.poseT=f.stateT+.1;
   }else if(f.poseT<=0)f.pose=R()<.5?"guarda":"bloqueio";
  }
 }
 function stepSim(dt){
  simT+=dt;
+ if(simT<CFG.combatStart&&R()<dt*2.2){ // vento e folhas na encarada
+  const x=R()*W,y=170+R()*(H-220);
+  spawnP(x,y,60+R()*90,8+R()*22,1.4+R(),5+R()*6,
+   R()<.5?"rgba(190,220,150,.75)":"rgba(220,200,160,.55)",10,1.1,"puff");}
  for(const f of fighters)stepFighter(f,dt);
  // Sharingan copiou: devolve o mesmo jutsu no conjurador original
  for(const cp of copyQueue)if(simT>=cp.t&&!cp.done){cp.done=true;
@@ -1929,11 +2076,11 @@ function stepSim(dt){
   const e=nearestRealEnemy(c);
   if(e){const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy);
    c.ang=Math.atan2(dy,dx);
-   const spd=c.kind==="sombra"?218:165;
-   if(d>42){c.x+=dx/d*spd*dt;c.y+=dy/d*spd*dt;c.runPh+=dt*14;c.pose="corrida";}
+   const spd=c.kind==="sombra"?150:118;
+   if(d>42){c.x+=dx/d*spd*dt;c.y+=dy/d*spd*dt;c.runPh+=dt*9;c.pose="corrida";}
    else if(c.kind==="sombra"){ // clone das sombras golpeia junto
     c.atkCd-=dt;c.pose=c.atkCd>.35?"guarda":(Math.sin(simT*7+c.seed)>0?"soco":"chute");
-    if(c.atkCd<=0&&!combatOver()){c.atkCd=.85+R()*.6;
+    if(c.atkCd<=0&&!combatOver()){c.atkCd=1.7+R()*1.2;
      hitImpact(c,e,R()<.35?"chute":"soco");}}
    else c.pose=Math.sin(simT*6+c.seed)>0?"soco":"guarda";}
   if(R()<dt*5)spawnP(c.x+(R()-.5)*18,c.y-14-R()*16,(R()-.5)*26,-34,
@@ -1962,21 +2109,29 @@ function stepSim(dt){
  shake*=Math.pow(.001,dt);if(shake<.05)shake=0;
  // câmera: acompanha o centro da ação viva
  const alive=fighters.filter(f=>!f.dead);
- if(clashes.length){ // câmera e shake no clash de jutsus
+ if(clashes.length){ // câmera no clash de jutsus (destaque)
   const c=clashes[0];
-  camZ=lerp(camZ,1.13,dt*3.2);
+  camZ=lerp(camZ,1.24,dt*1.5);
   const vw=W/camZ,vh=H/camZ;
-  camX=lerp(camX,clamp(c.x,vw/2,W-vw/2),dt*3.4);
-  camY=lerp(camY,clamp(c.y,vh/2,H-vh/2),dt*3.4);
+  camX=lerp(camX,clamp(c.x,vw/2,W-vw/2),dt*1.7);
+  camY=lerp(camY,clamp(c.y,vh/2,H-vh/2),dt*1.7);
+ }else if(focus&&simT<focus.until){ // close no momento de destaque
+  camZ=lerp(camZ,focus.z,dt*1.25);
+  const vw=W/camZ,vh=H/camZ;
+  camX=lerp(camX,clamp(focus.x,vw/2,W-vw/2),dt*1.45);
+  camY=lerp(camY,clamp(focus.y,vh/2,H-vh/2),dt*1.45);
  }else if(alive.length){
-  let cx=0,cy=0;for(const f of alive){cx+=f.x;cy+=f.y;}
-  cx/=alive.length;cy/=alive.length;
+  // centro ponderado: quem está em troca/conjurando pesa mais (duelo legível)
+  let cx=0,cy=0,ws=0;
+  for(const f of alive){const w=(f.state==="golpe"||f.state==="antecipa"||f.state==="conjura"||f.state==="chidori")?3.2:f.row>=2?1.7:1;
+   cx+=f.x*w;cy+=f.y*w;ws+=w;}
+  cx/=ws;cy/=ws;
   const spread=alive.reduce((s,f)=>s+Math.abs(f.x-cx),0)/alive.length;
-  const targetZ=clamp(1.10-spread/1100,1,1.06);
-  camZ=lerp(camZ,simT<.75?1.05:targetZ,dt*1.4);
+  const targetZ=clamp(1.12-spread/1050,1,1.08);
+  camZ=lerp(camZ,simT<1.6?1.07:targetZ,dt*.8);
   const vw=W/camZ,vh=H/camZ;
-  camX=lerp(camX,clamp(cx,vw/2,W-vw/2),dt*1.6);
-  camY=lerp(camY,clamp(cy,vh/2,H-vh/2),dt*1.6);
+  camX=lerp(camX,clamp(cx,vw/2,W-vw/2),dt*.95);
+  camY=lerp(camY,clamp(cy,vh/2,H-vh/2),dt*.95);
  }
  // Susano ativo: acompanha o Sannin, golpeia no meio da conjuração
  for(const av of avatars){
@@ -1984,7 +2139,7 @@ function stepSim(dt){
   if(av.src&&!av.src.dead){av.x=av.src.x;av.y=av.src.y;av.ang=av.src.ang;}
   if(R()<dt*24)spawnP(av.x+(R()-.5)*210,av.y+6,(R()-.5)*36,-70-R()*90,
    .7,5+R()*4,"rgba(176,107,255,.75)",-60,1,"puff");
-  if(!av.struck&&av.t>=1.55){av.struck=true;
+  if(!av.struck&&av.t>=2.4){av.struck=true;
    let tgt=av.target&&!av.target.dead&&!av.target.isClone?av.target:
     (av.src?nearestRealEnemy(av.src):null);
    if(tgt){
@@ -2459,7 +2614,8 @@ function draw(t){
  // vinheta de slow-motion / encarada
  if(slowmo>0){ctx.fillStyle=`rgba(10,8,30,${.22*clamp(slowmo,0,1)})`;
   ctx.fillRect(0,0,W,H);}
- if(t<.75){ctx.fillStyle="rgba(20,12,6,.28)";ctx.fillRect(0,0,120,H);
+ if(simT-impactT<.09){ctx.fillStyle="rgba(255,250,235,.5)";ctx.fillRect(0,0,W,H);} // impact frame
+ if(t<1.6){ctx.fillStyle="rgba(20,12,6,.28)";ctx.fillRect(0,0,120,H);
   ctx.fillRect(W-120,0,120,H);
   ctx.textAlign="center";ctx.fillStyle="#ffd98a";
   ctx.font="900 54px Georgia,serif";ctx.shadowColor="#000";ctx.shadowBlur=16;
@@ -2511,7 +2667,7 @@ function loop(ts){
  if(!openFlag)return;
  rafId=requestAnimationFrame(loop);
  if(lastTs){const dt=Math.min(.1,(ts-lastTs)/1000);
-  if(playing){const slow=slowmo>0?.32:1;slowmo=Math.max(0,slowmo-dt);
+  if(playing){livePlay=playing;const slow=slowmo>0?.3:1;slowmo=Math.max(0,slowmo-dt);
    T=Math.min(DUR,T+dt*speed*slow);
    if(T>=DUR){playing=false;b$("btPlay").textContent="▶ Assistir";}}}
  lastTs=ts;frames++;
@@ -2566,6 +2722,10 @@ function loop(ts){
  window.__battleStats.avatarsAlive=avatars.length;
  window.__battleStats.comp=stats.comp;
  window.__battleStats.logTail=logLines.slice(-8).map(e=>e.log);
+ window.__battleStats.events=evCount;
+ window.__battleStats.eventKinds=Object.keys(evUsed).length;
+ window.__battleStats.eventCatalog=EVENTS.length;
+ window.__battleStats.phase=phase();
 }
 function open(battle,seekT){
  CFG=buildCFG(battle);DUR=CFG.dur;
