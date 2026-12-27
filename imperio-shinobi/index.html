@@ -1142,7 +1142,7 @@ function renderVillage(){
  const v=village(),d=v.data,res=resNow(v);
  const spots=Object.keys(B).map(k=>`<div class="spot" style="left:${B[k].x}%;top:${B[k].y}%" title="${B[k].n}" onclick="${k==="monument"?"go('leader')":k==="market"?"go('market')":`document.getElementById('row-${k}').scrollIntoView({behavior:'smooth',block:'center'})`}">
   <span class="seal">${d.b[k]||0}</span><span class="nm">${k==="monument"?"👑 Monumento":B[k].n}</span></div>`).join("");
- const queue=(d.buildQ||[]).map(q=>`<tr><td>${q.demolish?"🔨 demolindo ":""}${B[q.b]?B[q.b].n:q.b} → nível ${Math.max(0,(d.b[q.b]||0)+(q.demolish?-1:1))}</td><td>pronto em <b data-end="${q.end}">${dur((q.end-nowMs())/1000)}</b> (${when(q.end)})</td></tr>`).join("");
+ const queue=(d.buildQ||[]).map((q,i)=>`<tr><td>${q.demolish?"🔨 demolindo ":""}${B[q.b]?B[q.b].n:q.b} → nível ${Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))}</td><td>pronto em <b data-end="${q.end}">${dur((q.end-nowMs())/1000)}</b> (${when(q.end)})</td></tr>`).join("");
  const trainQ=(d.trainQ||[]).map(q=>`<tr><td>${U[q.unit].n} × ${q.left} restantes</td><td>próximo em <b data-end="${q.next}">${dur((q.next-nowMs())/1000)}</b></td></tr>`).join("");
  const marches=(state.marches||[]).filter(m=>m.from_v==null||m.from_v===v.id).map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno"}</td>
   <td>${m.meta&&m.meta.trade?cargoTxt(m.meta.cargo||m.loot):Object.entries(m.troops||{}).map(([k,n])=>(U[k]?U[k].n:k)+" "+n).join(", ")}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}</td>
@@ -2101,7 +2101,7 @@ function renderOverview(){
   const stAway=(state.stationed||[]).filter(x=>x.mine&&x.from_v===v.id&&x.village_id!==v.id);
   const stTxt=[stHere.length?"🛡️ apoio aqui: "+stHere.map(x=>esc(x.owner_name||"?")+" ("+troopsTxt(x.troops)+(x.leader?" +👑":"")+")").join("; "):"",
    stAway.length?"🛡️ seu apoio fora: "+stAway.map(x=>esc(x.host_name)+" ("+troopsTxt(x.troops)+(x.leader?" +👑":"")+")").join("; "):""].filter(Boolean).join("<br>");
-  const buildQ=(d.buildQ||[]).map(q=>(q.demolish?"🔨 ":"")+(B[q.b]?B[q.b].n:q.b)+" → "+Math.max(0,(d.b[q.b]||0)+(q.demolish?-1:1))+" ("+dur((q.end-nowMs())/1000)+")").join("<br>");
+  const buildQ=(d.buildQ||[]).map((q,i)=>(q.demolish?"🔨 ":"")+(B[q.b]?B[q.b].n:q.b)+" → "+Math.max(0,(d.b[q.b]||0)+(d.buildQ.slice(0,i+1).filter(z=>z.b===q.b).reduce((a,z)=>a+(z.demolish?-1:1),0)))+" ("+dur((q.end-nowMs())/1000)+")").join("<br>");
   const trainQ=(d.trainQ||[]).map(q=>U[q.unit].n+" × "+q.left+" ("+dur((q.next-nowMs())/1000)+")").join("<br>");
   const marches=(state.marches||[]).filter(m=>m.from_v===v.id)
    .map(m=>(m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno")+(marchLeaderTxt(m)?" "+marchLeaderTxt(m):"")+" "+dur((m.arrive_ms-nowMs())/1000)).join("<br>");
