@@ -485,7 +485,7 @@ function startArena(o){
  </div>`;
  document.body.appendChild(wrap);
  D={...o,wrap,cv:wrap.querySelector("#duelCv"),keys:{},touch:{},joy:{x:0,y:0},
-  oppInput:{},beams:[],kirins:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
+  oppInput:{},beams:[],kirins:[],kirinFx:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
   me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
   opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
  window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>{t.dead=false;t.burn=0;t.wet=0;t.charred=false});ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>{b.dead=false;b.burn=0;b.wet=0});
@@ -676,6 +676,36 @@ function boomAt(x,y,els,scale,txt){
    c:[EL[el].c,"#fff","#ffd94d"][i%3],r:2.5+Math.random()*4})}
  for(let i=0;i<7;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*60,y:y-10,
   vx:(Math.random()-.5)*70,vy:-50-Math.random()*60,t:0,life:.8+Math.random()*.7,r:13+Math.random()*13})}
+/* Kirin (João): grande efeito — raio gigante, buraco no chão e
+   queima tudo ao redor (árvores/arbustos pegam fogo, chão carbonizado) */
+function kirinImpact(x,y){
+ D.kirinFx.push({x,y,t:0,seed:Math.random()*1000});
+ D.shake=24;D.hitstop=Math.max(D.hitstop||0,.13);
+ sfxHit(2600);sfxNoise(.9,3200,"highpass",.34);sfxNoise(1.1,220,"lowpass",.4);
+ /* queima tudo ao redor ANTES de destruir o centro: anel externo pega
+    fogo e queima por mais tempo; centro vira buraco carbonizado */
+ ignite(x,y,320);
+ TREES.forEach(t=>{if(t.burn>0)t.burn=Math.max(t.burn,7)});
+ BUSHES.forEach(b=>{if(b.burn>0)b.burn=Math.max(b.burn,4)});
+ /* buraco grande no chão */
+ addCrater(x,y+4,155);addCrater(x-70,y+26,90);addCrater(x+74,y+22,90);
+ spawnGround(x,y+4,2.4);spawnGround(x-110,y+30,1.7);spawnGround(x+112,y+28,1.7);
+ /* chão queimado ao redor do buraco */
+ stampColor(x,y+6,430,"rgba(16,9,4,.92)");stampColor(x,y+6,300,"rgba(30,16,6,.9)");
+ stampColor(x,y+6,210,"rgba(255,96,18,.34)");stampColor(x,y+6,120,"rgba(255,190,60,.30)");
+ for(let i=0;i<10;i++){const a=i/10*6.28+Math.random()*.4,r=170+Math.random()*130;
+  stampColor(x+Math.cos(a)*r,y+6+Math.sin(a)*r*.55,120+Math.random()*70,"rgba(22,12,5,.75)")}
+ destroyAt(x,y+4,150);
+ /* explosão de fogo/faíscas/fumaça/escombros */
+ flameAt(x,y,42,1.55);flameAt(x-90,y+16,18,1.25);flameAt(x+92,y+14,18,1.25);
+ sparkAt(x,y-60,54);sparkAt(x,y+2,36);
+ for(let i=0;i<34&&particles.length<470;i++)particles.push({kind:"shard",
+  x:x+(Math.random()-.5)*190,y:y-Math.random()*70,vx:(Math.random()-.5)*760,
+  vy:-Math.random()*460,t:0,life:.5+Math.random()*.8,
+  c:["#3a2a1a","#6b4a2a","#ff8a2a","#ffe14d"][i%4],r:3+Math.random()*5});
+ for(let i=0;i<14;i++)particles.push({kind:"smoke",x:x+(Math.random()-.5)*220,y:y-16-Math.random()*50,
+  vx:(Math.random()-.5)*90,vy:-70-Math.random()*80,t:0,life:1.1+Math.random(),r:18+Math.random()*20});
+ if(inLake(x,y,30)){disturbWater(x,y,2.4,0);sparkAt(x,y-10,40)}}
 function resolveBeams(a,c){
  const x=(a.x+c.x)/2,y=(a.y+c.y)/2,la=a.lvl||1,lc=c.lvl||1;
  /* ciclo+nível (João): vantagem vale +1 nível — Nv1 c/ vantagem
@@ -768,21 +798,20 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
      f.hand=null;f.castT=.3}}
    for(const k of D.kirins){k.t-=dt;const foe=k.owner==="me"?D.opp:D.me;k.x=foe.x;k.y=foe.y;
     sparkAt(k.x,k.y-120,3);
-    if(k.t<=0&&!k.dead){k.dead=true;boomAt(k.x,k.y-40,["raio"],1.5,"KIRIN!");
-     envImpact("raio",k.x,k.y+4,3);destroyAt(k.x,k.y+4,90);addCrater(k.x,k.y+4,86);
+    if(k.t<=0&&!k.dead){k.dead=true;kirinImpact(k.x,k.y);
      if(foe.subCd<4.2)applyHit(foe,42*k.adv*((k.owner==="me"?D.me:D.opp).eye==="byakugan"&&(k.owner==="me"?D.me:D.opp).eyeT>0?2:1),foe.x>=(k.owner==="me"?D.me:D.opp).x?1:-1,1400*k.adv)}}
    D.kirins=D.kirins.filter(k=>!k.dead);
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
    if(D.me.hp<=0||D.opp.hp<=0)endDuel(D.opp.hp<=0)}
   if(D.sendState&&D.t%0.05<dt)D.sendState({me:ser(D.me),opp:ser(D.opp),
-   beams:D.beams,kirins:D.kirins,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
+   beams:D.beams,kirins:D.kirins,kirinFx:D.kirinFx,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
  }else{
   if(D.sendInput)D.sendInput(inp);
   if(D.netState){Object.assign(D.opp,D.netState.me);Object.assign(D.me,D.netState.opp);
-   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
+   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.kirinFx=D.netState.kirinFx||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
  handSfxUpdate(D.me.hand?D.me.hand.el:(D.me.jIdx!=null&&(D.me.els[D.me.jIdx]==="raio"||D.me.els[D.me.jIdx]==="vento")?D.me.els[D.me.jIdx]:null));
- groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
+ groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.kirinFx)D.kirinFx=D.kirinFx.filter(e=>{e.t+=dt;return e.t<1.05});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
 function ser(f){return{x:f.x,y:f.y,hp:f.hp,chakra:f.chakra,face:f.face,faceY:f.faceY,
  els:f.els,charge:f.charge,punchT:f.punchT,hurt:f.hurt,log:f.log,subCd:f.subCd,
  name:f.name,app:f.app,moving:f.moving,anim:f.anim,guarding:f.guarding,
@@ -1013,10 +1042,40 @@ function draw(){
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
  /* jutsus pintados na forma do elemento, viajando e colidindo */
  drawParticles(g);
- for(const k of D.kirins||[]){ /* telegrafo + raio do céu na cabeça */
-  g.save();g.globalAlpha=.35+.3*Math.sin(D.t*30);g.strokeStyle="#ffe14d";g.lineWidth=3;
-  g.beginPath();g.ellipse(k.x,k.y+4,54,16,0,0,7);g.stroke();g.restore();
-  drawJutsu(g,"raio",k.x,k.y-150,1,1.5,.95,3)}
+ for(const k of D.kirins||[]){ /* nuvem escura + telegrafo: o céu carrega */
+  g.save();for(const [cx,cy,cr] of [[k.x,k.y-345,230],[k.x-130,k.y-318,150],[k.x+135,k.y-320,155]]){
+   const cg=g.createRadialGradient(cx,cy,8,cx,cy,cr);
+   cg.addColorStop(0,"rgba(24,32,44,.42)");cg.addColorStop(1,"rgba(24,32,44,0)");
+   g.fillStyle=cg;g.beginPath();g.ellipse(cx,cy,cr,cr*.34,0,0,7);g.fill()}g.restore();
+  g.save();g.globalAlpha=.45+.35*Math.sin(D.t*34);g.strokeStyle="#ffe14d";g.lineWidth=4;
+  g.beginPath();g.ellipse(k.x,k.y+4,120,34,0,0,7);g.stroke();
+  g.globalAlpha*=.6;g.beginPath();g.ellipse(k.x,k.y+4,190,52,0,0,7);g.stroke();g.restore();
+  drawJutsu(g,"raio",k.x,k.y-190,1,2.1,.95,3)}
+ for(const e of D.kirinFx||[]){ /* raio gigante do céu + clarão + onda */
+  const u=e.t/1.05,a=Math.max(0,1-u);
+  g.save();g.globalCompositeOperation="lighter";
+  const fg=g.createRadialGradient(e.x,e.y-70,10,e.x,e.y-70,560);
+  fg.addColorStop(0,"rgba(255,255,255,"+.85*a+")");
+  fg.addColorStop(.35,"rgba(160,220,255,"+.5*a+")");fg.addColorStop(1,"rgba(90,170,255,0)");
+  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-70,560,0,7);g.fill();
+  g.strokeStyle="rgba(255,225,120,"+.75*a+")";g.lineWidth=7;
+  g.beginPath();g.ellipse(e.x,e.y+6,60+e.t*640,(60+e.t*640)*.3,0,0,7);g.stroke();
+  /* raio principal serrilhado, do céu até a cabeça, com ramificações */
+  let seed=(e.seed+Math.floor(e.t*26)*97)>>>0;
+  const rng=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  const pts=[];const N=13;
+  for(let i=0;i<=N;i++){const v=i/N;
+   pts.push([e.x+46*(1-v)+(rng()-.5)*120*Math.sin(v*3.14),e.y-780+700*v])}
+  pts[N]=[e.x,e.y-80];
+  const bolt=(w,col,al)=>{g.globalAlpha=al*a;g.strokeStyle=col;g.lineWidth=w;
+   g.lineJoin="round";g.lineCap="round";g.shadowColor="#5fc4ff";g.shadowBlur=26;
+   g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
+  bolt(30,"rgba(70,170,255,.55)",.8);bolt(16,"rgba(170,230,255,.9)",.95);bolt(7,"#ffffff",1);
+  for(let b=0;b<6;b++){const i0=3+Math.floor(rng()*8),dir=rng()<.5?-1:1;
+   let bx=pts[i0][0],by=pts[i0][1];g.globalAlpha=.75*a;g.strokeStyle="#bfe9ff";
+   g.lineWidth=4;g.beginPath();g.moveTo(bx,by);
+   for(let k2=0;k2<4;k2++){bx+=dir*(34+rng()*52);by+=44+rng()*58;g.lineTo(bx,by)}g.stroke()}
+  g.restore()}
  for(const b of D.beams)drawJutsu(g,b.el,b.x,b.y,b.dir,[0,.55,.95,1.35][b.lvl||1],.97,b.lvl||1);
  for(const e of D.boomFx||[]){const k=e.t/.55;if(k>1)continue;
   e.els.forEach((el,i)=>drawJutsu(g,el,e.x+(i?20:-20)*(1-k),e.y,i?-1:1,(.55+k*.95)*e.scale,.95*(1-k)));
