@@ -485,7 +485,7 @@ function startArena(o){
  </div>`;
  document.body.appendChild(wrap);
  D={...o,wrap,cv:wrap.querySelector("#duelCv"),keys:{},touch:{},joy:{x:0,y:0},
-  oppInput:{},beams:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
+  oppInput:{},beams:[],kirins:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
   me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
   opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
  window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>{t.dead=false;t.burn=0;t.wet=0;t.charred=false});ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>{b.dead=false;b.burn=0;b.wet=0});
@@ -560,9 +560,14 @@ function applyHit(foe,dmg,dir,power){ /* defesa igual Mini: HP não cai, chakra 
  D.fxTexts.push({x:foe.x+(Math.random()-.5)*30,y:foe.y-112,txt:"-"+Math.round(dmg),t:0});
  return true}
 function cast(f,foe,idx,lvl){const el=f.els[idx];lvl=lvl||1;
- const cost=[0,15,30,50][lvl];if(!el||f.chakra<cost||f.cd>0)return;
+ const kirin=el==="raio"&&lvl===3; /* Kirin: mão pra cima, raio na cabeça do inimigo, 100% do chakra */
+ const cost=kirin?100:[0,15,30,50][lvl];
+ if(!el||f.cd>0)return;
+ if(f.chakra<cost){if(kirin)D.fxTexts.push({x:f.x,y:f.y-150,txt:"KIRIN EXIGE 100% DE CHAKRA!",t:0});return}
  f.chakra-=cost;f.cd=.8;f.castT=.45;sfxCast(el,lvl);f.castEl=el;f.castLvl=lvl;
  D.fxTexts.push({x:f.x,y:f.y-150,txt:JNAME[el][lvl]+"!",t:0});
+ if(kirin){f.castT=.8;D.kirins.push({x:foe.x,y:foe.y,t:.55,owner:f===D.me?"me":"opp",adv:adv(el,foe.els[0])});
+  D.fxTexts.push({x:foe.x,y:foe.y-190,txt:"⚡ KIRIN!",t:0});return}
  if((el==="raio"&&lvl===1)||(el==="vento"&&lvl===2)){f.hand={el,lvl,t:7};return} /* só Chidori e Oodama na mão; resto projétil NTSD distinto */
  D.beams.push({x:f.x+f.face*44,y:f.y-52,dir:f.face,el,owner:f===D.me?"me":"opp",
   power:lvl,lvl,adv:adv(el,foe.els[0]),
@@ -673,16 +678,15 @@ function boomAt(x,y,els,scale,txt){
   vx:(Math.random()-.5)*70,vy:-50-Math.random()*60,t:0,life:.8+Math.random()*.7,r:13+Math.random()*13})}
 function resolveBeams(a,c){
  const x=(a.x+c.x)/2,y=(a.y+c.y)/2,la=a.lvl||1,lc=c.lvl||1;
- if(a.el===c.el){a.dead=c.dead=true;
-  boomAt(x,y,[a.el],.8+.35*Math.max(la,lc),"ANULOU!");return}
+ /* ciclo+nível (João): vantagem vale +1 nível — Nv1 c/ vantagem
+    cancela Nv2, perde p/ Nv3, ganha de Nv1 */
+ const pa=la+(BEATS[a.el]===c.el?1:0),pc=lc+(BEATS[c.el]===a.el?1:0);
  let win=null,lose=null;
- if(BEATS[a.el]===c.el){win=a;lose=c}
- else if(BEATS[c.el]===a.el){win=c;lose=a}
- else if(la!==lc){win=la>lc?a:c;lose=win===a?c:a}
+ if(pa!==pc){win=pa>pc?a:c;lose=win===a?c:a}
  if(!win){a.dead=c.dead=true;boomAt(x,y,[a.el,c.el],1,"ANULOU!");return}
  lose.dead=true;
  /* vencedor segue, enfraquecido se o perdedor era mais carregado */
- win.dmgMul=(win.dmgMul||1)*Math.max(.45,1-.22*Math.max(0,(lose.lvl||1)-(win.lvl||1)));
+ win.dmgMul=(win.dmgMul||1)*Math.max(.45,1-.22*Math.max(0,((lose===a?pa:pc))-((win===a?pa:pc))));
  boomAt(x,y,[win.el,lose.el],.75+.3*(win.lvl||1),
   EL[win.el].n.toUpperCase()+" VENCE "+EL[lose.el].n.toUpperCase()+"!")}
 function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt=dt;
@@ -762,14 +766,20 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
      destroyAt(foe.x,foe.y+4,80);envImpact(f.hand.el,foe.x,foe.y+4,f.hand.lvl);
      if(inLake(foe.x,foe.y,10))disturbWater(foe.x,foe.y+6,1.2,f.face>0?0:Math.PI);
      f.hand=null;f.castT=.3}}
+   for(const k of D.kirins){k.t-=dt;const foe=k.owner==="me"?D.opp:D.me;k.x=foe.x;k.y=foe.y;
+    sparkAt(k.x,k.y-120,3);
+    if(k.t<=0&&!k.dead){k.dead=true;boomAt(k.x,k.y-40,["raio"],1.5,"KIRIN!");
+     envImpact("raio",k.x,k.y+4,3);destroyAt(k.x,k.y+4,90);addCrater(k.x,k.y+4,86);
+     if(foe.subCd<4.2)applyHit(foe,42*k.adv*((k.owner==="me"?D.me:D.opp).eye==="byakugan"&&(k.owner==="me"?D.me:D.opp).eyeT>0?2:1),foe.x>=(k.owner==="me"?D.me:D.opp).x?1:-1,1400*k.adv)}}
+   D.kirins=D.kirins.filter(k=>!k.dead);
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
    if(D.me.hp<=0||D.opp.hp<=0)endDuel(D.opp.hp<=0)}
   if(D.sendState&&D.t%0.05<dt)D.sendState({me:ser(D.me),opp:ser(D.opp),
-   beams:D.beams,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
+   beams:D.beams,kirins:D.kirins,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
  }else{
   if(D.sendInput)D.sendInput(inp);
   if(D.netState){Object.assign(D.opp,D.netState.me);Object.assign(D.me,D.netState.opp);
-   D.beams=D.netState.beams;D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
+   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
  handSfxUpdate(D.me.hand?D.me.hand.el:(D.me.jIdx!=null&&(D.me.els[D.me.jIdx]==="raio"||D.me.els[D.me.jIdx]==="vento")?D.me.els[D.me.jIdx]:null));
  groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
@@ -788,10 +798,14 @@ function frameOf(f){
  if(D.over&&f.hp<=0)return 30;
  if(f.downT>0)return 30; /* caído arrastado */
  if(f.hurt>0)return 29;
- if(f.jIdx!=null&&(f.els[f.jIdx]==="raio"||f.els[f.jIdx]==="vento"))return 31; /* carga Chidori/Rasengan: mão pra baixo */
+ if(f.jIdx!=null){const jel=f.els[f.jIdx],jlvl=f.jCharge>=.95?3:f.jCharge>=.4?2:1;
+  if(jel==="raio"&&jlvl===3)return 20; /* Kirin: mão pra cima invocando o raio */
+  if(jel==="raio"||jel==="vento"||jel==="terra")return 31} /* Chidori/Rasengan/pedra: mão pra baixo */
  if(f.charge>0)return f.faceY<0?26:f.faceY>0?25:27; /* selo de mão: frente/costas/lado */
  if(f.hand&&f.faceY===0)return 23; /* braço estendido correndo (lunge) */
  if(f.hand&&f.faceY>0&&!f.moving)return 24;
+ if(f.castT>0&&f.castEl==="raio"&&f.castLvl===3)return 20; /* Kirin mão pra cima */
+ if(f.castT>0&&f.castEl==="terra")return 31; /* pedra mão pra baixo */
  if(f.castT>0)return 24;
  if(f.punchT>0)return 23;
  if(f.guarding)return 28;
@@ -907,6 +921,9 @@ function drawFighter(g,f){
  if(hurtFlash){try{g.filter="brightness(1.8) saturate(.4)"}catch(e){}}
  if(window.HK_APP)HK_APP.draw(g,f.app,frameOf(f),f.x,f.y,141,flip,1);
  try{g.filter="none"}catch(e){}
+ if(f.jIdx!=null&&f.els[f.jIdx]==="terra"&&IMG.ground&&IMG.ground.naturalWidth){
+  const fr=Math.floor(D.t*10)%8;g.save();g.globalAlpha=.9;
+  g.drawImage(IMG.ground,fr*160,0,160,160,f.x+f.face*43-55,f.y-38,110,110);g.restore()}
  if(f.jIdx!=null&&(f.els[f.jIdx]==="raio"||f.els[f.jIdx]==="vento")){
   const lvl=f.jCharge>=.95?3:f.jCharge>=.4?2:1;
   const hs=(f.els[f.jIdx]==="raio"?[0,44,60,78]:[0,38,52,68])[lvl];
@@ -996,6 +1013,10 @@ function draw(){
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
  /* jutsus pintados na forma do elemento, viajando e colidindo */
  drawParticles(g);
+ for(const k of D.kirins||[]){ /* telegrafo + raio do céu na cabeça */
+  g.save();g.globalAlpha=.35+.3*Math.sin(D.t*30);g.strokeStyle="#ffe14d";g.lineWidth=3;
+  g.beginPath();g.ellipse(k.x,k.y+4,54,16,0,0,7);g.stroke();g.restore();
+  drawJutsu(g,"raio",k.x,k.y-150,1,1.5,.95,3)}
  for(const b of D.beams)drawJutsu(g,b.el,b.x,b.y,b.dir,[0,.55,.95,1.35][b.lvl||1],.97,b.lvl||1);
  for(const e of D.boomFx||[]){const k=e.t/.55;if(k>1)continue;
   e.els.forEach((el,i)=>drawJutsu(g,el,e.x+(i?20:-20)*(1-k),e.y,i?-1:1,(.55+k*.95)*e.scale,.95*(1-k)));
