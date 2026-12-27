@@ -197,7 +197,8 @@ const stampCache={};
 function stampImg(idx){if(stampCache[idx])return stampCache[idx];
  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
  const cw=IMG.scenery.naturalWidth/6,ch=IMG.scenery.naturalHeight/3;
- g.drawImage(IMG.scenery,(idx%6)*cw,Math.floor(idx/6)*ch,cw,ch,0,0,256,256);
+ const ix=cw*.035,iy=ch*.035; /* inset: células têm faixa preta na borda (cratera esquerda) */
+ g.drawImage(IMG.scenery,(idx%6)*cw+ix,Math.floor(idx/6)*ch+iy,cw-2*ix,ch-2*iy,0,0,256,256);
  g.globalCompositeOperation="destination-in";
  const gr=g.createRadialGradient(128,128,30,128,128,128);
  gr.addColorStop(0,"rgba(0,0,0,1)");gr.addColorStop(.72,"rgba(0,0,0,.92)");gr.addColorStop(1,"rgba(0,0,0,0)");
@@ -877,7 +878,9 @@ function draw(){
   g.fillStyle=patterns.water;
   g.fillRect(LAKE.x-LAKE.rx,LAKE.y-LAKE.ry,LAKE.rx*2,LAKE.ry*2);g.restore()}
  if(trailCv)g.drawImage(trailCv,0,0,WORLD.w,WORLD.h);
- dynCraters.forEach(c=>drawCell(g,SC.crater,c.x,c.y,c.r*2.3,c.r*1.7,.92));
+ dynCraters.forEach(c=>{if(!IMG.scenery.naturalWidth)return;g.save();g.globalAlpha=.72;
+  /* máscara radial do stamp: sem borda quadrada/faixa preta ao sobrepor várias */
+  g.drawImage(stampImg(SC.crater),c.x-c.r*1.15,c.y-c.r*.85,c.r*2.3,c.r*1.7);g.restore()});
  if(IMG.ground&&IMG.ground.naturalWidth)groundFx.forEach(e=>{
   const fr=Math.min(7,Math.floor(e.t/.72*8)),w=250*e.scale,h=188*e.scale;
   g.save();g.translate(e.x,e.y+6);g.scale(e.flip,1);
