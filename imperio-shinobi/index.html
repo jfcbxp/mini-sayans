@@ -111,6 +111,55 @@ body.dusk{background:#b98a5e;background-image:radial-gradient(ellipse at 50% 0,#
  #btStatus{font-size:10px;padding:5px 8px}.btHud{padding:5px 6px;gap:4px}
  .btArmy{padding:4px 7px}.btTrack{height:8px}#btTitulo{font-size:15px}}
 /*BATTLE-CSS-END*/
+/*RESPONSIVO-2026-12-27: sem rolagem horizontal no celular/app*/
+html,body{overflow-x:clip;max-width:100%}
+img,canvas,video,svg{max-width:100%}
+.panel,.pb,.cols>*,.mapwrap>*,#wrap{min-width:0}
+.overviewWrap,.mktWrap,.clanWrap{overflow-x:auto;max-width:100%}
+input,select,textarea{max-width:100%}
+td,th{overflow-wrap:break-word}
+@media(max-width:700px){
+ #wrap{padding:0 4px 24px;margin-top:8px}
+ .pb{padding:7px}
+ #top .in{gap:3px 8px;padding:6px 8px}
+ #logo{font-size:16px;margin-right:2px}
+ #resbar .in{gap:4px 10px;padding:5px 8px}
+ table{font-size:11px}
+ td,th{padding:3px 2px;overflow-wrap:anywhere}
+ .overviewWrap table,.mktWrap table,.clanWrap table{min-width:0;width:100%}
+ button{padding:4px 7px;white-space:normal}
+ .leaderbox{flex-wrap:wrap}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+ .tabs{flex-wrap:wrap}
+ .tabs a{flex:1 1 30%}
+ h2{font-size:17px}
+ #vilSel{max-width:38vw}
+ .attr{flex-wrap:wrap}
+ .attr b{width:auto}
+}
+@media(max-width:380px){
+ table{font-size:10px}
+ td,th{padding:2px 1px}
+ button{padding:3px 5px;font-size:11px}
+ input,select,textarea{padding:3px 2px;font-size:11px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+}
+
+
+@media(max-width:700px){
+ td,th{overflow-wrap:break-word}
+ td button,th button{overflow-wrap:normal;word-break:normal}
+ select{max-width:118px}
+ .overviewWrap td,.overviewWrap th{overflow-wrap:anywhere}
+ .overviewWrap td button{overflow-wrap:normal}
+ .ovCards{overflow:visible}
+ .ovCards table,.ovCards tbody,.ovCards tr,.ovCards td{display:block;width:auto}
+ .ovCards tr{border:1px solid #b39b5e;margin-bottom:9px;background:#efe0b8}
+ .ovCards tr:first-child{display:none}
+ .ovCards td{border:none;border-bottom:1px dotted #b39b5e;padding:5px 7px}
+ .ovCards td:last-child{border-bottom:none}
+ .ovCards td:first-child{font-size:13px;background:#e9d8a8}
+}
 </style></head><body>
 <div id="top"><div class="in">
 <span id="logo">Império Shinobi</span>
@@ -5009,7 +5058,7 @@ function renderOverview(){
    <td><button onclick="event.stopPropagation();switchVillage(${v.id},true)">Controlar »</button></td></tr>`}).join("");
  $("app").innerHTML=`<h2>Visão geral <span class="small grey">${state.villages.length} aldeia(s) · ${fmt(totalPts)} pontos no total</span></h2>
  <div class="panel"><div class="ph">Suas aldeias — clique numa aldeia para ir direto ao controle dela</div><div class="pb">
- <div class="overviewWrap"><table>
+ <div class="overviewWrap ovCards"><table>
  <tr><th>Aldeia</th><th>Pontos / níveis</th><th>Recursos</th><th>Tropas em casa</th><th>Filas e marchas</th><th>Lealdade</th><th></th></tr>
  ${rows}</table></div>
  <p class="small grey">Produção já inclui o bônus ⭐ da aldeia. Construir, treinar e marchar saem sempre da aldeia ativa — a mesma do seletor na barra superior.
