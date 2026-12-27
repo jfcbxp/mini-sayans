@@ -485,7 +485,7 @@ function startArena(o){
  </div>`;
  document.body.appendChild(wrap);
  D={...o,wrap,cv:wrap.querySelector("#duelCv"),keys:{},touch:{},joy:{x:0,y:0},
-  oppInput:{},beams:[],kirins:[],kirinFx:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
+  oppInput:{},beams:[],kirins:[],kirinFx:[],specials:[],nv3Fx:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
   me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
   opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
  window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>{t.dead=false;t.burn=0;t.wet=0;t.charred=false});ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>{b.dead=false;b.burn=0;b.wet=0});
@@ -566,8 +566,9 @@ function cast(f,foe,idx,lvl){const el=f.els[idx];lvl=lvl||1;
  if(f.chakra<cost){if(lvl===3)D.fxTexts.push({x:f.x,y:f.y-150,txt:JNAME[el][3].toUpperCase()+" EXIGE 100% DE CHAKRA!",t:0});return}
  f.chakra-=cost;f.cd=.8;f.castT=.45;sfxCast(el,lvl);f.castEl=el;f.castLvl=lvl;
  D.fxTexts.push({x:f.x,y:f.y-150,txt:JNAME[el][lvl]+"!",t:0});
- if(kirin){f.castT=.8;D.kirins.push({x:foe.x,y:foe.y,t:.55,owner:f===D.me?"me":"opp",adv:adv(el,foe.els[0])});
-  D.fxTexts.push({x:foe.x,y:foe.y-190,txt:"⚡ KIRIN!",t:0});return}
+ if(lvl===3){f.castT=.85; /* TODO Nv3: especial nasce NO ALVO (João) — fogo é explosão, não projétil indo; igual Kirin */
+  D.specials.push({el,x:foe.x,y:foe.y,t:.6,owner:f===D.me?"me":"opp",adv:adv(el,foe.els[0]),dir:foe.x>=f.x?1:-1});
+  D.fxTexts.push({x:foe.x,y:foe.y-210,txt:JNAME[el][3].toUpperCase()+"!",t:0});return}
  if((el==="raio"&&lvl===1)||(el==="vento"&&lvl===2)){f.hand={el,lvl,t:7};return} /* só Chidori e Oodama na mão; resto projétil NTSD distinto */
  D.beams.push({x:f.x+f.face*44,y:f.y-52,dir:f.face,el,owner:f===D.me?"me":"opp",
   power:lvl,lvl,adv:adv(el,foe.els[0]),
@@ -681,9 +682,10 @@ function boomAt(x,y,els,scale,txt){
 /* Nv3 de qualquer elemento (João): efeito especial + estrago no mapa
    equivalente ao Kirin — buraco grande, destruição e ambiente do elemento */
 function nv3Impact(el,x,y){
- D.shake=24;D.hitstop=Math.max(D.hitstop||0,.13);sfxHit(2600);
- sfxNoise(1.0,300,"lowpass",.42);
- D.boomFx.push({x,y:y-52,els:[el],t:0,scale:2.6});
+ D.nv3Fx.push({el,x,y,t:0,seed:Math.random()*1000}); /* efeito especial grande e prolongado, tipo Kirin */
+ D.shake=26;D.hitstop=Math.max(D.hitstop||0,.14);sfxHit(2800);
+ sfxNoise(1.15,el==="fogo"?420:el==="agua"?700:el==="vento"?1500:260,el==="vento"?"bandpass":"lowpass",.46);
+ if(el==="fogo")sfxNoise(.9,180,"lowpass",.4);
  addCrater(x,y+4,155);addCrater(x-78,y+28,92);addCrater(x+80,y+24,92);
  spawnGround(x,y+4,2.4);spawnGround(x-118,y+32,1.7);spawnGround(x+120,y+30,1.7);
  destroyAt(x,y+4,165);
@@ -827,6 +829,19 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
      destroyAt(foe.x,foe.y+4,80);envImpact(f.hand.el,foe.x,foe.y+4,f.hand.lvl);
      if(inLake(foe.x,foe.y,10))disturbWater(foe.x,foe.y+6,1.2,f.face>0?0:Math.PI);
      f.hand=null;f.castT=.3}}
+   for(const sp of D.specials||[]){sp.t-=dt;const foe=sp.owner==="me"?D.opp:D.me,src=sp.owner==="me"?D.me:D.opp;
+    sp.x=foe.x;sp.y=foe.y;sp.dir=foe.x>=src.x?1:-1;
+    /* telegrafo: energia do elemento se juntando no alvo */
+    for(let i=0;i<3&&particles.length<470;i++){const a=Math.random()*6.28,r=90+Math.random()*130;
+     particles.push({kind:"shard",x:sp.x+Math.cos(a)*r,y:sp.y-60+Math.sin(a)*r*.55,
+      vx:-Math.cos(a)*260,vy:-Math.sin(a)*150-40,t:0,life:.34,c:[EL[sp.el].c,"#fff"][i%2],r:2.4+Math.random()*3})}
+    if(sp.el==="fogo")flameAt(sp.x,sp.y-40,4,1.2);
+    if(sp.el==="agua")dropsAt(sp.x,sp.y-90,4);
+    if(sp.el==="raio")sparkAt(sp.x,sp.y-120,4);
+    if(sp.t<=0&&!sp.dead){sp.dead=true;
+     if(sp.el==="raio")kirinImpact(sp.x,sp.y);else nv3Impact(sp.el,sp.x,sp.y);
+     if(foe.subCd<4.2)applyHit(foe,44.8*sp.adv*(src.eye==="byakugan"&&src.eyeT>0?2:1),sp.dir,1400*sp.adv)}}
+   D.specials=(D.specials||[]).filter(sp=>!sp.dead);
    for(const k of D.kirins){k.t-=dt;const foe=k.owner==="me"?D.opp:D.me;k.x=foe.x;k.y=foe.y;
     sparkAt(k.x,k.y-120,3);
     if(k.t<=0&&!k.dead){k.dead=true;kirinImpact(k.x,k.y);
@@ -835,14 +850,14 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
    if(D.me.hp<=0||D.opp.hp<=0)endDuel(D.opp.hp<=0)}
   if(D.sendState&&D.t%0.05<dt)D.sendState({me:ser(D.me),opp:ser(D.opp),
-   beams:D.beams,kirins:D.kirins,kirinFx:D.kirinFx,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
+   beams:D.beams,kirins:D.kirins,kirinFx:D.kirinFx,specials:D.specials,nv3Fx:D.nv3Fx,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
  }else{
   if(D.sendInput)D.sendInput(inp);
   if(D.netState){Object.assign(D.opp,D.netState.me);Object.assign(D.me,D.netState.opp);
-   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.kirinFx=D.netState.kirinFx||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
+   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.kirinFx=D.netState.kirinFx||[];D.specials=D.netState.specials||[];D.nv3Fx=D.netState.nv3Fx||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
  handSfxUpdate(D.me.hand?D.me.hand.el:(D.me.jIdx!=null&&(D.me.els[D.me.jIdx]==="raio"||D.me.els[D.me.jIdx]==="vento")?D.me.els[D.me.jIdx]:null));
- groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.kirinFx)D.kirinFx=D.kirinFx.filter(e=>{e.t+=dt;return e.t<1.05});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
+ groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.kirinFx)D.kirinFx=D.kirinFx.filter(e=>{e.t+=dt;return e.t<1.05});if(D.nv3Fx)D.nv3Fx=D.nv3Fx.filter(e=>{e.t+=dt;return e.t<1.25});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
 function ser(f){return{x:f.x,y:f.y,hp:f.hp,chakra:f.chakra,face:f.face,faceY:f.faceY,
  els:f.els,charge:f.charge,punchT:f.punchT,hurt:f.hurt,log:f.log,subCd:f.subCd,
  name:f.name,app:f.app,moving:f.moving,anim:f.anim,guarding:f.guarding,
@@ -859,12 +874,12 @@ function frameOf(f){
  if(f.downT>0)return 30; /* caído arrastado */
  if(f.hurt>0)return 29;
  if(f.jIdx!=null){const jel=f.els[f.jIdx],jlvl=f.jCharge>=.95?3:f.jCharge>=.4?2:1;
-  if(jel==="raio"&&jlvl===3)return 20; /* Kirin: mão pra cima invocando o raio */
+  if((jel==="raio"||jel==="fogo")&&jlvl===3)return 20; /* Kirin/Explosão: mão pra cima invocando no alvo */
   if(jel==="raio"||jel==="vento"||jel==="terra")return 31} /* Chidori/Rasengan/pedra: mão pra baixo */
  if(f.charge>0)return f.faceY<0?26:f.faceY>0?25:27; /* selo de mão: frente/costas/lado */
  if(f.hand&&f.faceY===0)return 23; /* braço estendido correndo (lunge) */
  if(f.hand&&f.faceY>0&&!f.moving)return 24;
- if(f.castT>0&&f.castEl==="raio"&&f.castLvl===3)return 20; /* Kirin mão pra cima */
+ if(f.castT>0&&(f.castEl==="raio"||f.castEl==="fogo")&&f.castLvl===3)return 20; /* mão pra cima */
  if(f.castT>0&&f.castEl==="terra")return 31; /* pedra mão pra baixo */
  if(f.castT>0)return 24;
  if(f.punchT>0)return 23;
@@ -1107,6 +1122,54 @@ function draw(){
    g.lineWidth=4;g.beginPath();g.moveTo(bx,by);
    for(let k2=0;k2<4;k2++){bx+=dir*(34+rng()*52);by+=44+rng()*58;g.lineTo(bx,by)}g.stroke()}
   g.restore()}
+
+ for(const sp of D.specials||[]){ /* telegrafo do Nv3: nasce no alvo */
+  const u=1-Math.max(0,sp.t)/.6,col=EL[sp.el].c;
+  g.save();g.globalAlpha=.5+.35*Math.sin(D.t*30);g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=26;g.lineWidth=5;
+  g.beginPath();g.ellipse(sp.x,sp.y+4,70+u*130,(70+u*130)*.3,0,0,7);g.stroke();
+  g.globalAlpha*=.65;g.beginPath();g.ellipse(sp.x,sp.y+4,120+u*170,(120+u*170)*.3,0,0,7);g.stroke();g.restore();
+  if(sp.el==="raio"){g.save();for(const [cx,cy,cr] of [[sp.x,sp.y-345,230],[sp.x-130,sp.y-318,150],[sp.x+135,sp.y-320,155]]){
+    const cg=g.createRadialGradient(cx,cy,8,cx,cy,cr);
+    cg.addColorStop(0,"rgba(24,32,44,.42)");cg.addColorStop(1,"rgba(24,32,44,0)");
+    g.fillStyle=cg;g.beginPath();g.ellipse(cx,cy,cr,cr*.34,0,0,7);g.fill()}g.restore();
+   drawJutsu(g,"raio",sp.x,sp.y-190,1,2.1,.95,3)}
+  else if(sp.el==="fogo")drawJutsu(g,"fogo",sp.x,sp.y-70,sp.dir,.7+u*1.5,.55+u*.45,3); /* explosão se formando NA pessoa */
+  else if(sp.el==="agua")drawJutsu(g,"agua",sp.x,sp.y-40,sp.dir,.8+u*1.6,.5+u*.5,3);
+  else if(sp.el==="vento")drawJutsu(g,"vento",sp.x,sp.y-150,sp.dir,.7+u*1.4,.55+u*.45,3);
+  else if(sp.el==="terra"&&IMG.ground&&IMG.ground.naturalWidth){
+   const fr=Math.floor(D.t*12)%8;g.save();g.globalAlpha=.55+u*.45;
+   g.drawImage(IMG.ground,fr*256,0,256,192,sp.x-190,sp.y-150,380,285);g.restore()}}
+ for(const e of D.nv3Fx||[]){ /* impacto Nv3 grande/prolongado, equivalente ao Kirin */
+  const u=e.t/1.25,a=Math.max(0,1-u),col=EL[e.el].c;
+  g.save();g.globalCompositeOperation="lighter";
+  const fg=g.createRadialGradient(e.x,e.y-80,10,e.x,e.y-80,620); /* glow/bloom na cor do elemento */
+  fg.addColorStop(0,"rgba(255,255,255,"+.9*a+")");
+  fg.addColorStop(.32,col+(Math.round(150*a)).toString(16).padStart(2,"0"));
+  fg.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=fg;g.beginPath();g.arc(e.x,e.y-80,620,0,7);g.fill();
+  /* coluna vertical do elemento subindo do buraco */
+  const cg2=g.createLinearGradient(0,e.y+10,0,e.y-460);
+  cg2.addColorStop(0,col+(Math.round(190*a)).toString(16).padStart(2,"0"));
+  cg2.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=cg2;
+  g.beginPath();g.ellipse(e.x,e.y-190,105*(1-u*.35),215,0,0,7);g.fill();
+  /* onda de choque dupla */
+  g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=34;g.globalAlpha=.9*a;g.lineWidth=9;
+  g.beginPath();g.ellipse(e.x,e.y+6,70+e.t*720,(70+e.t*720)*.3,0,0,7);g.stroke();
+  g.globalAlpha=.55*a;g.lineWidth=5;
+  g.beginPath();g.ellipse(e.x,e.y+6,40+e.t*500,(40+e.t*500)*.3,0,0,7);g.stroke();
+  g.globalAlpha=1;g.restore();
+  /* sprite NTSD do Nv3 gigante no alvo, crescendo */
+  const sc=1.45+u*.85,al=Math.min(1,a*1.5);
+  if(e.el==="fogo"){drawJutsu(g,"fogo",e.x,e.y-90,1,sc,al,3);drawJutsu(g,"fogo",e.x-120,e.y-30,-1,sc*.62,al*.85,2);drawJutsu(g,"fogo",e.x+122,e.y-34,1,sc*.62,al*.85,2)}
+  else if(e.el==="agua"){drawJutsu(g,"agua",e.x,e.y-70,1,sc,al,3);drawJutsu(g,"agua",e.x,e.y-190,-1,sc*.7,al*.8,3)}
+  else if(e.el==="vento"){drawJutsu(g,"vento",e.x,e.y-120,1,sc,al,3);
+   g.save();g.strokeStyle="rgba(215,245,255,"+.8*a+")";g.lineWidth=5;g.shadowColor="#7ee8a2";g.shadowBlur=14;
+   for(let i=0;i<3;i++){g.beginPath();const ph=D.t*16+i*2.1;
+    for(let k=0;k<=20;k++){const v=k/20,aa=ph+v*5.2,rr=60+v*300;
+     const x=e.x+Math.cos(aa)*rr,y=e.y-90+Math.sin(aa)*rr*.42;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore()}
+  else if(e.el==="terra"){drawJutsu(g,"terra",e.x,e.y-70,1,sc,al,3);
+   if(IMG.ground&&IMG.ground.naturalWidth){const fr=Math.min(7,Math.floor(e.t/1.25*8));
+    g.save();g.globalAlpha=al;g.drawImage(IMG.ground,fr*256,0,256,192,e.x-330,e.y-260,660,495);g.restore()}}}
  for(const b of D.beams)drawJutsu(g,b.el,b.x,b.y,b.dir,[0,.55,.95,1.35][b.lvl||1],.97,b.lvl||1);
  for(const e of D.boomFx||[]){const k=e.t/.55;if(k>1)continue;
   e.els.forEach((el,i)=>drawJutsu(g,el,e.x+(i?20:-20)*(1-k),e.y,i?-1:1,(.55+k*.95)*e.scale,.95*(1-k)));
