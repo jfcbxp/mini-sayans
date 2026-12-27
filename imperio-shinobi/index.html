@@ -170,10 +170,23 @@ function buildCFG(b){
  const atkVis=Math.min(300,atkReal),defVis=Math.min(300,defReal);
  const total=atkReal+defReal;
  const balance=total?Math.min(atkReal,defReal)/Math.max(1,Math.max(atkReal,defReal)):0;
- const dur=total<=40?13:total<=120?17:balance>.55?26:balance>.3?21:16;
+ const wipe=(atkReal>0&&atkSurv===0)||(defReal>0&&defSurv===0);
+ // extermínio desigual não arrasta: a luta acaba quando um lado acaba
+ let dur=total<=40?13:total<=120?17:balance>.55?26:balance>.3?21:16;
+ if(wipe)dur=clamp(9+total/18,11,20);
+ // janela de mortes: encarada sem morte -> escalada -> pico -> reta final.
+ // combatEnd = última morte; depois só comemoração/resultado (sem cauda).
+ const combatStart=2.1,combatEnd=dur-2.6;
+ // se um lado é exterminado, o golpe final cai em wipeT e TODAS as mortes
+ // do vencedor acontecem ANTES dele (ninguém morre com o inimigo já no chão)
+ const wipeT=wipe?combatStart+(combatEnd-combatStart)*
+   clamp(.58+.42*balance,.58,1):combatEnd;
  const viewerWin=b.viewer_side==="defender"?!b.win:!!b.win;
  const el=b.element||{};
+ const atkVisSurv=atkVis-Math.round(atkVis*(atkReal?1-atkSurv/atkReal:0));
+ const defVisSurv=defVis-Math.round(defVis*(defReal?1-defSurv/defReal:0));
  return{seed:(b.seed|0)||1,atkReal,defReal,atkSurv,defSurv,atkVis,defVis,
+  atkVisSurv,defVisSurv,wipe,combatStart,combatEnd,wipeT,
   atkLoss:atkReal?1-atkSurv/atkReal:0,defLoss:defReal?1-defSurv/defReal:0,
   dur,win:viewerWin,atkWin:!!b.win,viewerSide:b.viewer_side||"attacker",
   atkName:A.owner?A.owner+" · "+A.village:A.village||"Atacantes",
@@ -689,6 +702,7 @@ const drawNinja=drawNinjaSprite;
 // ---------- simulação determinística ----------
 let simT=0,R=null,particles=[],projs=[],floaters=[],ghosts=[],logLines=[],decals=[];
 let clones=[],shockwaves=[],scenery=null,logGate={};
+let blades=[],clashes=[],logs=[],bladeGate={'-1':0,'1':0},cloneGate={'-1':0,'1':0},subGate={'-1':0,'1':0};
 let avatars=[],fxBursts=[],susanoGate={'-1':0,'1':0};
 let sceneryCv=null,sceneryDirty=true,groundCv=null,groundDirty=true;
 let jutsuGate={ '-1':0,'1':0};
@@ -734,11 +748,44 @@ function rowsFor(troops,nVis,extraGenin){
   [rows[i],rows[j]]=[rows[j],rows[i]];}
  return rows.slice(0,nVis);
 }
+// quantil da intensidade do combate: densidade triangular com pico em 45%
+// da janela (escalada -> pico no meio/decisivo -> reta final com poucos)
+function intensityQuantile(u){
+ const peak=.45;
+ if(u<peak)return Math.sqrt(u*peak);
+ return 1-Math.sqrt((1-u)*(1-peak));
+}
 function mkArmy(n,side,lossFrac,rows,elem){
  const arr=[],deaths=Math.round(n*lossFrac);
  const order=[...Array(n).keys()];
  for(let i=n-1;i>0;i--){const j=Math.floor(R()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
  const dieSet=new Set(order.slice(0,deaths));
+ // janela de mortes DESTE lado, amarrada no desfecho:
+ // - lado exterminado: última morte = golpe final em wipeT
+ // - vencedor de extermínio: mortes terminam ANTES do golpe final
+ // - sem extermínio: mortes até combatEnd, depois ninguém mais morre
+ const mySurv=side<0?CFG.atkSurv:CFG.defSurv;
+ const foeSurv=side<0?CFG.defSurv:CFG.atkSurv;
+ const foeReal=side<0?CFG.defReal:CFG.atkReal;
+ const wiped=n>0&&deaths>=n;
+ const foeWiped=foeReal>0&&foeSurv===0;
+ const dieStart=CFG.combatStart;
+ const iWon=side<0?CFG.atkWin:!CFG.atkWin;
+ const dieEnd=wiped?CFG.wipeT:foeWiped?Math.max(dieStart+.6,CFG.wipeT-2.4)
+   :CFG.combatEnd-(iWon?.55:0);
+ // horários ordenados pelos quantis + jitter pequeno (sem passar do fim)
+ const dieTimes=[];
+ for(let k=0;k<deaths;k++){
+  const u=deaths===1?.72:(k+.5)/deaths;
+  let t=dieStart+(dieEnd-dieStart)*intensityQuantile(u);
+  t+=(R()-.5)*Math.min(.5,(dieEnd-dieStart)/Math.max(4,deaths)*1.6);
+  dieTimes.push(clamp(t,dieStart+.05,dieEnd));
+ }
+ dieTimes.sort((a,b)=>a-b);
+ if(deaths>0)dieTimes[deaths-1]=dieEnd; // última morte fecha a janela
+ const dieAt=new Map();
+ order.slice(0,deaths).forEach((idx,k)=>dieAt.set(idx,dieTimes[k]));
+ const lastDoomedIdx=deaths?order[deaths-1]:-1;
  const cols=n>=200?16:n>=80?12:n>=30?9:Math.max(3,Math.ceil(Math.sqrt(n)*1.5));
  const nRows=Math.max(1,Math.ceil(n/cols));
  const spX=cols>1?Math.min(30,430/(cols-1)):0,spY=nRows>1?Math.min(36,480/(nRows-1)):0;
@@ -758,7 +805,7 @@ function mkArmy(n,side,lossFrac,rows,elem){
   // quem conjura jutsu elemental grande:
   // chunin ~35% do seu elemento · jonin ninjutsu sempre · sannin sempre
   // genin/taijutsu/genjutsu/anbu nunca
-  const caster=row>=6||(row===2&&spec==="nin")||(row===1&&R()<.35);
+  const caster=row>=6||(row===2&&spec==="nin")||(row===1&&R()<.52);
   const baseSp=row>=6?255:row===2?235:row===3?225:row===1?205:180;
   const spMul=isTai({row,spec})?1.6:row>=6?1.45:row===3?1.3:
    spec==="gen"?1.05:spec==="nin"&&row===2?.95:1;
@@ -766,7 +813,9 @@ function mkArmy(n,side,lossFrac,rows,elem){
    x:side<0?86+col*spX+R()*12:1194-col*spX-R()*12,
    y:y0+rowI*spY+R()*14,vx:0,vy:0,z:0,vz:0,rot:0,spinVel:0,ang:side<0?0:Math.PI,
    hp:100,maxhp:100,doomed:dieSet.has(i),
-   dieT:dieSet.has(i)?2.6+Math.pow(R(),1.25)*(DUR-4.6):Infinity,
+   dieT:dieSet.has(i)?dieAt.get(i):Infinity,lastDoomed:i===lastDoomedIdx,
+   lethalWin:n>=200?1.75:n>=90?1.35:clamp((dieEnd-dieStart)/Math.max(6,deaths)*2.2,.55,1.15),
+   throwCd:1+R()*3,subCd:2+R()*5,cloneCd:3+R()*6,
    dead:false,deadT:0,pose:"guarda",poseT:0,state:"espera",stateT:R()*.5,
    target:null,atkCd:R()*.8,
    tpCd:isTai({row,spec})?1+R()*2.4:row===3?1.2+R()*2.6:1+R()*3,
@@ -841,6 +890,8 @@ function resetSim(){
  fighters=[...armyA,...armyD];
  particles=[];projs=[];floaters=[];ghosts=[];logLines=[];decals=[];
  clones=[];shockwaves=[];logGate={};avatars=[];fxBursts=[];
+ blades=[];clashes=[];logs=[];bladeGate={'-1':0,'1':0};
+ cloneGate={'-1':0,'1':0};subGate={'-1':0,'1':0};
  susanoGate={'-1':0,'1':0};scenery=mkScenery();sceneryDirty=true;groundDirty=true;
  if(CFG.wall>0)logLines.push({t:0,raw:true,log:"Muralha nível "+CFG.wall+" defendendo a aldeia"});
  if(CFG.support>0)logLines.push({t:.1,raw:true,log:"Apoio de aldeias vizinhas: +"+CFG.support+
@@ -851,6 +902,9 @@ function resetSim(){
  stats={hits:0,dodges:0,blocks:0,jutsus:0,jutsusByElem:{},steam:0,kos:0,
   teleports:0,clones:0,clonesPopped:0,genjutsu:0,taiCombos:0,craters:0,
   treesDown:0,wallDmg:0,landings:0,susano:0,susanoHits:0,
+  throws:0,bladeHits:0,bladeDeflects:0,bladeDodges:0,clashes:0,
+  substitutions:0,shadowClones:0,lastKillT:0,lastKillA:0,lastKillD:0,
+  killsAfterEnd:0,finishers:0,
   comp:{atk:compOf(armyA),def:compOf(armyD)}};
 }
 function compOf(army){const c={};
@@ -894,7 +948,9 @@ function nearestEnemy(f){
  const foes=f.side<0?armyD:armyA;let best=null,bd=1e12;
  const near=[];
  for(const e of foes){if(e.dead)continue;
-  const dx=e.x-f.x,dy=e.y-f.y,d=dx*dx*.22+dy*dy*2.6; // duelos por faixa: espalha pela arena
+  const dx=e.x-f.x,dy=e.y-f.y;
+  let d=dx*dx*.22+dy*dy*2.6; // duelos por faixa: espalha pela arena
+  if(e.doomed&&simT>=e.dieT-2.3)d*=.28; // golpe final encontra o condenado
   near.push([d,e]);
   if(d<bd){bd=d;best=e;}}
  // clones ilusórios do outro lado atraem ataques (é o ponto do genjutsu)
@@ -918,7 +974,8 @@ function popClone(c,by){
  if(!c||c.dead)return;c.dead=true;stats.clonesPopped++;
  smoke(c.x,c.y-8,9,false);
  burst(c.x,c.y-14,10,"rgba(190,140,255,.9)",130,.5,3.6,-30);
- floater(c.x,c.y,"ILUSÃO!","#d8b4ff",true);Snd.teleport();
+ floater(c.x,c.y,c.kind==="sombra"?"💨 POOF!":"ILUSÃO!",
+  c.kind==="sombra"?"#e8e2d4":"#d8b4ff",true);Snd.teleport();
 }
 function launchUp(f,vz,spin){
  f.vz=Math.max(f.vz,vz);f.z=Math.max(f.z,1);
@@ -1001,6 +1058,10 @@ function addDecal(x,y,kind,size){
 function kill(f,cause){if(f.isClone){popClone(f);return;}
  if(R()<.25)addDecal(f.x,f.y,'cratera',.42+R()*.4);
  if(f.dead)return;f.dead=true;f.deadT=simT;f.pose="ko";f.hp=0;stats.kos++;
+ stats.lastKillT=Math.max(stats.lastKillT,simT);
+ if(f.side<0)stats.lastKillA=Math.max(stats.lastKillA,simT);
+ else stats.lastKillD=Math.max(stats.lastKillD,simT);
+ if(simT>CFG.combatEnd+.05)stats.killsAfterEnd++;
  f.vx+= (R()-.5)*60;f.vy+=(R()-.5)*40;
  burst(f.x,f.y,10,"rgba(210,190,150,.9)",90,.6,3.4,60);
  smoke(f.x,f.y,4,false);
@@ -1009,13 +1070,67 @@ function kill(f,cause){if(f.isClone){popClone(f);return;}
  const leftA=aliveList(armyA).length,leftD=aliveList(armyD).length;
  if((leftA===0||leftD===0)&&simT<DUR-1.2){slowmo=Math.max(slowmo,.9);shake=Math.max(shake,7);}
 }
+function combatOver(){
+ // desfecho atingido: um lado zerou ou a janela de mortes fechou
+ return simT>=CFG.combatEnd+.05||
+  (CFG.wipe&&simT>=CFG.wipeT+.05)||
+  aliveList(armyA).length===0||aliveList(armyD).length===0;
+}
+function substitution(f,src){
+ // Kawarimi: some em fumaça, tronco no lugar, reaparece atrás contra-atacando
+ stats.substitutions++;subGate[f.side]=simT+1.55;f.subCd=8+R()*5;
+ logs.push({x:f.x,y:f.y,t:0,rot:(R()-.5)*.8,side:f.side});
+ if(logs.length>26)logs.shift();
+ smoke(f.x,f.y-8,16,true);dust(f.x,f.y+8,7,80);
+ floater(f.x,f.y-18,"🪵 SUBSTITUIÇÃO!","#ffe9a8",true);
+ addLogGate("sub"+f.side,6,casterLabel(f)+" — Jutsu de Substituição!");
+ Snd.teleport();
+ teleportBehind(f,src);
+ f.target=src;f.comboN=0;
+ f.golpeKind=R()<.45?"chute":"soco";
+ f.state="golpe";f.stateT=.15;f.pose=f.golpeKind;f.poseT=.34;
+ f.ang=Math.atan2(src.y-f.y,src.x-f.x);
+ f.atkCd=Math.max(f.atkCd,.5);
+}
 function damage(f,amount,src,cause){
  if(f.isClone){popClone(f,src);return;}
  if(f.dead)return;
+ // último condenado do lado só cai bem perto da hora: o golpe final fecha
+ const lethalWindow=f.doomed&&simT>=f.dieT-(f.lastDoomed?.45:(f.lethalWin||1.2));
+ // substituição escapa de golpe pesado/fatal — mas NÃO do golpe final
+ // agendado (na janela letal o condenado morre, senão quebra a sincronia)
+ if(src&&!src.dead&&!src.isClone&&src.side!==f.side&&!lethalWindow&&
+    !combatOver()&&simT>CFG.combatStart-.4&&f.subCd<=0&&
+    simT>=subGate[f.side]&&(amount>=17||f.hp-amount<=16)){
+  const chance=f.row>=6?.5:f.row===2?.32:f.row===3?.3:f.row===1?.15:.11;
+  if(R()<chance){substitution(f,src);return;}
+ }
  if(!f.doomed)amount=Math.min(amount,Math.max(0,f.hp-14)); // sobrevivente não morre
- if(f.doomed&&simT>=f.dieT-1.2)amount*=2.2;
+ else if(!lethalWindow)
+  amount=Math.min(amount,Math.max(0,f.hp-9)); // condenado não morre antes da hora
+ else amount*=2.4; // na janela dele, o golpe visível mata
+ if(combatOver())amount=Math.min(amount,Math.max(0,f.hp-12));
  f.hp-=amount;f.flash=.22;
- if(f.hp<=0){if(f.doomed)kill(f,cause);else f.hp=12;}
+ if(f.hp<=0){if(f.doomed&&lethalWindow&&!combatOver())kill(f,cause);else f.hp=12;}
+}
+function finisher(f){
+ // a hora do condenado chegou e nenhum golpe o derrubou: o inimigo mais
+ // perto teleporta pra trás e desfere o golpe final na frente de todos
+ stats.finishers++;
+ const atk=nearestRealEnemy(f);
+ if(atk){
+  if(Math.hypot(atk.x-f.x,atk.y-f.y)>64)teleportBehind(atk,f);
+  atk.pose=R()<.45?"chute":"soco";atk.poseT=.36;
+  atk.ang=Math.atan2(f.y-atk.y,f.x-atk.x);
+  atk.state="luta";atk.atkCd=Math.max(atk.atkCd,.45);
+  burst(f.x,f.y-10,16,"#fff3c4",230,.45,3.6,30);
+  shockwave(f.x,f.y-6,64,"#ffe9a8");
+  const left=(f.side<0?armyA:armyD).filter(e=>!e.dead).length;
+  if(left<=1)floater(f.x,f.y-30,"⚔️ GOLPE FINAL!","#ffd23c",true);
+  else if(R()<.3)floater(f.x,f.y,"K.O.!","#ffd23c",true);
+  launchUp(f,265,9);Snd.punch(true);
+ }
+ kill(f,"final");
 }
 function hitImpact(atk,def,kind){
  // kind: soco|chute|jutsu
@@ -1091,7 +1206,8 @@ function castJutsu(f,target){
  f.elem=elem;f.castElem=elem;
  const poseBy={fogo:"sopro_fogo",agua:"invocar_agua",terra:"invocar_terra",
   vento:"invocar_vento",raio:"selos",gelo:"invocar_agua",esfera:"selos"};
- f.pose=poseBy[elem]||"selos";f.poseT=.55;f.state="conjura";f.stateT=.5;
+ f.pose=poseBy[elem]||"selos";f.poseT=.55;f.state="conjura";
+ f.stateT=f.counterProj?.26:.5; // contra-jutsu sai rápido pra dar clash
  f.ang=Math.atan2(target.y-f.y,target.x-f.x);
  stats.jutsus++;stats.jutsusByElem[elem]=(stats.jutsusByElem[elem]||0)+1;
  addLog(casterLabel(f)+" ("+(ELEM_PT[elem]||elem)+") — "+
@@ -1126,17 +1242,32 @@ function castSusano(f,target){
  shake=Math.max(shake,6.5);Snd.susano();
  floater(f.x,f.y-64,"SUSANO!","#d8b4ff",true);
 }
-function spawnClone(f,ox,oy){
- if(clones.length>=36){const old=clones.find(c=>!c.dead);if(old)popClone(old);}
- const c={isClone:true,side:f.side,row:f.row,rank:f.row,spec:f.spec,elem:f.elem,
+function spawnClone(f,ox,oy,kind){
+ if(clones.length>=42){const old=clones.find(c=>!c.dead);if(old)popClone(old);}
+ const c={isClone:true,kind:kind||"ilusao",side:f.side,row:f.row,rank:f.row,
+  spec:f.spec,elem:f.elem,
   x:clamp(f.x+ox,46,W-46),y:clamp(f.y+oy,140,H-36),z:0,vz:0,rot:0,
   ang:f.ang,dead:false,pose:"guarda",poseT:0,runPh:R()*10,seed:R()*1000,
   hair:f.hair,hairColor:f.hairColor,variant:f.variant,scale:f.scale,flash:0,
-  life:4.5+R()*2,src:f};
+  atkCd:.25+R()*.4,life:kind==="sombra"?6.5+R()*3:4.5+R()*2,src:f};
  clones.push(c);stats.clones++;
+ if(kind==="sombra")stats.shadowClones++;
  smoke(c.x,c.y-8,7,false);
  burst(c.x,c.y-10,7,"rgba(190,140,255,.85)",90,.45,3.2,-20);
  return c;
+}
+function castShadowClones(f){
+ // clones das sombras: cópias que lutam junto e somem em fumaça num golpe
+ const n=f.row>=6?3:f.row===2?2:1;
+ for(let i=0;i<n;i++){
+  const a=f.ang+(i-(n-1)/2)*1.25+(R()-.5)*.5;
+  spawnClone(f,Math.cos(a)*(40+R()*26),Math.sin(a)*(26+R()*20),"sombra");}
+ f.cloneCd=11+R()*7;cloneGate[f.side]=simT+2.4;
+ smoke(f.x,f.y-8,12,true);
+ floater(f.x,f.y-26,"👥 CLONES DAS SOMBRAS!","#ffffff",true);
+ addLogGate("sombra"+f.side,6,casterLabel(f)+
+  " — Jutsu: Clones das Sombras!");
+ Snd.teleport();
 }
 function launchGenjutsu(f,target){
  const n=f.row>=6?3:2;
@@ -1160,7 +1291,7 @@ function launchJutsu(f){
  const elem=f.castElem||f.elem,target=f.target&&!f.target.dead?f.target:nearestEnemy(f);
  if(!target)return;
  const tx=target.x,ty=target.y;
- if(elem==="raio"){ // chidori: corre com a mão elétrica até o alvo
+ if(elem==="raio"&&f.row>=2){ // chidori: corre com a mão elétrica até o alvo
   f.state="chidori";f.stateT=1.15;f.pose="chidori";f.poseT=1.15;
   Snd.zap();return;
  }
@@ -1169,13 +1300,15 @@ function launchJutsu(f){
   if(elem==="terra")Snd.earth();else Snd.water();
   return;
  }
- const spd=elem==="fogo"?430:elem==="agua"?360:elem==="vento"?520:330;
+ const spd=elem==="fogo"?430:elem==="agua"?360:elem==="vento"?520:
+  elem==="raio"?580:330;
  const sx=f.x+Math.cos(f.ang)*22,sy=f.y-12+Math.sin(f.ang)*10;
  projs.push({type:elem,side:f.side,x:sx,y:sy,dist0:Math.max(60,Math.hypot(tx-sx,ty-sy)),
   tx,ty,target,counter:f.counterProj||null,t:0,spd,src:f,seed:R()*10,pow:rankPow(f),r:(elem==="fogo"?30:elem==="agua"?34:20)*rankPow(f)});
  f.counterProj=null;
  if(elem==="fogo")Snd.fire();else if(elem==="agua"){Snd.water();Snd.roar();}
- else if(elem==="vento")Snd.wind();else Snd.cast();
+ else if(elem==="vento")Snd.wind();else if(elem==="raio")Snd.zap();
+ else Snd.cast();
 }
 function jutsuImpact(p){
  const RADIUS={fogo:96,agua:104,vento:84,terra:92,gelo:92,esfera:110,susano:132};
@@ -1227,6 +1360,7 @@ function jutsuImpact(p){
   if(p.type==="fogo"){if(e.wet>0){e.wet=0;steamAt(e.x,e.y);}else e.burn=2.6;}
   if(p.type==="agua"){if(e.burn>0){e.burn=0;steamAt(e.x,e.y);}e.wet=3.2;}
   if(p.type==="vento")floater(e.x,e.y,"CORTE!","#c8fff0",false);
+  if(p.type==="raio"){e.shock=2.2;floater(e.x,e.y,"⚡ ELETROCUTADO!","#dff2ff",true);}
   if(p.type==="terra"||p.type==="gelo"){e.root=1.6;
    floater(e.x,e.y,p.type==="gelo"?"CONGELADO!":"PRESO!","#cfeeff",false);}
   if(!before&&e.dead)stats.hits++;
@@ -1251,6 +1385,7 @@ function stepProj(p,dt){
  if(p.type==="fogo")spawnP(p.x,p.y,(R()-.5)*40,(R()-.5)*40,.5,15+R()*13,"rgba(255,120,25,.75)",-50,1,"puff");
  if(p.type==="agua")spawnP(p.x,p.y+16,(R()-.5)*70,30+R()*50,.65,4.5,"rgba(140,210,255,.9)",240,0);
  if(p.type==="vento")spawnP(p.x,p.y,(R()-.5)*90,(R()-.5)*90,.34,4,"rgba(190,245,230,.9)",0,2);
+ if(p.type==="raio")spawnP(p.x,p.y,(R()-.5)*120,(R()-.5)*120,.2,3.2,"#dff2ff",0,2);
  if(p.type==="esfera")spawnP(p.x,p.y,(R()-.5)*60,(R()-.5)*60,.5,8,"rgba(176,107,255,.8)",0,1,"puff");
  if(d<=Math.max(26,step)){p.x=p.tx;p.y=p.ty;jutsuImpact(p);return false;}
  p.x+=dx/d*step;p.y+=dy/d*step;p.ang=Math.atan2(dy,dx);
@@ -1269,6 +1404,169 @@ function landImpact(f,impactV){
    f.stun=Math.max(f.stun,.32);damage(f,6,null,"queda");}}
  f.rot=0;f.spinVel=0;
 }
+function throwBlade(f,t){
+ const kind=R()<.5?"shuriken":"kunai";
+ const dx=t.x-f.x,dy=(t.y-14)-f.y,d=Math.max(1,Math.hypot(dx,dy));
+ const spd=640;
+ blades.push({kind,side:f.side,src:f,target:t,
+  x:f.x+dx/d*20,y:f.y-14+dy/d*20,
+  vx:dx/d*spd+(t.vx||0)*.35,vy:dy/d*spd+(t.vy||0)*.35,
+  ang:Math.atan2(dy,dx),spin:R()*TAU,t:0,state:"voa"});
+ if(blades.length>60)blades.shift();
+ stats.throws++;f.pose="soco";f.poseT=.26;
+ f.ang=Math.atan2(dy,dx);Snd.whoosh();
+ if(R()<.16)floater(f.x,f.y-20,kind==="kunai"?"🗡️ KUNAI!":"✴️ SHURIKEN!",
+  "#e8e2d4",false);
+}
+function stepBlades(dt){
+ for(const b of blades){
+  b.t+=dt;b.spin+=dt*26;
+  if(b.state==="presa")continue;
+  if(b.state==="ricochete"){
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=420*dt;continue;}
+  const t=b.target;
+  if(t&&!t.dead){ // mira levemente no alvo em movimento
+   const dx=t.x-b.x,dy=(t.y-14)-b.y,d=Math.max(1,Math.hypot(dx,dy));
+   const cur=Math.atan2(b.vy,b.vx),want=Math.atan2(dy,dx);
+   const na=angLerp(cur,want,dt*2.6);
+   b.vx=Math.cos(na)*640;b.vy=Math.sin(na)*640;b.ang=na;
+   if(d<30){ // chegou: esquiva, rebate ou acerta
+    const roll=R();
+    const dodgeP=isFast(t)?.3:t.row>=2?.22:.14;
+    if(t.isClone){popClone(t,b.src);b.state="presa";b.t=0;}
+    else if(roll<dodgeP&&t.stun<=0){
+     stats.bladeDodges++;ghost(t);
+     const side=R()<.5?-1:1;
+     t.x=clamp(t.x-Math.sin(b.ang)*side*48,46,W-46);
+     t.y=clamp(t.y+Math.cos(b.ang)*side*48,140,H-36);
+     t.pose="desvio";t.poseT=.34;smoke(t.x,t.y,4,false);
+     if(R()<.3)floater(t.x,t.y,"DESVIOU!","#bfe9ff",false);
+     Snd.dodge();b.state="presa";b.t=0;
+     b.x=t.x-Math.cos(b.ang)*16;b.y=t.y+8;
+    }else if(roll<dodgeP+.24){
+     stats.bladeDeflects++;t.pose="bloqueio";t.poseT=.3;
+     burst(b.x,b.y,9,"#ffe9a8",210,.3,2.6,0);
+     floater(t.x,t.y,"✨ REBATEU!","#ffe9a8",false);
+     const a=b.ang+Math.PI+(R()-.5)*1.5;
+     b.vx=Math.cos(a)*430;b.vy=Math.sin(a)*430-130;
+     b.state="ricochete";b.t=0;Snd.block();
+    }else{
+     stats.bladeHits++;t.pose="impacto";t.poseT=.3;t.flash=.22;
+     burst(b.x,b.y,8,"#fff3c4",170,.35,2.8,40);
+     floater(t.x,t.y,"-"+Math.round(9+(b.src?b.src.row*3:0)),
+      "#ffffff",false);
+     damage(t,9+(b.src?b.src.row*3:0),b.src,"kunai");
+     Snd.punch(false);b.state="presa";b.t=0;
+    }
+    continue;
+   }
+  }
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(R()<dt*22)spawnP(b.x,b.y,0,0,.22,2,"rgba(230,235,240,.8)",0,2);
+ }
+ blades=blades.filter(b=>b.t<(b.state==="presa"?1.6:b.state==="ricochete"?.55:1.4)&&
+  b.x>-30&&b.x<W+30&&b.y>60&&b.y<H+30);
+}
+const ELEM_BEATS={fogo:"vento",vento:"raio",raio:"terra",terra:"agua",agua:"fogo"};
+function clashPower(p,foe){
+ let pw=(p.pow||1)*(.9+R()*.2);
+ if(ELEM_BEATS[p.type]===foe.type)pw*=1.38;
+ if(ELEM_BEATS[foe.type]===p.type)pw*=.74;
+ return pw;
+}
+function startClash(a,b){
+ a.inClash=b.inClash=true;
+ const pa=clashPower(a,b),pb=clashPower(b,a);
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ clashes.push({a,b,pa,pb,x:mx,y:my,t:0,
+  dur:.95+Math.min(.75,Math.abs(pa-pb)*.3)+R()*.3,
+  ax:a.x,ay:a.y,bx:b.x,by:b.y});
+ stats.clashes++;
+ floater(mx,my-56,"⚡ CLASH DE JUTSUS!","#ffd23c",true);
+ addLog("⚡ "+(ELEM_PT[a.type]||a.type)+" × "+(ELEM_PT[b.type]||b.type)+
+  ": batalha de poder!",true);
+ shockwave(mx,my,120,"#ffffff");shake=Math.max(shake,4.5);
+ Snd.boom();
+}
+function resolveClash(c){
+ const a=c.a,b=c.b;
+ const pair=[a.type,b.type].sort().join("+");
+ const winner=c.pa>=c.pb?a:b,loser=winner===a?b:a;
+ a.inClash=b.inClash=false;
+ if(pair==="agua+raio"){ // água eletrizada: explode em área
+  floater(c.x,c.y-40,"⚡💧 ÁGUA ELETRIZADA!","#dff2ff",true);
+  shockwave(c.x,c.y,190,"#bfe3ff");steamAt(c.x,c.y);
+  const raio=a.type==="raio"?a:b;
+  const foes=raio.side<0?armyD:armyA;
+  for(const e of foes){if(e.dead)continue;
+   if(Math.hypot(e.x-c.x,e.y-c.y)<165){
+    e.shock=2.4;e.wet=Math.max(e.wet,2);
+    damage(e,20,raio.src,"raio");}}
+  a.dead=b.dead=true;shake=Math.max(shake,7);Snd.zap();Snd.boom();
+  return;
+ }
+ if(pair==="agua+fogo"){
+  steamAt(c.x,c.y);addDecal(c.x,c.y+10,"molhado",1.15);
+  const ratio=Math.max(c.pa,c.pb)/Math.max(.01,Math.min(c.pa,c.pb));
+  if(ratio<1.35){ // forças parecidas: os dois evaporam
+   floater(c.x,c.y-40,"💨 EVAPOROU!","#ffffff",true);
+   a.dead=b.dead=true;return;
+  }
+  winner.pow=(winner.pow||1)*.55; // vencedor sai enfraquecido do vapor
+  floater(c.x,c.y-40,(ELEM_PT[winner.type]||"")+" venceu o vapor!",
+   ELEM_COLOR[winner.type],true);
+ }else if(pair==="fogo+vento"){
+  const fogo=a.type==="fogo"?a:b,vento=fogo===a?b:a;
+  fogo.pow=(fogo.pow||1)*1.5; // vento alimenta a chama
+  floater(c.x,c.y-40,"🔥 VENTO ALIMENTOU AS CHAMAS!","#ffb02e",true);
+  vento.dead=true;
+  relaunchProj(fogo);return;
+ }else{
+  winner.pow=(winner.pow||1)*1.2;
+  floater(c.x,c.y-40,"💥 "+(ELEM_PT[winner.type]||"")+" VENCEU O CLASH!",
+   ELEM_COLOR[winner.type],true);
+ }
+ loser.dead=true;
+ burst(loser.x,loser.y,26,ELEM_COLOR[loser.type],260,.7,4.6,20);
+ relaunchProj(winner);
+ shake=Math.max(shake,6);Snd.boom();
+}
+function relaunchProj(p){
+ // vencedor do clash retoma o caminho até o alvo (ou o inimigo mais perto)
+ const src=p.src;
+ let t=p.target&&!p.target.dead&&!p.target.isClone?p.target:null;
+ if(!t&&src)t=nearestRealEnemy(src);
+ if(!t){p.dead=true;return;}
+ p.target=t;p.tx=t.x;p.ty=t.y-8;
+ p.ang=Math.atan2(p.ty-p.y,p.tx-p.x);
+ p.t=0;p.counter=null;
+}
+function stepClashes(dt){
+ for(const c of clashes){
+  c.t+=dt;
+  const k=clamp(c.t/c.dur,0,1);
+  // ponto de empurrão desliza pro lado do mais fraco
+  const push=(c.pa-c.pb)/Math.max(.01,c.pa+c.pb);
+  const dirx=c.bx-c.ax,diry=c.by-c.ay;
+  const mx=(c.ax+c.bx)/2+dirx*push*k*.62;
+  const my=(c.ay+c.by)/2+diry*push*k*.62;
+  c.x=mx;c.y=my;
+  const d=Math.max(1,Math.hypot(dirx,diry));
+  const ux=dirx/d,uy=diry/d,sep=44+Math.sin(simT*26)*7;
+  c.a.x=mx-ux*sep;c.a.y=my-uy*sep;c.a.ang=Math.atan2(uy,ux);
+  c.b.x=mx+ux*sep;c.b.y=my+uy*sep;c.b.ang=Math.atan2(-uy,-ux);
+  // faíscas dos dois elementos no ponto de contato
+  for(let i=0;i<3;i++){
+   spawnP(mx+(R()-.5)*36,my+(R()-.5)*30,(R()-.5)*260,(R()-.5)*200,
+    .4,3.6,ELEM_COLOR[c.a.type],0,1.6);
+   spawnP(mx+(R()-.5)*36,my+(R()-.5)*30,(R()-.5)*260,(R()-.5)*200,
+    .4,3.6,ELEM_COLOR[c.b.type],0,1.6);}
+  if(R()<dt*7)shockwave(mx,my,86,"#ffffff");
+  shake=Math.max(shake,2.2+k*2.4);
+  if(c.t>=c.dur)resolveClash(c);
+ }
+ clashes=clashes.filter(c=>c.t<c.dur);
+}
 function stepFighter(f,dt){
  if(f.dead){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=Math.pow(.02,dt);f.vy*=Math.pow(.02,dt);
   if(f.z>0){f.rot+=(f.spinVel||0)*dt;const iv=-f.vz;
@@ -1278,6 +1576,9 @@ function stepFighter(f,dt){
   return;}
  f.flash=Math.max(0,f.flash-dt);
  f.poseT-=dt;f.atkCd-=dt;f.tpCd-=dt;f.jutsuCd-=dt;f.genCd-=dt;f.stun-=dt;
+ f.throwCd-=dt;f.subCd-=dt;f.cloneCd-=dt;
+ if(f.doomed&&simT>f.dieT-3.2) // enfraquece até o golpe visível derrubar
+  f.hp=Math.min(f.hp,Math.max(6,52*(f.dieT-simT)/3.2));
  if(f.susanoCd>0)f.susanoCd-=dt;
  if(f.genLock>0)f.genLock-=dt;
  // status elementais
@@ -1299,8 +1600,10 @@ function stepFighter(f,dt){
  else if(f.rot)f.rot*=Math.pow(.0001,dt); // endireita ao tocar o chão
  f.x=clamp(f.x,42,W-42);f.y=clamp(f.y,138,H-32);
  if(simT<.75){f.pose="guarda";return;} // encarada inicial dramática
- if(f.doomed&&simT>=f.dieT&&f.state!=="conjura"&&f.state!=="genjutsu"&&f.state!=="susano"){kill(f,"tempo");return;}
- if(!f.target||f.target.dead||R()<dt*.14)f.target=nearestEnemy(f);
+ if(f.doomed&&simT>=f.dieT){finisher(f);return;}
+ const over=combatOver();
+ if(over){f.target=null;}
+ else if(!f.target||f.target.dead||R()<dt*.14)f.target=nearestEnemy(f);
  const t=f.target;
  if(!t){ // sem inimigos: comemora / reagrupa
   f.pose=f.poseT>0?f.pose:(R()<dt*.5?"pulo":"guarda");
@@ -1374,35 +1677,50 @@ function stepFighter(f,dt){
   }
   return;}
  if(f.stun>0||f.root>0){if(f.poseT<=0||f.genLock>0)f.pose=f.root>0&&f.genLock<=0?"bloqueio":"impacto";return;}
- // contra-jutsu elemental: água apaga a bola de fogo (e vice-versa) -> vapor
- if(f.caster&&f.jutsuCd<=1&&simT>1.6&&simT<DUR-2.4&&
-  (f.row>=6||f.elem==="agua"||f.elem==="fogo")){
-  const incoming=projs.find(p=>p.side!==f.side&&!p.dead&&
-   (p.type==="fogo"||p.type==="agua")&&
-   (f.row>=6||p.type===(f.elem==="agua"?"fogo":"agua")));
-  if(incoming&&simT>=jutsuGate[f.side]&&
-   simT-(logGate["counter"+f.side]||-9)>3.5){
+ // contra-jutsu: responde ao projétil inimigo -> CLASH de poder no meio
+ if(f.caster&&f.jutsuCd<=3.2&&simT>1.6&&simT<CFG.combatEnd-1.7){
+  const incoming=projs.find(p=>p.side!==f.side&&!p.dead&&!p.inClash&&
+   ["fogo","agua","vento","esfera","raio"].includes(p.type)&&
+   Math.hypot(p.x-f.x,p.y-f.y)<780);
+  if(incoming&&simT-(logGate["counter"+f.side]||-9)>2.2&&R()<.9){
    logGate["counter"+f.side]=simT;
-   jutsuGate[f.side]=simT+1.1;f.jutsuCd=6+R()*7;f.counterProj=incoming;
-   f.forceElem=incoming.type==="fogo"?"agua":"fogo";
+   jutsuGate[f.side]=simT+1.05;f.jutsuCd=5+R()*6;f.counterProj=incoming;
+   // sannin escolhe o elemento que vence o incoming; os outros vão do seu
+   f.forceElem=f.row>=6?
+     (Object.keys(ELEM_BEATS).find(e=>ELEM_BEATS[e]===incoming.type)||"fogo")
+     :f.elem;
+   if(f.forceElem==="raio"&&f.row<2)f.forceElem="vento";
    castJutsu(f,incoming);return;}
  }
  // Susano: exclusivo do Sannin (row 6) — nem Jonin, nem Hokage
- if(f.row===6&&f.susanoCd<=0&&simT>2&&simT<DUR-3.6&&dist>50&&dist<780&&
+ if(f.row===6&&f.susanoCd<=0&&simT>2&&simT<CFG.combatEnd-2.3&&dist>50&&dist<780&&
   simT>=susanoGate[f.side]){castSusano(f,t);return;}
  // genjutsu: clones ilusórios + paralisia (sem projétil elemental)
- if(isGen(f)&&f.genCd<=0&&dist>60&&dist<640&&simT>1.8&&simT<DUR-2.6&&
+ if(isGen(f)&&f.genCd<=0&&dist>60&&dist<640&&simT>1.8&&simT<CFG.combatEnd-1.8&&
   !t.isClone){castGenjutsu(f,t);return;}
  // jutsu elemental: jonin ninjutsu conjura mais (cooldown menor),
  // chunin médio, sannin colossal alternando elemento
  if(f.caster&&f.jutsuCd<=0&&dist>70&&dist<rankRange(f)&&simT>1.6&&
-  simT<DUR-2.4&&simT>=jutsuGate[f.side]){
+  simT<CFG.combatEnd-1.5&&simT>=jutsuGate[f.side]){
   const late=simT>DUR*.45;
   jutsuGate[f.side]=simT+(f.row===2&&f.spec==="nin"?(late?.6:.95):late?.78:1.15);
   f.jutsuCd=(f.row===2&&f.spec==="nin"?(late?2.2:2.9)+R()*3.2:
-   f.row>=6?(late?2.6:3.4)+R()*3.4:(late?4.5:6)+R()*6)*
+   f.row>=6?(late?2.6:3.4)+R()*3.4:(late?3.8:5)+R()*5)*
    (f.elem==="raio"?.78:f.elem==="terra"?.88:1);
   castJutsu(f,t);return;}
+ // clones das sombras: jonin/sannin lutam acompanhados das cópias
+ if(f.row>=1&&f.cloneCd<=0&&simT>2.2&&simT<CFG.combatEnd-2.6&&
+    dist<560&&simT>=cloneGate[f.side]&&clones.length<34&&
+    (f.row>=2||R()<.5)){
+  castShadowClones(f);return;
+ }
+ // kunai/shuriken arremessada a meia distância (variedade visível)
+ if(f.throwCd<=0&&dist>95&&dist<350&&simT>1.5&&
+    simT<CFG.combatEnd-.7&&simT>=bladeGate[f.side]&&blades.length<44){
+  bladeGate[f.side]=simT+clamp(1.25-fighters.length/420,.34,1.05);
+  f.throwCd=(isTai(f)?1.9:2.6)+R()*3.2;
+  throwBlade(f,t);
+ }
  // teleporte para as costas: tai/anbu/sannin de bem mais perto e seguido
  const tpDist=isFast(f)?215:300;
  if(dist>tpDist&&f.tpCd<=0&&R()<.8){
@@ -1453,20 +1771,37 @@ function stepFighter(f,dt){
 function stepSim(dt){
  simT+=dt;
  for(const f of fighters)stepFighter(f,dt);
- // colisão fogo x água entre projéteis -> vapor
+ // JUTSU x JUTSU: projéteis elementais colidem e disputam no meio
+ const clashTypes=["fogo","agua","vento","esfera","raio"];
  for(let i=0;i<projs.length;i++)for(let j=i+1;j<projs.length;j++){
   const a=projs[i],b=projs[j];
-  if(a.side===b.side)continue;
-  const pair=[a.type,b.type].sort().join("+");
-  if(pair==="agua+fogo"&&Math.hypot(a.x-b.x,a.y-b.y)<115){
-   steamAt((a.x+b.x)/2,(a.y+b.y)/2);
-   shockwave((a.x+b.x)/2,(a.y+b.y)/2,130,"#ffffff");
-   addDecal((a.x+b.x)/2,(a.y+b.y)/2+10,"molhado",1.1);
-   addLog("🔥💧 Fogo e água colidiram: evaporou!",true);
-   a.dead=b.dead=true;
+  if(a.side===b.side||a.dead||b.dead||a.inClash||b.inClash)continue;
+  if(!clashTypes.includes(a.type)||!clashTypes.includes(b.type))continue;
+  if(Math.hypot(a.x-b.x,a.y-b.y)<152)startClash(a,b);
+ }
+ // terra bloqueia: projétil que cruza os espinhos inimigos quebra neles
+ for(const p of projs){
+  if(p.dead||p.inClash||p.type==="terra"||p.type==="gelo")continue;
+  for(const q of projs){
+   if(q.side===p.side||q.dead)continue;
+   if((q.type==="terra"||q.type==="gelo")&&
+      Math.hypot(p.x-q.x,p.y-q.y)<76*(q.pow||1)){
+    p.dead=true;stats.clashes++;
+    burst(p.x,p.y,22,ELEM_COLOR[p.type],240,.6,4.2,30);
+    burst(p.x,p.y,14,"rgba(170,130,85,.95)",200,.6,4,160);
+    floater(p.x,p.y-26,q.type==="terra"?"🪨 TERRA BLOQUEOU!":"❄️ GELO BLOQUEOU!",
+     "#e8d8b8",true);
+    addLogGate("terraBlock"+p.side,6,"🪨 Espinhos de terra bloquearam o jutsu!");
+    shake=Math.max(shake,4);Snd.earth();
+    break;
+   }
   }
  }
- projs=projs.filter(p=>!p.dead&&stepProj(p,dt));
+ stepClashes(dt);
+ projs=projs.filter(p=>!p.dead&&(p.inClash||stepProj(p,dt)));
+ stepBlades(dt);
+ for(const lg of logs)lg.t+=dt;
+ logs=logs.filter(lg=>lg.t<2.6);
  // clones ilusórios: avançam como ninja de verdade, somem em fumaça
  for(const c of clones){
   if(c.dead)continue;
@@ -1475,7 +1810,12 @@ function stepSim(dt){
   const e=nearestRealEnemy(c);
   if(e){const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy);
    c.ang=Math.atan2(dy,dx);
-   if(d>42){c.x+=dx/d*165*dt;c.y+=dy/d*165*dt;c.runPh+=dt*14;c.pose="corrida";}
+   const spd=c.kind==="sombra"?218:165;
+   if(d>42){c.x+=dx/d*spd*dt;c.y+=dy/d*spd*dt;c.runPh+=dt*14;c.pose="corrida";}
+   else if(c.kind==="sombra"){ // clone das sombras golpeia junto
+    c.atkCd-=dt;c.pose=c.atkCd>.35?"guarda":(Math.sin(simT*7+c.seed)>0?"soco":"chute");
+    if(c.atkCd<=0&&!combatOver()){c.atkCd=.85+R()*.6;
+     hitImpact(c,e,R()<.35?"chute":"soco");}}
    else c.pose=Math.sin(simT*6+c.seed)>0?"soco":"guarda";}
   if(R()<dt*5)spawnP(c.x+(R()-.5)*18,c.y-14-R()*16,(R()-.5)*26,-34,
    .5,3.4,"rgba(190,140,255,.75)",-40,1);}
@@ -1503,7 +1843,13 @@ function stepSim(dt){
  shake*=Math.pow(.001,dt);if(shake<.05)shake=0;
  // câmera: acompanha o centro da ação viva
  const alive=fighters.filter(f=>!f.dead);
- if(alive.length){
+ if(clashes.length){ // câmera e shake no clash de jutsus
+  const c=clashes[0];
+  camZ=lerp(camZ,1.13,dt*3.2);
+  const vw=W/camZ,vh=H/camZ;
+  camX=lerp(camX,clamp(c.x,vw/2,W-vw/2),dt*3.4);
+  camY=lerp(camY,clamp(c.y,vh/2,H-vh/2),dt*3.4);
+ }else if(alive.length){
   let cx=0,cy=0;for(const f of alive){cx+=f.x;cy+=f.y;}
   cx/=alive.length;cy/=alive.length;
   const spread=alive.reduce((s,f)=>s+Math.abs(f.x-cx),0)/alive.length;
@@ -1546,6 +1892,21 @@ function glow(x,y,r,color,a){const gr=ctx.createRadialGradient(x,y,0,x,y,r);
 function drawProj(p){
  const r=rng(hash(p.type+p.seed));ctx.save();
  const P=p.pow||1; // escala por patente: genin .45 … sannin/hokage 2.1
+ if(p.type==="raio"){ // esfera elétrica crepitante
+  const rad=(20+22*P)+Math.sin(simT*30+p.seed)*4;
+  glow(p.x,p.y,95+80*P,"rgba(170,215,255,.95)",.9);
+  const cg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rad);
+  cg.addColorStop(0,"rgba(255,255,255,1)");
+  cg.addColorStop(.5,"rgba(190,225,255,.92)");
+  cg.addColorStop(1,"rgba(90,160,255,0)");
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(p.x,p.y,rad,0,TAU);ctx.fill();
+  ctx.strokeStyle="#eaf7ff";ctx.lineWidth=2.2;ctx.beginPath();
+  for(let i=0;i<8;i++){const a=r()*TAU,rr=rad*(1+r()*.9);
+   ctx.moveTo(p.x,p.y);
+   ctx.lineTo(p.x+Math.cos(a)*rr*.55,p.y+Math.sin(a)*rr*.55);
+   ctx.lineTo(p.x+Math.cos(a+.5)*rr,p.y+Math.sin(a+.5)*rr);}
+  ctx.stroke();
+ }else
  if(p.type==="fogo"){ // bola de fogo colossal em camadas, núcleo branco
   const rad=(30+34*P)+Math.sin(simT*22+p.seed)*5*P;
   glow(p.x,p.y,120+110*P,"rgba(255,110,20,.95)",.9);
@@ -1820,6 +2181,24 @@ function draw(t){
  drawSceneryDamage();
  drawShockwaves();
  drawAvatars();
+ // troncos da substituição caídos no campo
+ for(const lg of logs){
+  const a=clamp(1-lg.t/2.6,0,1),drop=ease(clamp(lg.t*3.2,0,1));
+  ctx.save();ctx.globalAlpha=a;
+  ctx.translate(lg.x,lg.y+8-(1-drop)*46);ctx.rotate(lg.rot*drop);
+  ctx.fillStyle="rgba(70,48,22,.4)";
+  ctx.beginPath();ctx.ellipse(0,10,30,7,0,0,TAU);ctx.fill();
+  ctx.fillStyle="#6e4f2e";
+  ctx.beginPath();ctx.roundRect(-30,-11,60,22,10);ctx.fill();
+  ctx.strokeStyle="rgba(46,30,16,.8)";ctx.lineWidth=2;
+  for(let i=-2;i<=2;i++){ctx.beginPath();
+   ctx.moveTo(i*12,-10);ctx.lineTo(i*12+3,10);ctx.stroke();}
+  ctx.fillStyle="#c9a468";
+  ctx.beginPath();ctx.ellipse(30,0,7,11,0,0,TAU);ctx.fill();
+  ctx.strokeStyle="#8a6a3c";ctx.beginPath();
+  ctx.ellipse(30,0,3.6,6,0,0,TAU);ctx.stroke();
+  ctx.restore();
+ }
  // sombras + corpos (ordenados por y)
  const items=[...fighters].sort((a,b)=>a.y-b.y);
  for(const f of items){
@@ -1834,10 +2213,13 @@ function draw(t){
  // clones ilusórios: translúcidos, tremulando, com aura roxa
  for(const c of clones){
   const sc=(CFG.atkVis>170||CFG.defVis>170?.60:.82);
-  ctx.fillStyle="rgba(150,90,255,.20)";
-  ctx.beginPath();ctx.ellipse(c.x,c.y-16*sc,24*sc,34*sc,0,0,TAU);ctx.fill();
-  drawNinja(ctx,{...c,x:c.x+Math.sin(simT*13+c.seed)*1.6},sc,
-   .5+.18*Math.sin(simT*9+c.seed));}
+  if(c.kind==="sombra"){ // clone das sombras: sólido, luta junto
+   drawNinja(ctx,c,sc,.94);
+  }else{
+   ctx.fillStyle="rgba(150,90,255,.20)";
+   ctx.beginPath();ctx.ellipse(c.x,c.y-16*sc,24*sc,34*sc,0,0,TAU);ctx.fill();
+   drawNinja(ctx,{...c,x:c.x+Math.sin(simT*13+c.seed)*1.6},sc,
+    .5+.18*Math.sin(simT*9+c.seed));}}
  for(const f of items){
   const sc=(CFG.atkVis>170||CFG.defVis>170?.60:.82);
   drawNinja(ctx,f,sc,1);
@@ -1868,6 +2250,57 @@ function draw(t){
  }
  for(const p of projs)drawProj(p);
  drawFxBursts();
+ // kunais/shurikens girando no ar (e presas no chão)
+ for(const b of blades){
+  ctx.save();ctx.translate(b.x,b.y);
+  ctx.globalAlpha=b.state==="presa"?clamp(1-b.t/1.6,0,1):1;
+  if(b.state!=="presa"){
+   ctx.fillStyle="rgba(70,48,22,.35)";
+   ctx.beginPath();ctx.ellipse(0,26,10,3.4,0,0,TAU);ctx.fill();}
+  ctx.rotate(b.state==="presa"?b.ang+.7:b.spin);
+  if(b.kind==="shuriken"){
+   ctx.fillStyle="#dfe6ee";ctx.strokeStyle="#5a6672";ctx.lineWidth=1.6;
+   ctx.beginPath();
+   for(let i=0;i<4;i++){const a=i*Math.PI/2;
+    ctx.moveTo(Math.cos(a)*4,Math.sin(a)*4);
+    ctx.lineTo(Math.cos(a+.42)*17,Math.sin(a+.42)*17);
+    ctx.lineTo(Math.cos(a+Math.PI/2)*4,Math.sin(a+Math.PI/2)*4);}
+   ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle="#39424c";ctx.beginPath();ctx.arc(0,0,3.4,0,TAU);ctx.fill();
+  }else{
+   ctx.fillStyle="#e6ecf2";ctx.strokeStyle="#5a6672";ctx.lineWidth=1.4;
+   ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(2,-4.6);ctx.lineTo(-3,0);
+   ctx.lineTo(2,4.6);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle="#39424c";ctx.lineWidth=3.4;
+   ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-14,0);ctx.stroke();
+   ctx.strokeStyle="#8a2f23";ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(-17,0,3.6,0,TAU);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ // clash de jutsus: barra de empurrão de poder sobre o ponto de contato
+ for(const c of clashes){
+  glow(c.x,c.y,150,"rgba(255,244,214,.95)",.75);
+  ctx.save();
+  ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2.4;
+  const sr=rng(hash("clash"+Math.floor(simT*20)+":"+Math.floor(c.x)));
+  for(let i=0;i<7;i++){const a=sr()*TAU,rr=34+sr()*58;
+   ctx.beginPath();ctx.moveTo(c.x,c.y);
+   ctx.lineTo(c.x+Math.cos(a)*rr,c.y+Math.sin(a)*rr*.7);ctx.stroke();}
+  const bw=190,bx=c.x-bw/2,by=c.y-104;
+  const frac=clamp(c.pa/(c.pa+c.pb)+
+    ((c.pa-c.pb)/(c.pa+c.pb))*clamp(c.t/c.dur,0,1)*.3,.06,.94);
+  ctx.fillStyle="rgba(12,10,10,.82)";
+  ctx.beginPath();ctx.roundRect(bx-4,by-4,bw+8,24,8);ctx.fill();
+  ctx.fillStyle=ELEM_COLOR[c.a.type];
+  ctx.beginPath();ctx.roundRect(bx,by,bw*frac,16,6);ctx.fill();
+  ctx.fillStyle=ELEM_COLOR[c.b.type];
+  ctx.beginPath();ctx.roundRect(bx+bw*frac,by,bw*(1-frac),16,6);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="900 15px Georgia,serif";ctx.textAlign="center";
+  ctx.fillText("⚡ "+(ELEM_PT[c.a.type]||"")+" × "+(ELEM_PT[c.b.type]||""),
+   c.x,by-10);
+  ctx.restore();
+ }
  // partículas
  for(const p of particles){
   const a=clamp(p.life/p.max,0,1);
@@ -1915,9 +2348,13 @@ const b$=id=>document.getElementById(id);
 let lastLog=-1,T=0,playing=false,speed=1,lastTs=0,frames=0,fpsT0=0;
 function fmtT(t){const s=Math.floor(t);return "00:"+String(s).padStart(2,"0");}
 function realAlive(real,vis,army,surv){
- if(simT>=DUR-.55)return surv;
  const alive=army.filter(f=>!f.dead).length;
- return vis?Math.round(real*alive/vis):0;}
+ const visSurv=vis-Math.round(vis*(real?1-surv/real:0));
+ if(vis<=visSurv)return alive>0?real:surv;
+ // interpola entre total e sobreviventes conforme os vivos em tela:
+ // contador VS sempre coerente com o campo e fecha exato no relatório
+ const frac=clamp((alive-visSurv)/(vis-visSurv),0,1);
+ return Math.round(surv+(real-surv)*frac);}
 function updateHUD(t){
  if(!els)return;
  const a=realAlive(CFG.atkReal,CFG.atkVis,armyA,CFG.atkSurv);
@@ -1967,6 +2404,22 @@ function loop(ts){
  window.__battleStats.wallHpMin=scenery?Math.round(Math.min(...scenery.wall.map(w=>w.hp))):100;
  window.__battleStats.landings=stats.landings;
  window.__battleStats.susano=stats.susano;
+ window.__battleStats.throws=stats.throws;
+ window.__battleStats.bladeHits=stats.bladeHits;
+ window.__battleStats.bladeDeflects=stats.bladeDeflects;
+ window.__battleStats.bladeDodges=stats.bladeDodges;
+ window.__battleStats.clashes=stats.clashes;
+ window.__battleStats.substitutions=stats.substitutions;
+ window.__battleStats.shadowClones=stats.shadowClones;
+ window.__battleStats.lastKillT=stats.lastKillT;
+ window.__battleStats.lastKillA=stats.lastKillA;
+ window.__battleStats.lastKillD=stats.lastKillD;
+ window.__battleStats.killsAfterEnd=stats.killsAfterEnd;
+ window.__battleStats.finishers=stats.finishers;
+ window.__battleStats.combatEnd=CFG.combatEnd;
+ window.__battleStats.wipeT=CFG.wipeT;
+ window.__battleStats.bladesAlive=blades.length;
+ window.__battleStats.clashesAlive=clashes.length;
  window.__battleStats.susanoHits=stats.susanoHits;
  window.__battleStats.avatarsAlive=avatars.length;
  window.__battleStats.comp=stats.comp;
@@ -1989,6 +2442,10 @@ function open(battle,seekT){
   atkVis:CFG.atkVis,defVis:CFG.defVis,seed:CFG.seed,fps:0,aliveA:0,aliveD:0,
   t:T,dur:DUR,hits:0,dodges:0,blocks:0,jutsus:0,jutsusByElem:{},steam:0,kos:0,
   teleports:0,particles:0,clones:0,clonesPopped:0,clonesAlive:0,genjutsu:0,
+  throws:0,bladeHits:0,bladeDeflects:0,bladeDodges:0,clashes:0,
+  substitutions:0,shadowClones:0,lastKillT:0,lastKillA:0,lastKillD:0,
+  killsAfterEnd:0,finishers:0,combatEnd:CFG.combatEnd,wipeT:CFG.wipeT,
+  bladesAlive:0,clashesAlive:0,
   taiCombos:0,craters:0,decals:0,treesDown:0,treesDamaged:0,wallHpMin:100,
   landings:0,susano:0,susanoHits:0,avatarsAlive:0,comp:stats.comp,logTail:[]};
  openFlag=true;cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
