@@ -4401,7 +4401,7 @@ function renderMap(){
    <div id="simOut" style="margin-top:5px"></div></div>
    ${leaderAvailable(v.id)?`<p><label><input id="send-leader" type="checkbox" checked>
     👑 Incluir <b>${esc(leaderDisplay(state.leader))}</b> (nível ${state.leader.level||1}) nesta marcha</label><br>
-    <span class="small grey">Buffa as tropas junto dele (teto +30% ataque / +26% defesa) e luta na batalha — se cair, morre para sempre.</span></p>`:""}
+    <span class="small grey">Buffa as tropas junto dele (teto +30% ataque / +26% defesa) e luta na batalha — se cair, 90% fica gravemente ferido (10% morre; desvantagem extrema mata).</span></p>`:""}
    ${(()=>{const alvoProt=found.owner&&found.relation!=="self"&&protUntil(found);
      const euProt=found.owner&&found.relation!=="self"&&ownProtUntil();
      const bloq=alvoProt||euProt;
@@ -4510,10 +4510,10 @@ function leaderCalc(L,side){
    tambor_investida:20,olho_campo:10,cetro_emissario:10,selo_muralha:0}
   :{selo_muralha:50,punhos_pedra:30,manto_brasa:20,olho_campo:20,
    tambor_investida:10,cetro_emissario:10,lamina_vendaval:0,martelo_cerco:0};
- const power=atk?120+60*(lvl-1)+25*Math.min(12,a.forca||0)
-    +15*Math.min(12,a.chakra||0)+(specP[L.specialty]||0)+(relP[L.relic]||0)
-  :100+50*(lvl-1)+20*Math.min(12,a.estrategia||0)
-    +15*Math.min(12,a.chakra||0)+(specP[L.specialty]||0)+(relP[L.relic]||0);
+ const power=atk?140+80*(lvl-1)+30*Math.min(12,a.forca||0)
+    +18*Math.min(12,a.chakra||0)+(specP[L.specialty]||0)+(relP[L.relic]||0)
+  :120+70*(lvl-1)+24*Math.min(12,a.estrategia||0)
+    +18*Math.min(12,a.chakra||0)+(specP[L.specialty]||0)+(relP[L.relic]||0);
  return{buff,power,relicBuff:relB[L.relic]||0,relicPower:relP[L.relic]||0}}
 function belemHourAt(ms){const parts=new Intl.DateTimeFormat("en-GB",
  {timeZone:"America/Belem",hour:"numeric",hour12:false}).formatToParts(new Date(ms));
@@ -4633,9 +4633,10 @@ async function doMarch(kind){
 }
 
 /* ---- 👑 Hokage (Monumento do Hokage) ----
-   Morte é PERMANENTE: state.leader é o Hokage vivo ou null; os mortos ficam
-   em state.leader_lineage e o próximo nasce nível 1 com o ordinal seguinte
-   (leader.title, ex. "Segundo Hokage"). Sem reviver. */
+   Queda em batalha (032): 90% ferido grave (status wounded, 12h,
+   Hospital acelera), 10% morte permanente; desvantagem extrema
+   (inimigo >=6x a força do lado) = morte certa. Mortos ficam em
+   state.leader_lineage; sucessor nível 1, ordinal seguinte. */
 const LEADER_ELEMS=[["fogo","🔥 Fogo","bola de fogo soprada"],["agua","🌊 Água","dragão de água"],
  ["terra","🪨 Terra","espinhos de pedra"],["raio","⚡ Raio","lâmina relâmpago"],["vento","🌀 Vento","lâminas de vento"]];
 const LEADER_SPECS=[["ninjutsu","Ninjutsu elemental","Técnica do elemento; buffa tropas elementais."],
@@ -4664,6 +4665,8 @@ function leaderStatus(L){
  if(!L)return{k:"none",label:"sem Hokage"};
  const s=String(L.status||"").toLowerCase(),now=nowMs(),att=tsMs(L.attune_until);
  if(/dead|fallen|caid|morto|died/.test(s))return{k:"dead",label:"morreu"};
+ const wu=tsMs(L.wounded_until);
+ if(/wound|ferid/.test(s)||(wu&&wu>now))return{k:"wounded",label:"✚ ferido grave — se recuperando",until:wu};
  if((att&&att>now)||/attun|sinton/.test(s))return{k:"attuning",label:"sintonizando no Monumento",until:att};
  if(/march|travel|ida|volta|return/.test(s))return{k:"marching",label:"marchando com as tropas"};
  if(/support|apoi|stationed|guarn/.test(s))return{k:"supporting",label:"apoiando outra aldeia"};
@@ -4709,9 +4712,8 @@ function leaderFreePts(level,attrs){
  return 3*(level||1)-leaderAttrSum(attrs);
 }
 function leaderXpNext(level){
- /* backend 010: XP acumulado; próximo nível aos 50*nível*(nível+1)
-    (nível 2 aos 100, 3 aos 300, 4 aos 600...), teto nível 20 */
- return level>=20?null:50*level*(level+1);
+ /* 032: sem XP — cada retorno bem-sucedido de batalha = +1 nível, teto 10 */
+ return level>=10?null:level+1;
 }
 function leaderRitualHtml(v,first){
  const res=resNow(v),falta=LEADER_RITUAL_COST.some((c,i)=>res[i]<c);
@@ -4775,7 +4777,9 @@ function leaderHowHtml(){
  return `<div class="panel"><div class="ph">Como funciona</div><div class="pb small">
  <p>· Único por jogador, igual ao paladino: marcha junto das tropas atacando, apoiando ou defendendo em casa.</p>
  <p>· Buffa as tropas junto dele (teto +30% ataque / +26% defesa) e luta pessoalmente na batalha top-down, com técnica do elemento dele.</p>
- <p>· <b>Se cair em batalha, morre para sempre</b> — sem reviver. Cria-se o próximo Hokage (nível 1, ordinal seguinte) aqui no Monumento, pagando o ritual de sucessão (🪵500 🧱500 ⛏️500 — o mesmo custo do primeiro Hokage).</p>
+ <p>· <b>Se cair em batalha: 90% fica gravemente ferido</b> (fora de combate por 12h se recuperando em casa; Hospital acelera) e <b>10% morre</b>. Desvantagem extrema — inimigo com 6× ou mais a força do lado dele, ex. Hokage sozinho contra 100 ninjas — mata com certeza. Se morrer, cria-se o próximo Hokage (nível 1, ordinal seguinte) aqui no Monumento, pagando o ritual de sucessão (🪵500 🧱500 ⛏️500).</p>
+ <p>· <b>Evolução:</b> cada retorno bem-sucedido de batalha sobe +1 nível, até o nível 10 (sem XP).</p>
+ <p>· Hokage bem evoluído dá conta de 10+ ninjas sozinho com folga; o poder pessoal cresce forte com nível, força/chakra (ataque) e estratégia/chakra (defesa).</p>
  <p>· Trocar elemento, especialidade ou relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
  </div></div>`;
 }
@@ -4794,27 +4798,27 @@ function renderLeader(){
   ${leaderRitualHtml(v,!L&&!(state.leader_lineage||[]).length)}
   <p class="small grey">O Monumento é onde o Hokage é criado, nomeado e configurado: nome, elemento,
   especialidade, atributos e relíquia. Ele marcha junto das tropas e buffa quem está com ele —
-  mas se cair, morre para sempre e o sucessor começa do nível 1.</p>
+  mas se cair, 90% fica gravemente ferido (10% morre; desvantagem extrema mata) e, se morrer, o sucessor começa do nível 1.</p>
   <p><button onclick="go('village')">Ir para a aldeia construir »</button></p>
   </div></div></div>
   <div>${leaderLineageHtml()}${leaderHowHtml()}</div></div>`;
   return;
  }
  const level=dead?1:(L.level||1),xp=dead?0:(L.xp||0);
- const need=dead?leaderXpNext(1):(L.xp_next!==undefined?L.xp_next:leaderXpNext(level));
- const xpPrev=50*(level-1)*level; /* XP acumulado em que este nível começou */
- const xpPct=need==null?100:Math.max(0,Math.min(100,(xp-xpPrev)/Math.max(1,need-xpPrev)*100));
+ const need=leaderXpNext(level);
+ const xpPct=Math.min(100,level*10); /* progresso nível/10 */
  const free=leaderFreePts(level,dr.attrs),attrSum=leaderAttrSum(dr.attrs);
  const cards=(items,key)=>items.map(it=>`<div class="card ${dr[key]===it[0]?"sel":""}" onclick="leaderPick('${key}','${it[0]}')"><b>${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("");
  const cd=(!dead&&tsMs(L.cooldown_until)&&tsMs(L.cooldown_until)>nowMs())?tsMs(L.cooldown_until):null;
  const changed=!dead&&(dr.element!==L.element||dr.specialty!==L.specialty||dr.relic!==L.relic);
  const canConfig=!dead&&st.k==="home"&&!(cd&&changed);
  const statePill=dead?`<span class="state bad">morreu</span>`
-  :`<span class="state ${st.k==="home"?"":st.k==="attuning"?"warn":"info"}">${st.label}</span>`;
+  :`<span class="state ${st.k==="home"?"":st.k==="attuning"||st.k==="wounded"?"warn":"info"}">${st.label}</span>`;
  let stateExtra="";
  if(dead)stateExtra=`<span class="small grey">· morte permanente, sem reviver — crie o próximo Hokage, o ${nextTitle}, nível 1</span>`;
  else{
   stateExtra=`<span class="small grey">· aldeia de origem: ${leaderVillageName(L.home_v)}${L.at_v!=null&&L.at_v!==L.home_v?" · agora em: "+leaderVillageName(L.at_v):""}</span>`;
+  if(st.k==="wounded")stateExtra+=`<br><span class="red"><b>✚ Gravemente ferido:</b> fora de combate, se recuperando em casa${st.until?` até <b>${when(st.until)}</b> (faltam <b data-end="${st.until}">${dur((st.until-nowMs())/1000)}</b>)`:""}. Hospital na aldeia de origem acelera a próxima recuperação.</span>`;
   if(st.k==="attuning"&&st.until)stateExtra+=`<br><span class="small">Sintonização termina em <b data-end="${st.until}">${dur((st.until-nowMs())/1000)}</b> (${when(st.until)})</span>`;
   if(cd)stateExtra+=`<br><span class="small grey">Recarga de sintonização: próxima troca de elemento/especialidade/relíquia em <b data-end="${cd}">${dur((cd-nowMs())/1000)}</b> (${when(cd)})</span>`;
   if(L.pending)stateExtra+=`<br><span class="small grey">Pendente: ${esc(typeof L.pending==="string"?L.pending:(L.pending.kind||L.pending.type||"configuração"))}${L.pending&&L.pending.until?" até "+when(tsMs(L.pending.until)):""}</span>`;
@@ -4840,9 +4844,9 @@ function renderLeader(){
  <input id="leaderName" value="${esc(dr.name)}" maxlength="24" style="width:200px" oninput="leaderNameInput(this)"></label>
  ${dead?"":`<span class="small grey"> · título: <b>${esc(leaderTitle(L))}</b></span>`}</p>
  <p><b>Estado:</b> ${statePill} ${stateExtra}</p>
- <p><b>Nível ${level}</b> · XP ${xp}${need==null?" (nível máximo)":" / "+need}</p>
+ <p><b>Nível ${level} / 10</b>${need==null?" · nível máximo":` · próximo retorno de batalha: nível ${need}`}</p>
  <div class="xpbar"><i style="width:${xpPct}%"></i></div>
- <p class="small grey">Ganha XP em batalhas junto das tropas (XP acumulado${need==null?"":": próximo nível aos "+need}). Soma dos atributos: no máximo 3× o nível (${3*level}). População: 10.</p>
+ <p class="small grey">Evolução simples: <b>cada retorno bem-sucedido de batalha = +1 nível</b> (máximo 10, sem XP). Soma dos atributos: no máximo 3× o nível (${3*level}). População: 10.</p>
  ${dead?leaderRitualHtml(v,nextOrd===1):""}
  </div></div>
  <h3>Elemento</h3><div class="cards">${cards(LEADER_ELEMS,"element")}</div>
@@ -6022,9 +6026,11 @@ function demoRpc(name,args){
    died_ms:t-3600000,cause:"caiu atacando 505|503"}])}
  else{demoLineage=lineageBase;demoNext=3;
   demoLeader={name:"Kaito",title:"Segundo Hokage",ordinal:2,element:"fogo",specialty:"ninjutsu",
-   attrs:{forca:1,chakra:1,estrategia:1,velocidade:0},relic:"manto_brasa",level:1,xp:35,
-   status:hk==="marchando"?"marching":hk==="apoiando"?"supporting":hk==="sintonizando"?"attuning":"home",
+   attrs:hk==="ferido"?{forca:8,chakra:8,estrategia:3,velocidade:2}:{forca:1,chakra:1,estrategia:1,velocidade:0},
+   relic:"manto_brasa",level:hk==="ferido"?7:1,xp:0,level_max:10,
+   status:hk==="marchando"?"marching":hk==="apoiando"?"supporting":hk==="sintonizando"?"attuning":hk==="ferido"?"wounded":"home",
    home_v:1,at_v:hk==="apoiando"?3:1,attune_until:hk==="sintonizando"?t+95*60000:null,
+   wounded_until:hk==="ferido"?t+7*3600000+23*60000:null,
    cooldown_until:hk==="sintonizando"?t+23*3600000:null,pending:null}}
  if(name==="account_status")return Promise.resolve({ok:true,
   account:(window._demoState||{}).account||null});
