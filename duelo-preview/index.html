@@ -197,6 +197,46 @@ function stampTrail(x,y,idx,size,alpha){if(!IMG.scenery.naturalWidth)return;ensu
 function trailSegment(x1,y1,x2,y2,w){const len=Math.hypot(x2-x1,y2-y1),steps=Math.max(1,Math.ceil(len/(w*.55)));
  for(let i=0;i<=steps;i++){const px=x1+(x2-x1)*i/steps,py=y1+(y2-y1)*i/steps;
   stampTrail(px,py,SC.dirt,w*3.4,.5);stampTrail(px,py,SC.cracked,w*2.6,.9)}}
+/* ambiente por elemento (João): fogo queima, água molha, raio faísca+rastro preto, pedra rastro Mini */
+function stampColor(x,y,r,rgba){ensureTrail();const g=trailCtx;g.save();g.translate(x/2,y/2);g.scale(1,.55);
+ const gr=g.createRadialGradient(0,0,2,0,0,r/2);gr.addColorStop(0,rgba);gr.addColorStop(1,"rgba(0,0,0,0)");
+ g.fillStyle=gr;g.beginPath();g.arc(0,0,r/2,0,7);g.fill();g.restore()}
+function flameAt(x,y,n,big){for(let i=0;i<n&&particles.length<480;i++)particles.push({kind:"flame",
+ x:x+(Math.random()-.5)*56*(big||1),y:y-Math.random()*26,vx:(Math.random()-.5)*46,vy:-70-Math.random()*110,
+ t:0,life:.35+Math.random()*.5,c:["#ff5a1f","#ff8a2a","#ffc93d","#fff3b0"][i%4],r:(3.5+Math.random()*5.5)*(big||1)})}
+function sparkAt(x,y,n){for(let i=0;i<n&&particles.length<480;i++){const a=Math.random()*6.28;
+ particles.push({kind:"spark",x,y,vx:Math.cos(a)*(90+Math.random()*260),vy:-Math.random()*190,
+ t:0,life:.16+Math.random()*.3,c:["#fff","#bfe9ff","#4dc3ff","#ffe14d"][i%4],r:1.6+Math.random()*2})}}
+function dropsAt(x,y,n){for(let i=0;i<n&&particles.length<480;i++)particles.push({kind:"drop",
+ x:x+(Math.random()-.5)*70,y:y-Math.random()*40,vx:(Math.random()-.5)*160,vy:-40-Math.random()*130,
+ t:0,life:.4+Math.random()*.5,c:["#e8f7ff","#bfe9ff","#7cc7f2","#fff"][i%4],r:2+Math.random()*2.6})}
+function ignite(x,y,radius){TREES.forEach(t=>{if(!t.dead&&!t.burn&&Math.hypot(t.x-x,t.y-y)<radius+30){t.burn=4.5;t.wet=0}});
+ BUSHES.forEach(b=>{if(!b.dead&&!b.burn&&Math.hypot(b.x-x,b.y-y)<radius+10){b.burn=2.2;b.wet=0}})}
+function soak(x,y,radius){TREES.concat(BUSHES).forEach(t=>{if(!t.dead&&Math.hypot(t.x-x,t.y-y)<radius+30){
+ if(t.burn){t.burn=0;for(let i=0;i<4;i++)particles.push({kind:"smoke",x:t.x+(Math.random()-.5)*50,
+  y:t.y-60-Math.random()*60,vx:(Math.random()-.5)*40,vy:-55-Math.random()*50,t:0,life:.9,r:13})}t.wet=6}})}
+function envSegment(el,x1,y1,x2,y2,lvl){
+ if(el==="fogo"){stampColor(x2,y2,64+18*lvl,"rgba(28,14,6,.42)");stampColor(x2,y2,38+12*lvl,"rgba(255,90,20,.20)");
+  flameAt(x2,y2,3,.9);ignite(x2,y2,58+18*lvl)}
+ else if(el==="agua"){stampColor(x2,y2,68+18*lvl,"rgba(16,52,74,.34)");stampColor(x2,y2,40+12*lvl,"rgba(120,200,245,.18)");
+  dropsAt(x2,y2,3);soak(x2,y2,64+16*lvl)}
+ else if(el==="raio"){stampColor(x2,y2,48+12*lvl,"rgba(5,5,10,.50)");sparkAt(x2,y2,5)}
+ else if(el==="terra"){trailSegment(x1,y1,x2,y2,34+8*lvl);if(Math.random()<.3)spawnGround(x2,y2,.75)}
+ else trailSegment(x1,y1,x2,y2,26)}
+function envImpact(el,x,y,lvl){if(inLake(x,y,10)){disturbWater(x,y,.9+.3*lvl,0);
+  if(el==="raio")sparkAt(x,y,16);if(el==="fogo")flameAt(x,y,6,1);return}
+ if(el==="fogo"){stampColor(x,y,150+40*lvl,"rgba(24,12,5,.85)");flameAt(x,y,16,1.5);ignite(x,y,90+24*lvl)}
+ else if(el==="agua"){stampColor(x,y,160+40*lvl,"rgba(14,50,72,.66)");stampColor(x,y,96+24*lvl,"rgba(130,205,250,.32)");
+  dropsAt(x,y,18);soak(x,y,100+24*lvl)}
+ else if(el==="raio"){stampColor(x,y,110+28*lvl,"rgba(5,5,10,.88)");sparkAt(x,y,22)}
+ else if(el==="terra"){addCrater(x,y,54+16*lvl)}}
+function stepEnv(dt){for(const t of TREES.concat(BUSHES)){if(t.dead)continue;
+ if(t.burn>0){t.burn-=dt;const top=t.y-(t.big?150:90)*(t.s||1);
+  if(Math.random()<.85)flameAt(t.x,top+50,2,1.25);
+  if(Math.random()<.3)particles.push({kind:"smoke",x:t.x+(Math.random()-.5)*60,y:top,vx:14,
+   vy:-70-Math.random()*50,t:0,life:1.1,r:15});
+  if(t.burn<=0){t.dead=true;t.charred=true;stampColor(t.x,t.y,120,"rgba(20,12,6,.8)");spawnShards(t.x,t.y-30,"tree")}}
+ else if(t.wet>0){t.wet-=dt;if(Math.random()<.25)dropsAt(t.x,t.y-40,1)}}}
 function spawnGround(x,y,scale){if(inLake(x,y,0))return;
  groundFx.push({x,y,scale:Math.max(.5,Math.min(2.4,scale||1)),t:0,flip:Math.random()<.5?-1:1});
  if(groundFx.length>40)groundFx.shift()}
@@ -227,7 +267,8 @@ function disturbWater(x,y,str,ang){if(!inLake(x,y,30))return;
   r:12+str*24,vr:55+str*95,t:0,life:.9+Math.random()*.9})}
 function stepFx(dt){waterFx=waterFx.filter(w=>{w.t+=dt;return w.t<w.life});
  particles=particles.filter(p=>{p.t+=dt;if(p.t>=p.life)return false;
-  if(p.kind==="drop")p.vy+=660*dt; if(p.kind==="shard")p.vy+=420*dt;
+  if(p.kind==="drop")p.vy+=660*dt; if(p.kind==="shard"||p.kind==="spark")p.vy+=420*dt;
+  if(p.kind==="flame"){p.vy-=160*dt;p.vx+=Math.sin((p.t+p.x)*22)*60*dt}
   if(p.kind==="foam")p.r+=p.vr*dt;
   p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;return true})}
 function drawWaterFx(g){waterFx.forEach(w=>{const age=w.t/w.life,
@@ -247,6 +288,10 @@ function drawWaterFx(g){waterFx.forEach(w=>{const age=w.t/w.life,
 function drawParticles(g){particles.forEach(p=>{const a=1-p.t/p.life;g.save();g.globalAlpha=a;
  if(p.kind==="foam"){g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2.5;
   g.beginPath();g.ellipse(p.x,p.y,p.r,p.r*.45,0,0,7);g.stroke()}
+ else if(p.kind==="flame"){g.globalCompositeOperation="lighter";g.fillStyle=p.c;
+   g.beginPath();g.ellipse(p.x,p.y,p.r*a,p.r*1.7*a,0,0,7);g.fill()}
+ else if(p.kind==="spark"){g.globalCompositeOperation="lighter";g.strokeStyle=p.c;g.lineWidth=2;
+   g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.045,p.y-p.vy*.045);g.stroke()}
  else if(p.kind==="smoke"){g.fillStyle="rgba(120,110,95,.4)";g.beginPath();g.arc(p.x,p.y,p.r*(1+p.t),0,7);g.fill()}
  else{g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
  g.restore()})}
@@ -344,7 +389,7 @@ function startArena(o){
   oppInput:{},beams:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
   me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
   opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
- window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>t.dead=false);ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>b.dead=false);
+ window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>{t.dead=false;t.burn=0;t.wet=0;t.charred=false});ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>{b.dead=false;b.burn=0;b.wet=0});
  wrap.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k;
   const on=e=>{e.preventDefault();audio();D.touch[k]=true;b.classList.add("held")};
   const off=()=>{D.touch[k]=false;b.classList.remove("held")};
@@ -449,7 +494,7 @@ function stepF(f,foe,inp,dt){
    const steps=Math.max(1,Math.round(Math.hypot(f.x-px0,f.y-py0)/34));
    for(let i=1;i<=steps;i++){const gx=px0+(f.x-px0)*i/steps,gy=py0+(f.y-py0)*i/steps+4;
     groundFx.push({x:gx,y:gy,scale:.30+.07*f.hand.lvl,t:.28+Math.random()*.2,flip:f.vx<0?-1:1});
-    stampTrail(gx,gy,SC.cracked,40,.85)}
+    stampTrail(gx,gy,SC.cracked,40,.85);stampColor(gx,gy,46,"rgba(5,5,10,.55)");sparkAt(gx,gy,4)}
    if(groundFx.length>90)groundFx.splice(0,groundFx.length-90)}
   for(let i=0;i<2&&particles.length<480;i++)particles.push({kind:"shard",
    x:f.x-f.face*18+(Math.random()-.5)*44,y:f.y-4-Math.random()*58,vx:-f.vx*.3+(Math.random()-.5)*220,
@@ -510,7 +555,7 @@ function boomAt(x,y,els,scale,txt){
  D.boomFx.push({x,y,els,t:0,scale:scale||1});
  if(txt)D.fxTexts.push({x,y:y-96,txt,t:0});
  D.shake=Math.min(13,5+(scale||1)*4);D.hitstop=Math.max(D.hitstop||0,.045);
- addCrater(x,y+52,52*(scale||1));spawnGround(x,y+52,1.15*(scale||1));
+ addCrater(x,y+52,52*(scale||1));spawnGround(x,y+52,1.15*(scale||1));els.forEach(el=>envImpact(el,x,y+52,2));
  if(inLake(x,y+52,20))disturbWater(x,y+52,1.2,0);
  for(let i=0;i<26&&particles.length<470;i++){const el=els[i%els.length];
   particles.push({kind:"shard",x:x+(Math.random()-.5)*70,y:y+(Math.random()-.5)*50,
@@ -549,9 +594,11 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
     if(d>0&&d<r){f.x=o.x+dx/d*r;f.y=o.y+dy/d*r*.72}}
    for(const b of D.beams){b.px=b.x;const px=b.x;
     b.x+=b.dir*520*dt*((b.owner==="me"&&D.opp.eye==="sharingan"&&D.opp.eyeT>0)||(b.owner==="opp"&&D.me.eye==="sharingan"&&D.me.eyeT>0)?.35:1);
-    if(inLake(b.x,b.y+52,10))disturbWater(b.x,b.y+52,.8,b.dir>0?0:Math.PI);
-    else{trailSegment(px,b.y+52,b.x,b.y+52,30);destroyAt(b.x,b.y+52,64);
-     if(Math.random()<.22)spawnGround(b.x,b.y+52,.8)}}
+    if(inLake(b.x,b.y+52,10)){disturbWater(b.x,b.y+52,.8,b.dir>0?0:Math.PI);
+      if(b.el==="raio")sparkAt(b.x,b.y+52,5);if(b.el==="fogo")flameAt(b.x,b.y+52,3,.9)}
+     else{if(b.envX===undefined||Math.abs(b.x-b.envX)>26){b.envX=b.x;envSegment(b.el,px,b.y+52,b.x,b.y+52,b.lvl||1)}
+      if(b.el==="terra"||b.el==="vento")destroyAt(b.x,b.y+52,64);
+      if(Math.random()<.22&&(b.el==="terra"||b.el==="vento"))spawnGround(b.x,b.y+52,.8)}}
    /* colisão projétil x projétil: resolve na hora, sem disputa/injeção */
    for(const a of D.beams)for(const c of D.beams){
     if(a.owner===c.owner||a.dead||c.dead||a.owner!=="me")continue;
@@ -560,7 +607,7 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
    for(const b of D.beams){if(b.dead)continue;
     const foe=b.owner==="me"?D.opp:D.me;
     if(Math.abs(b.x-foe.x)<34&&b.y>foe.y-112&&b.y<foe.y-6&&foe.subCd<4.2){
-     b.dead=true;applyHit(foe,16*b.adv*(b.dmgMul||1)*[0,1,1.8,2.8][b.lvl||1]*((b.owner==="me"?D.me:D.opp).eye==="byakugan"&&(b.owner==="me"?D.me:D.opp).eyeT>0?2:1),b.dir,(650+170*(b.lvl||1))*b.adv)}}
+     b.dead=true;envImpact(b.el,foe.x,foe.y+4,b.lvl||1);applyHit(foe,16*b.adv*(b.dmgMul||1)*[0,1,1.8,2.8][b.lvl||1]*((b.owner==="me"?D.me:D.opp).eye==="byakugan"&&(b.owner==="me"?D.me:D.opp).eyeT>0?2:1),b.dir,(650+170*(b.lvl||1))*b.adv)}}
    /* Chidori x Rasengan: contato das esferas = clash */
    if(D.me.hand&&D.opp.hand&&Math.abs(D.me.x-D.opp.x)<105&&Math.abs(D.me.y-D.opp.y)<70){
     if(!D.handClash)D.handClash={x:(D.me.x+D.opp.x)/2,t:0};
@@ -585,7 +632,7 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
     if(f.hand&&!(D.me.hand&&D.opp.hand)&&Math.abs(hx-foe.x)<40&&hy>foe.y-112&&hy<foe.y-4&&foe.subCd<4.2){
      const a=adv(f.hand.el,foe.els[0]);
      applyHit(foe,18*a*[0,1,1.8,2.8][f.hand.lvl]*(f.eye==="byakugan"&&f.eyeT>0?2:1),f.face,(800+200*f.hand.lvl)*a);foe.ky+=(foe.y-f.y)*2;
-     destroyAt(foe.x,foe.y+4,80);
+     destroyAt(foe.x,foe.y+4,80);envImpact(f.hand.el,foe.x,foe.y+4,f.hand.lvl);
      if(inLake(foe.x,foe.y,10))disturbWater(foe.x,foe.y+6,1.2,f.face>0?0:Math.PI);
      f.hand=null;f.castT=.3}}
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
@@ -598,7 +645,7 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
    D.beams=D.netState.beams;D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
  handSfxUpdate(D.me.hand?D.me.hand.el:(D.me.jIdx!=null&&(D.me.els[D.me.jIdx]==="raio"||D.me.els[D.me.jIdx]==="vento")?D.me.els[D.me.jIdx]:null));
- groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);draw();requestAnimationFrame(loop)}
+ groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
 function ser(f){return{x:f.x,y:f.y,hp:f.hp,chakra:f.chakra,face:f.face,faceY:f.faceY,
  els:f.els,charge:f.charge,punchT:f.punchT,hurt:f.hurt,log:f.log,subCd:f.subCd,
  name:f.name,app:f.app,moving:f.moving,anim:f.anim,guarding:f.guarding,
@@ -799,14 +846,23 @@ function draw(){
  drawWaterFx(g);
  const drawables=[];
  TREES.forEach(t=>{if(t.x>vx0-200&&t.x<vx1+200&&t.y>vy0-200&&t.y<vy1+200)
-  drawables.push({y:t.y,fn:()=>{if(t.dead){drawCell(g,SC.stump,t.x,t.y-26,104,104);return}const s=(t.big?245:300)*t.s;
-   drawCell(g,t.big?SC.bigTree:SC.pine,t.x,t.y-s/2+16,s,s)}})});
+  drawables.push({y:t.y,fn:()=>{if(t.dead){drawCell(g,SC.stump,t.x,t.y-26,104,104);
+     if(t.charred){g.save();g.globalAlpha=.55;g.fillStyle="#140c06";
+      g.beginPath();g.ellipse(t.x,t.y-8,44,16,0,0,7);g.fill();g.restore()}return}
+    const s=(t.big?245:300)*t.s;drawCell(g,t.big?SC.bigTree:SC.pine,t.x,t.y-s/2+16,s,s);
+    if(t.wet>0){g.save();g.globalAlpha=Math.min(.16,t.wet*.05);g.fillStyle="#2e7fc2";
+     g.beginPath();g.ellipse(t.x,t.y-s*.62,s*.34,s*.4,0,0,7);g.fill();g.restore()}
+    if(t.burn>0){g.save();g.globalCompositeOperation="lighter";g.globalAlpha=.15+.07*Math.sin(D.t*17+t.x);
+     g.fillStyle="#ff7a1f";g.beginPath();g.ellipse(t.x,t.y-s*.6,s*.36,s*.42,0,0,7);g.fill();g.restore()}}})});
  ROCKS.forEach(r=>{if(r.x>vx0-160&&r.x<vx1+160&&r.y>vy0-160&&r.y<vy1+160)
   drawables.push({y:r.y+8,fn:()=>{const s=(r.big?168:104)*r.s;
    drawCell(g,r.dead?SC.rubble:(r.big?SC.bigRock:SC.smallRock),r.x,r.y-s/2+14,s,s)}})});
  BUSHES.forEach(b=>{if(!b.dead&&b.x>vx0-120&&b.x<vx1+120&&b.y>vy0-120&&b.y<vy1+120)
-  drawables.push({y:b.y+6,fn:()=>drawCell(g,b.flower?SC.flowerPatch:SC.bush,
-   b.x,b.y-30*b.s,84*b.s,84*b.s)})});
+  drawables.push({y:b.y+6,fn:()=>{drawCell(g,b.flower?SC.flowerPatch:SC.bush,b.x,b.y-30*b.s,84*b.s,84*b.s);
+    if(b.wet>0){g.save();g.globalAlpha=Math.min(.16,b.wet*.05);g.fillStyle="#2e7fc2";
+     g.beginPath();g.ellipse(b.x,b.y-30*b.s,34*b.s,24*b.s,0,0,7);g.fill();g.restore()}
+    if(b.burn>0){g.save();g.globalCompositeOperation="lighter";g.globalAlpha=.18;g.fillStyle="#ff7a1f";
+     g.beginPath();g.ellipse(b.x,b.y-30*b.s,36*b.s,26*b.s,0,0,7);g.fill();g.restore()}}})});
  [D.opp,D.me].forEach(f=>drawables.push({y:f.y,fn:()=>drawFighter(g,f)}));
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
  /* jutsus pintados na forma do elemento, viajando e colidindo */
