@@ -975,8 +975,7 @@ function render(){
  const ib=$("incBadge");if(ib){ib.style.display=incAtk?"":"none";ib.textContent="⚔️"+incAtk;}
  const revN=revealedList().length,ab=$("anbuBadge");
  if(ab){ab.style.display=revN?"":"none";ab.textContent="👁️"+revN;}
- const unread=(state.reports||[]).filter(r=>!r.read).length;
- $("repBadge").style.display=unread?"":"none";$("repBadge").textContent=unread;
+ updateRepBadge();
  const ph=dayPhase();
  document.body.className=ph.k==="night"?"night":ph.k==="dusk"||ph.k==="dawn"?"dusk":"";
  $("resbarIn").innerHTML=`${resHtml("🪵",res[0],cap(d.b.warehouse||0),prodBonus(v,0))}
@@ -2138,6 +2137,7 @@ function renderReports(){
 }
 function openBattle(i,seekT){
  const r=(state.reports||[])[i];if(!r||!r.battle)return;
+ if(!r.read){r.read=true;updateRepBadge();callRpc("report_mark_read",{p_id:r.id}).catch(()=>{})}
  $("btOverlay").classList.add("on");
  BattleTopDown.open(r.battle,seekT);
 }
@@ -2434,7 +2434,7 @@ async function toggleNotifs(force){
    <td><b>${esc(n.title)}</b><br><span class="small">${esc(n.body||"")}</span><br>
    <span class="small grey">${when(n.at_ms)}</span></td>
    <td style="width:64px">${n.read?"":`<button onclick="notifRead(${n.id})">Lida</button>`}</td></tr>`).join("");
-  panel.innerHTML=`<div class="ph">🔔 Notificações ${notifData.unread?"("+notifData.unread+" não lidas)":""}</div><div class="pb">
+  panel.innerHTML=`<div class="ph">🔔 Notificações ${notifData.unread?"("+notifData.unread+" não lidas)":""}<button style="float:right" title="Fechar" onclick="document.getElementById('notifPanel').style.display='none'">✕</button></div><div class="pb">
    ${rows?`<table>${rows}</table>`:"<p class='small grey'>Nenhuma notificação ainda.</p>"}
    ${notifData.unread?`<p><button onclick="notifRead(null)">Marcar todas como lidas</button></p>`:""}
    </div>`;
@@ -2446,6 +2446,7 @@ async function notifRead(id){
   if(state)state.unread_notifs=r.unread;await toggleNotifs(true);
  }catch(e){toast(e.message)}
 }
+function updateRepBadge(){const b=$("repBadge");if(!b||!state)return;const n=(state.reports||[]).filter(r=>!r.read).length;b.style.display=n?"":"none";b.textContent=n}
 function updateBadges(){
  const mb=$("msgBadge");if(mb){const n=(state&&state.unread_msgs)||0;
   mb.style.display=n?"":"none";mb.textContent=n;}
@@ -2524,6 +2525,7 @@ function demoSocialRpc(name,args,t){
   return Promise.resolve({my_role:d.my_role,me:"Kaen",topics:d.topics});}
  if(name==="msg_list")return Promise.resolve({inbox:d.inbox,sent:d.sent,
   unread:d.inbox.filter(m=>!m.read).length});
+ if(name==="report_mark_read")return Promise.resolve({ok:true});
  if(name==="notif_list")return Promise.resolve({notifications:d.notifs,
   unread:d.notifs.filter(n=>!n.read).length});
  if(name==="notif_mark_read"){
