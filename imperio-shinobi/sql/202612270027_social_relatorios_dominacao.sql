@@ -520,7 +520,7 @@ begin
   end loop;
   if owned > 0 then best_pct := round(100.0 * best_n / owned, 2); end if;
   if cfg.finished_ms is null then
-    if owned > 0 and best_pct >= cfg.domination_pct then
+    if owned > 0 and best_pct >= cfg.domination_pct and (select count(*) from private.players) >= 2 then -- mundo solo não encerra
       if cfg.domination_leader is distinct from best_label
          or cfg.domination_since_ms is null then
         update private.game_config
