@@ -4783,10 +4783,10 @@ function leaderDraftInit(){
  if(leaderDraft&&leaderDraftKey===key)return leaderDraft;
  leaderDraftKey=key;
  leaderDraft=(!L||dead)
-  ?{name:"",element:"fogo",specialty:"ninjutsu",attrs:{forca:1,chakra:1,estrategia:1,velocidade:0},relic:"manto_brasa",appearance:HK_APP.norm(null)}
+  ?{name:"",element:"fogo",specialty:"ninjutsu",attrs:{forca:1,chakra:1,estrategia:1,velocidade:0},relic:"manto_brasa",appearance:HK_APP.norm(null),appTouched:false}
   :{name:L.name||"",element:L.element||"fogo",specialty:L.specialty||"ninjutsu",
     attrs:Object.assign({forca:0,chakra:0,estrategia:0,velocidade:0},L.attrs||{}),
-    relic:L.relic||"manto_brasa",appearance:HK_APP.norm(L.appearance)};
+    relic:L.relic||"manto_brasa",appearance:HK_APP.norm(L.appearance),appTouched:true};
  return leaderDraft;
 }
 const LEADER_RITUAL_COST=[500,500,500]; /* backend 010: leader_create cobra 500/500/500, inclusive o primeiro */
@@ -4807,7 +4807,7 @@ function leaderRitualHtml(v,first){
         :` <span class="small grey">— cobrado desta aldeia ao criar</span>`)+`</p>`;
 }
 function leaderPick(k,v){leaderDraftInit()[k]=v;renderLeader()}
-function leaderPickApp(k,v){const d=leaderDraftInit();d.appearance=HK_APP.norm(d.appearance);d.appearance[k]=v;renderLeader()}
+function leaderPickApp(k,v){const d=leaderDraftInit();d.appearance=HK_APP.norm(d.appearance);d.appearance[k]=v;d.appTouched=true;renderLeader()}
 function leaderAttr(k,d){
  const dr=leaderDraftInit(),level=(state.leader&&leaderStatus(state.leader).k!=="dead")?(state.leader.level||1):1;
  if(d>0&&(leaderFreePts(level,dr.attrs)<=0||(dr.attrs[k]||0)>=12))return; /* teto 12 por atributo (backend 010) */
@@ -4871,7 +4871,7 @@ function leaderHowHtml(){
 }
 function renderLeader(){
  const v=village(),d=v.data,L=state.leader;
- const st=L?leaderStatus(L):null,dead=!L||st.k==="dead";
+ const st=L?leaderStatus(L):null,dead=!L||st.k==="dead",first=!L&&!(state.leader_lineage||[]).length;
  const monLvl=d.b.monument||0,dr=leaderDraftInit();
  const nextOrd=state.next_ordinal||((state.leader_lineage||[]).length+1);
  const nextTitle=ordinalName(nextOrd)+" Hokage";
@@ -4898,10 +4898,11 @@ function renderLeader(){
  const cd=(!dead&&tsMs(L.cooldown_until)&&tsMs(L.cooldown_until)>nowMs())?tsMs(L.cooldown_until):null;
  const changed=!dead&&(dr.element!==L.element||dr.specialty!==L.specialty||dr.relic!==L.relic);
  const canConfig=!dead&&st.k==="home"&&!(cd&&changed);
- const statePill=dead?`<span class="state bad">morreu</span>`
+ const statePill=first?`<span class="state">—</span>`:dead?`<span class="state bad">morreu</span>`
   :`<span class="state ${st.k==="home"?"":st.k==="attuning"||st.k==="wounded"?"warn":"info"}">${st.label}</span>`;
  let stateExtra="";
- if(dead)stateExtra=`<span class="small grey">· morte permanente, sem reviver — crie o próximo Hokage, o ${nextTitle}, nível 1</span>`;
+ if(first)stateExtra=`<span class="small grey">· nenhum Hokage criado ainda</span>`;
+ else if(dead)stateExtra=`<span class="small grey">· morte permanente, sem reviver — crie o próximo Hokage, o ${nextTitle}, nível 1</span>`;
  else{
   stateExtra=`<span class="small grey">· aldeia de origem: ${leaderVillageName(L.home_v)}${L.at_v!=null&&L.at_v!==L.home_v?" · agora em: "+leaderVillageName(L.at_v):""}</span>`;
   if(st.k==="wounded")stateExtra+=`<br><span class="red"><b>✚ Gravemente ferido:</b> fora de combate, se recuperando em casa${st.until?` até <b>${when(st.until)}</b> (faltam <b data-end="${st.until}">${dur((st.until-nowMs())/1000)}</b>)`:""}. Hospital na aldeia de origem acelera a próxima recuperação.</span>`;
@@ -4924,7 +4925,7 @@ function renderLeader(){
  $("app").innerHTML=`<h2>👑 Monumento do Hokage</h2>
  <div class="cols"><div>
  <div class="panel"><div class="ph">${dead?"Criar o "+nextTitle:"Configurar o Hokage"}</div><div class="pb">
- <div class="leaderbox"><canvas id="leaderCv" class="leaderCv" width="128" height="128" role="img" aria-label="Hokage"></canvas>
+ <div class="leaderbox"><canvas id="leaderCv" class="leaderCv" width="128" height="128" role="img" aria-label="${dead&&!dr.appTouched?"Sem foto — escolha um preset":"Hokage"}"></canvas>
  <div style="flex:1">
  <p style="margin-top:0"><label><b>Nome do Hokage</b><br>
  <input id="leaderName" value="${esc(dr.name)}" maxlength="24" style="width:200px" oninput="leaderNameInput(this)"></label>
@@ -4936,8 +4937,8 @@ function renderLeader(){
  ${dead?leaderRitualHtml(v,nextOrd===1):""}
  </div></div>
  <h3>Aparência <span class="small grey">(só presets, todos de manto de Hokage; vale no motor de batalha e no duelo — o rival vê a sua)</span></h3>
- <div class="cards">${HK_APP.PRESETS.map(it=>`<div class="card ${HK_APP.norm(dr.appearance).preset===it[0]?"sel":""}" onclick="leaderPickApp('preset','${it[0]}')"><b>${it[1]}</b></div>`).join("")}</div>
- <p class="small grey">${HK_APP.label(dr.appearance)}</p>
+ <div class="cards">${HK_APP.PRESETS.map(it=>`<div class="card ${dr.appTouched&&HK_APP.norm(dr.appearance).preset===it[0]?"sel":""}" onclick="leaderPickApp('preset','${it[0]}')"><b>${it[1]}</b></div>`).join("")}</div>
+ <p class="small grey">${dr.appTouched?HK_APP.label(dr.appearance):"— escolha um preset para ver a foto"}</p>
  <h3>Elemento</h3><div class="cards">${cards(LEADER_ELEMS,"element")}</div>
  <h3>Especialidade</h3><div class="cards">${cards(LEADER_SPECS,"specialty")}</div>
  <h3>Atributos <span class="small grey">— soma ${attrSum} / ${3*level} · pontos livres: <b class="${free<0?"red":""}">${free}</b></span></h3>
@@ -4958,7 +4959,7 @@ function renderLeader(){
  ${leaderHowHtml()}
  </div></div>`;
  const cv=$("leaderCv");
- if(cv)HK_APP.preview(cv,dr.appearance);
+ if(cv&&dr.appTouched)HK_APP.preview(cv,dr.appearance); /* novo: em branco, sem foto default */
 }
 function leaderArgs(){
  const dr=leaderDraftInit();
