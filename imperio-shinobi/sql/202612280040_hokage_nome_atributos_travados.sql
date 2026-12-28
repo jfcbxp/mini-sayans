@@ -3,6 +3,13 @@
 -- NÃO reduz (só aumenta com pontos livres de nível). Mantém as travas da
 -- 038 (elemento/especialidade/aparência). Relíquia segue sintonização
 -- 2h/recarga 24h. Idempotente; aplicar depois da 039. Backup antes (pai).
+--
+-- Overload antiga (pré-033, 6 args, sem p_appearance) pode ter restado no
+-- banco vivo da restauração divergente: ela NÃO tem trava nenhuma e uma
+-- chamada RPC sem p_appearance cairia nela, furando 038/040. Derruba aqui;
+-- a assinatura atual (7 args, p_appearance default null) atende também
+-- chamadas de 6 args, já com as travas.
+drop function if exists public.leader_configure(bigint,text,text,text,jsonb,text);
 
 -- Maior valor por atributo entre dois conjuntos (pending antigo nunca reduz).
 create or replace function private.leader_attrs_max(p_a jsonb, p_b jsonb)
