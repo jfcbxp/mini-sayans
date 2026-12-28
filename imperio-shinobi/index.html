@@ -8471,6 +8471,24 @@ function targets(){
 function targetById(id){return targets().find(t=>t.id===id)||targets()[0]||null}
 function targetPos(t,now){if(!t)return null;if(t.march)return marchPos(t.march,now||Date.now());
  return{x:t.x,y:t.y,f:1}}
+/* ETA do feixe: mesma conta do servidor (036): 3 min/campo, mínimo 3 min,
+   distância da posição ATUAL do alvo (tropa em marcha: posição de agora;
+   depois de ativado o domo acompanha a tropa). */
+function beamEtaSec(pos,now){const o=originVillage();if(!o||!pos)return null;
+ const dist=Math.hypot(pos.x-o.x,pos.y-o.y);
+ return{sec:Math.max(180,dist*180),dist,at:(now||Date.now())+Math.max(180,dist*180)*1000}}
+function beamEtaText(t,now){if(!t)return"";
+ const e=beamEtaSec(targetPos(t,now||Date.now()),now);if(!e)return"";
+ return"⏱️ feixe chega em "+dur(e.sec)+" ("+e.dist.toFixed(1)+" campos · às "+when(e.at)+")"}
+function beamEtaById(id){const t=targets().find(z=>z.id===id);return t?beamEtaText(t):""}
+function activeBeamTextFor(targetId){
+ const now=Date.now(),s=supports().find(x=>
+  (targetId&&targetId.startsWith("m:")&&x.target_kind==="march"&&String(x.target_march)===targetId.slice(2))||
+  (targetId&&targetId.startsWith("st:")&&x.target_kind==="stationed"&&String(x.target_stationed)===targetId.slice(3))||
+  (targetId&&targetId.startsWith("v:")&&x.target_kind==="village"&&String(x.target_v)===targetId.slice(2)));
+ if(!s)return"";
+ return now<s.arrive_ms?"🌌 Feixe já a caminho — chega em "+dur((s.arrive_ms-now)/1000)+" (às "+when(s.arrive_ms)+")"
+  :"🛡️ Domo já ativo — restam "+dur((s.expires_ms-now)/1000)}
 function available(){const o=originVillage(),troops=(o&&o.data&&o.data.troops)||{},out={};
  for(const [rank] of RANKS)out[rank]=0;
  Object.entries(troops).forEach(([k,n])=>{
@@ -8527,11 +8545,12 @@ function calcHtml(){
  const c=calc();if(!c)return"<p>Sem alvo válido (aldeia/tropa própria ou aliada).</p>";
  const pct=(c.power*100).toFixed(1).replace(".",",");
  return `<div>Potência final <b class="big">+${pct}%</b> · ${buffText(c)}</div>
+ <div><b>${beamEtaText(c.target)}</b>${c.target.kind==="march"?" — calculado da posição atual da tropa; o domo acompanha ela em marcha.":""}</div>
  ${c.resBonus?`<div>🌾 <b>+${Math.round(c.resBonus*100)}% de produção nos 3 recursos</b> (🪵 madeira, 🧱 argila, ⛏️ ferro) enquanto o domo estiver fechado — só pelo nível do Hokage (Nv${c.level}), a especialidade não afeta.</div>`:""}
  <div class="small">Base Nv${c.level}: ${(c.base*100).toFixed(1).replace(".",",")}% ×
  círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
  distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
- <div class="small">Alcance ${c.range} campos · feixe viaja ${c.beamMin.toFixed(0)} min (marcha ÷ 6) ·
+ <div class="small">Alcance ${c.range} campos · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min) ·
  duração ${Math.floor(c.durationMin/60)}h${String(Math.round(c.durationMin%60)).padStart(2,"0")} ·
  recarga 2h</div>
  ${c.inRange?"":'<div class="red"><b>Fora do alcance</b> para o nível do Hokage.</div>'}
@@ -8549,7 +8568,7 @@ function panelHtml(fixed){
  ${fixed?`<p><b>Alvo escolhido no mapa:</b> ${esc((targetById(APOIO.target)||{}).label||"—")}</p>`
  :`<div class="apoioGrid">
   <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
-   ${list.map(t=>`<option value="${esc(t.id)}" ${t.id===APOIO.target?"selected":""}>${esc(t.label)}</option>`).join("")}
+   ${list.map(t=>`<option value="${esc(t.id)}" ${t.id===APOIO.target?"selected":""}>${esc(t.label)} · ${esc(beamEtaText(t))}</option>`).join("")}
   </select></label>
  </div>
  <p class="small grey">Também dá pra escolher direto no <b>Mapa</b>: clique na aldeia aliada/própria ou na tropa e use <b>🌌 Apoiar com o Hokage</b>, igual ao desafio.</p>`}
@@ -8583,7 +8602,7 @@ window.apoioActivate=async()=>{
   const r=await rpc("hokage_support_start",{p_target_kind:t.kind,
    p_target_v:t.vid||null,p_target_march:t.march?t.march.id:null,
    p_target_stationed:t.sid||null,p_circle:circleKeys()});
-  toast("🌌 Círculo de Chakra ativado — feixe a caminho do alvo.");
+  toast("🌌 Círculo de Chakra ativado — "+beamEtaText(t)+".");
   apoioCloseMap();await reload();
   if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
@@ -8638,13 +8657,13 @@ if(typeof origRenderMap==="function")window.renderMap=function(){
   const origin=originVillage(),now=Date.now(),btns=[];
   if(found&&origin&&!(found.x===origin.x&&found.y===origin.y)&&
      ["self","ally","own_clan"].includes(found.relation))
-   btns.push(`<button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">🌌 Apoiar esta aldeia com o Hokage</button>`);
+   btns.push(`<button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">🌌 Apoiar esta aldeia com o Hokage · ${beamEtaById("v:"+found.id)}</button>`);
   targets().filter(t=>t.kind==="march").forEach(t=>{
    const pos=marchPos(t.march,now);
    if(Math.round(pos.x)===view.sel.x&&Math.round(pos.y)===view.sel.y)
-    btns.push(`<button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar esta tropa em marcha (${troopCount(t.march.troops)} ninjas)</button>`)});
+    btns.push(`<button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar esta tropa em marcha (${troopCount(t.march.troops)} ninjas) · ${beamEtaText(t)}</button>`)});
   targets().filter(t=>t.kind==="stationed"&&t.x===view.sel.x&&t.y===view.sel.y)
-   .forEach(t=>btns.push(`<button onclick="apoioChooseStationed(${t.sid})">🌌 Apoiar tropa estacionada aqui</button>`));
+   .forEach(t=>btns.push(`<button onclick="apoioChooseStationed(${t.sid})">🌌 Apoiar tropa estacionada aqui · ${beamEtaText(t)}</button>`));
   const panels=document.querySelectorAll("#app .panel .pb");
   if(btns.length&&panels[1]&&!$id("apoioMapBox"))
    panels[1].insertAdjacentHTML("beforeend",
@@ -8659,7 +8678,7 @@ if(typeof origRenderMap==="function")window.renderMap=function(){
   const body=mh&&mh.nextElementSibling;
   if(body&&!$id("apoioMarchBox")){
    const rows=targets().filter(t=>t.kind==="march").map(t=>
-    `<p style="margin:4px 0"><button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar tropa</button>
+    `<p style="margin:4px 0"><button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar tropa · ${beamEtaText(t)}</button>
      <span class="small">${esc(t.label.replace(/^⚔️ Sua tropa /,""))}</span></p>`).join("");
    if(rows)body.insertAdjacentHTML("beforeend",
     `<div id="apoioMarchBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
@@ -8785,7 +8804,7 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   drawLabel(ctx,p0.x,p0.y+36,"👑 Hokage canalizando · círculo "+c.total,W);
   const secs=Math.ceil(((ph==="travel"?sup.arrive_ms:sup.expires_ms)-now)/1000);
   drawLabel(ctx,p2.x,Math.max(6,p2.y-cw*0.92),
-   (ph==="travel"?"🌌 Feixe chegando · ":"🛡️ Domo +"+(c.power*100).toFixed(1).replace(".",",")+"% · ")+secs+"s",W);
+   (ph==="travel"?"🌌 Feixe chega em ":"🛡️ Domo +"+(c.power*100).toFixed(1).replace(".",",")+"% · restam ")+dur(secs),W);
  }
 }
 function apoioOverlay(){
@@ -8871,7 +8890,8 @@ window.troopClick=(key)=>{
   ${canSupport?`
   <p><button id="troopBeamBtn" ${t.targetId&&state.leader?"":"disabled"}
    onclick="troopBeam('${t.targetId||""}')">🌌 Apoio à distância do Hokage nesta tropa</button>
-  <span class="small grey">feixe viaja até ela (marcha ÷ 6) e o domo acompanha a tropa</span></p>
+  <span class="small" id="troopBeamEta" data-target="${t.targetId||""}"><b>${t.targetId?esc(activeBeamTextFor(t.targetId)||beamEtaById(t.targetId)):""}</b>
+  · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min), calculado da posição atual; o domo acompanha a tropa</span></p>
   <div style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
   <b>🛡️ Enviar apoio de tropas</b>
   <span class="small grey">— de ${esc(home?home.name:"sua aldeia")} para o destino dela
@@ -8933,7 +8953,10 @@ function startAnim(){
   if(now-APOIO.lastFrame<80)return;
   APOIO.lastFrame=now;drawApoioOverlay();syncTroopMarkers()};
  APOIO.raf=requestAnimationFrame(loop)}
-setInterval(()=>{if(view.screen==="leader")refreshPanel();
+setInterval(()=>{if(view.screen==="leader"||$id("apoioModal"))refreshPanel();
+ const te=$id("troopBeamEta");
+ if(te&&te.dataset.target){const txt=activeBeamTextFor(te.dataset.target)||beamEtaById(te.dataset.target);
+  if(txt)te.querySelector("b").textContent=txt}
  if(view.screen==="map"&&state){syncTroopMarkers();drawApoioOverlay()}},1000);
 })();
 
