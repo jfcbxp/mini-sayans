@@ -160,7 +160,16 @@ td,th{overflow-wrap:break-word}
  .ovCards td:last-child{border-bottom:none}
  .ovCards td:first-child{font-size:13px;background:#e9d8a8}
 }
+#bootLoading{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 0,#5a3a22,#2b1a0c 75%);color:#f7edcb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;transition:opacity .35s}
+#bootLoading .blTitle{font:700 34px Georgia,serif;letter-spacing:2px;color:#ffe9a8}
+#bootLoading .blSub{font-size:14px;color:#e9d8a8}
+#bootLoading .blBar{width:min(320px,80vw);height:14px;border:2px solid #d9c48d;border-radius:8px;overflow:hidden;background:#1e1208}
+#bootLoading .blFill{height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#8a5a30,#e0aa4e);animation:blSlide 1.1s ease-in-out infinite alternate}
+@keyframes blSlide{from{margin-left:0}to{margin-left:60%}}
+#bootLoading .blSpin{width:44px;height:44px;border-radius:50%;border:5px solid #8a6a3b;border-top-color:#ffe9a8;animation:blRot .8s linear infinite}
+@keyframes blRot{to{transform:rotate(360deg)}}
 </style></head><body>
+<div id="bootLoading"><div class="blTitle">🏯 Império Shinobi</div><div class="blSpin"></div><div class="blSub">Carregando o mundo…</div><div class="blBar"><div class="blFill"></div></div></div>
 <div id="top"><div class="in">
 <span id="logo">Império Shinobi</span>
 <span id="nav" style="display:none">
@@ -3920,7 +3929,8 @@ async function callRpc(name,args){
   throw e;}
 }
 function showErr(id,e){const el=$(id);if(el){el.textContent=e.message||e;el.style.display="block"}}
-function renderAuth(){
+function hideBootLoading(){const el=document.getElementById("bootLoading");if(!el||el.dataset.done)return;el.dataset.done="1";requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),380)}))}
+function renderAuth(){hideBootLoading();
  $("nav").style.display="none";$("resbar").style.display="none";$("vilName").textContent="";
  const login=authMode==="login";
  $("app").innerHTML=`<div class="panel login"><div class="ph">Império Shinobi — Mundo 1 (fechado, só convidados)</div><div class="pb">
@@ -3984,7 +3994,7 @@ async function enterWorld(){
  await refreshRevealed();
  render();
 }
-function renderJoin(e){
+function renderJoin(e){hideBootLoading();
  const p=pendingInvite||{};
  $("nav").style.display="none";$("resbar").style.display="none";
  $("app").innerHTML=`<div class="panel login"><div class="ph">Entrar no Mundo 1</div><div class="pb">
@@ -3996,7 +4006,7 @@ function renderJoin(e){
  <div class="err" id="authErr" style="display:block">${esc(e.message||e)}</div>
  </div></div>`;
 }
-function renderRefound(){
+function renderRefound(){hideBootLoading();
  $("nav").style.display="none";$("resbar").style.display="none";
  const inat=state.account&&state.account.abandoned_ms;
  $("app").innerHTML=`<div class="panel login"><div class="ph">🏯 ${inat?"Suas aldeias viraram abandonadas":"Sua última aldeia foi conquistada"}</div><div class="pb">
@@ -4060,7 +4070,7 @@ function resNow(v){
 }
 function render(){
  if(!state)return;
- return preserving(()=>renderInner());}
+ const r=preserving(()=>renderInner());hideBootLoading();return r;}
 function renderInner(){
  const v=village(),d=v.data,res=resNow(v);
  $("vilName").innerHTML=`<select id="vilSel" title="Aldeia ativa" onchange="switchVillage(+this.value,false)">${
@@ -6877,6 +6887,7 @@ function demoRpc(name,args){
  "renderRanking","renderProfile","renderAuth"].forEach(n=>{
   const orig=window[n];if(typeof orig==="function")
    window[n]=function(){return preserving(()=>orig.apply(this,arguments))};});
+setTimeout(hideBootLoading,20000);
 (async function boot(){
  if(DEMO){session={access_token:"demo"};await enterWorld();
   const s=new URLSearchParams(location.search).get("tela");
