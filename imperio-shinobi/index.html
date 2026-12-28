@@ -3700,7 +3700,9 @@ const BONUS={wood:"⭐ +30% produção de madeira",clay:"⭐ +30% produção de 
  iron:"⭐ +30% produção de ferro",all:"⭐ +10% produção de todos os recursos"};
 function bonusFactor(v,i){const b=v&&v.data&&v.data.bonus;
  return b==="all"?1.10:b===["wood","clay","iron"][i]?1.30:1}
-function domeResBonus(v){const now=Date.now();const sup=((typeof state!=="undefined"&&state&&state.hokage_supports)||[]).find(x=>x.target_kind==="village"&&x.target_v===v.id&&x.arrive_ms<=now&&x.expires_ms>now);return sup?1+(sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1))):1}
+function domeSupport(v){const now=Date.now();return ((typeof state!=="undefined"&&state&&state.hokage_supports)||[]).find(x=>x.target_kind==="village"&&String(x.target_v)===String(v.id)&&x.expires_ms>now)||null}
+function domeResBonus(v){const sup=domeSupport(v);return sup&&sup.arrive_ms<=Date.now()?1+(sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1))):1}
+function domeBadgeHtml(v){const sup=domeSupport(v);if(!sup)return"";const now=Date.now();const res=Math.round((sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1)))*100);const who=sup.owner_name?" de "+esc(sup.owner_name):"";return now<sup.arrive_ms?`<span class="bonusBadge" title="O buff de recursos começa quando o feixe chegar e o domo fechar">🌌 Feixe${who} a caminho — chega em <b data-end="${sup.arrive_ms}">${dur((sup.arrive_ms-now)/1000)}</b> · 🌾 +${res}% nos 3 recursos</span>`:`<span class="bonusBadge" title="Produção por hora acima já inclui este buff; o servidor credita o extra a cada 30s">🌾 Domo${who} ativo: <b>+${res}% nos 3 recursos</b> · restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></span>`}
 function beamEtaSecForMarch(m){const now=nowMs();
  if(!state||!state.leader||!m||m.from_x==null||m.to_x==null)return null;
  const o=(state.villages||[]).find(v=>v.id===state.leader.home_v)||(state.villages||[])[0];
@@ -4132,6 +4134,7 @@ function renderInner(){
  ${resHtml("🧱",res[1],cap(d.b.warehouse||0),prodBonus(v,1))}
  ${resHtml("⛏️",res[2],cap(d.b.warehouse||0),prodBonus(v,2))}
  ${popHtml(v)}
+ ${domeBadgeHtml(v)}
  ${d.bonus?`<span class="bonusBadge" title="Aldeia bônus: o bônus fica mesmo depois de conquistada">${BONUS[d.bonus]||"⭐ Bônus"}</span>`:""}
  ${ph.nightBonus?`<span class="nightBadge" title="Ataques que chegam entre 00:00 e 08:00 (Belém) enfrentam defesa +100% em aldeia de jogador">🌙 Bônus noturno ativo: defesa +100% até 08:00</span>`:""}
  <span style="margin-left:auto" class="small">${ph.icon} ${ph.label} · Servidor (Belém): <b id="srvClock"></b></span>`;
