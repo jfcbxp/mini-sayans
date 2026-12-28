@@ -5,10 +5,20 @@
 <h1>⚔️ Duelo de Hokages — preview vs bot</h1>
 <p>Arena, cenário, HUD e efeitos reais do Mini Guerreiros web; personagem ninja pintado.
 Mover WASD/setas ou joystick · J soco · K jutsu Fogo · L jutsu Raio · Shift substituição por tronco ·
-H defesa · segurar C carrega chakra com selo de mão. Disputa de jutsu: segure o jutsu; Fogo vence Vento.</p>
+H defesa · segurar C carrega chakra com selo de mão · L = botão extra (2º elemento no Ninjutsu; Taijutsu/Genjutsu na especialidade, toque/metade/completo).</p>
 <button onclick="duelChallenge('Rival')" style="font-size:18px;padding:12px">⚔️ Desafiar Hokage</button>
 <button onclick="duelDemo()" style="font-size:18px;padding:12px">▶ Lutar vs bot</button>
 <p>Elemento 1: <span id="el1"></span> Elemento 2: <span id="el2"></span> Bot: <span id="elb"></span></p>
+<p>Especialidade sua:
+<button onclick="window.__previewSpec=null">Ninjutsu (2º elemento)</button>
+<button onclick="window.__previewSpec='taijutsu'">🥋 Taijutsu</button>
+<button onclick="window.__previewSpec='genjutsu'">👁️ Genjutsu</button>
+· Bot:
+<button onclick="window.__previewBotSpec=null">Ninjutsu</button>
+<button onclick="window.__previewBotSpec='taijutsu'">🥋 Taijutsu</button>
+<button onclick="window.__previewBotSpec='genjutsu'">👁️ Genjutsu</button></p>
+<p>Tai: Dash+Combo → Furacão → Portões (100%: força ×3, velocidade ×3, dano no chão constante, vida drenando).
+Gen: Olhar (próximo jutsu erra) → Corvos (verdadeiro invisível só pro inimigo até atacar + 3 clones) → Mundo Ilusório (100%: preso, dano mental, segure defesa p/ quebrar).</p>
 <p>Olho: <button onclick="window.__previewEye=null;this.blur()">Sem olho</button>
 <button onclick="window.__previewEye='sharingan'">🔴 Sharingan</button>
 <button onclick="window.__previewEye='byakugan'">⚪ Byakugan</button>
@@ -109,6 +119,9 @@ const JNAME={fogo:["","Bola de Fogo","Grande Bola de Fogo","Explosão de Fogo"],
  raio:["","Chidori","Pássaro Elétrico","Kirin"],
  vento:["","Lâmina de Vento","Oodama Rasengan","Rasenshuriken"],
  terra:["","Espinhos de Terra","Pedras Arremessadas","Erupção de Areia"]};
+const SPEC={taijutsu:{n:"Taijutsu",c:"#8be04e",names:["","Dash + Combo","Furacão de Konoha","Portões Abertos"]},
+ genjutsu:{n:"Genjutsu",c:"#b06bff",names:["","Olhar Ilusório","Corvos Ilusórios","Mundo Ilusório"]}};
+const specOf=l=>l&&(l.specialty==="taijutsu"||l.specialty==="genjutsu")?l.specialty:null;
 const BEATS={fogo:"vento",vento:"raio",raio:"terra",terra:"agua",agua:"fogo"};
 const adv=(a,b)=>BEATS[a]===b?1.35:BEATS[b]===a?0.74:1;
 let D=null;
@@ -167,6 +180,8 @@ function drawJutsu(g,el,x,y,dir,scale,alpha,lvl){drawPackFx(g,el,"bolt",x,y,dir,
 window.duelDemo=function(){const m=document.getElementById("duelModal");if(m)m.remove();
  const duelMyLeader=(typeof state!=="undefined"&&state)?state.leader:null;
  startArena({host:true,mode:"friendly",myEl:window.__previewEls||leaderEls(duelMyLeader),oppEl:window.__previewBotEl||["vento"],bot:true,
+  mySpec:window.__previewSpec!==undefined?window.__previewSpec:specOf(duelMyLeader),
+  oppSpec:window.__previewBotSpec||null,
   oppName:"Hokage rival (bot)",myName:(duelMyLeader&&duelMyLeader.name)||"Você",
   myApp:appOf(duelMyLeader),
   oppApp:{preset:window.__previewOppPreset||"preset7"},myEye:window.__previewEye||null,oppEye:null})};
@@ -240,7 +255,7 @@ setInterval(duelPollInvites,8000);
 function duelWait(id,host,mode,oppLeader){
  const me=duelMyLeader();
  startArena({host,mode,bot:false,duelId:id,
-  myEl:leaderEls(me),oppEl:leaderEls(oppLeader),
+  myEl:leaderEls(me),oppEl:leaderEls(oppLeader),mySpec:specOf(me),oppSpec:specOf(oppLeader),
   myName:(me&&me.name)||"Você",
   oppName:(oppLeader&&oppLeader.name)||"Hokage rival",
   myApp:appOf(me),oppApp:appOf(oppLeader),
@@ -394,7 +409,8 @@ function drawParticles(g){particles.forEach(p=>{const a=1-p.t/p.life;g.save();g.
  else if(p.kind==="smoke"){g.fillStyle="rgba(120,110,95,.4)";g.beginPath();g.arc(p.x,p.y,p.r*(1+p.t),0,7);g.fill()}
  else{g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
  g.restore()})}
-function fighter(x,els,name,app){return{x,y:500,vx:0,vy:0,hp:100,chakra:60,els,name,app,
+function fighter(x,els,name,app,spec){return{x,y:500,vx:0,vy:0,hp:100,chakra:60,els,name,app,spec:spec||null,
+ gatesT:0,gatesTick:0,exhaustT:0,dash:null,spinT:0,spinHit:false,invisT:0,genMark:0,genLock:0,
  face:x<800?1:-1,faceY:0,kx:0,ky:0,speed:0,running:false,waterAt:0,dragX:undefined,dragY:0,cd:0,subCd:0,charge:0,eye:null,eyeT:0,eyeCd:0,hand:null,eyeFx:0,jCharge:0,jIdx:null,punchT:0,hurt:0,downT:0,log:null,
  anim:0,moving:false,guarding:false,castT:0,castEl:null}}
 const DUEL_CSS=`
@@ -462,10 +478,10 @@ function startArena(o){
  const elName=els=>els.map(e=>EL[e].n).join(" + ");
  wrap.innerHTML=`<style>${DUEL_CSS}</style><canvas id="duelCv"></canvas>
  <div id="duelHud">
-  <div class="duelStats" id="duelStatsMe"><div class="duelName"><span>👑 ${o.myName||"Você"}</span><span class="duelEl">${elName(o.myEl)}</span></div>
+  <div class="duelStats" id="duelStatsMe"><div class="duelName"><span>👑 ${o.myName||"Você"}</span><span class="duelEl">${elName(o.myEl)}${o.mySpec?" · "+SPEC[o.mySpec].n:""}</span></div>
    <div class="duelBar"><div class="duelHp" id="duelHpMe"></div><span id="duelHpMeT"></span></div>
    <div class="duelBar"><div class="duelCk" id="duelCkMe"></div><span id="duelCkMeT"></span></div></div>
-  <div class="duelStats" id="duelStatsOpp"><div class="duelName"><span>👑 ${o.oppName||"Rival"}</span><span class="duelEl">${elName(o.oppEl)}</span></div>
+  <div class="duelStats" id="duelStatsOpp"><div class="duelName"><span>👑 ${o.oppName||"Rival"}</span><span class="duelEl">${elName(o.oppEl)}${o.oppSpec?" · "+SPEC[o.oppSpec].n:""}</span></div>
    <div class="duelBar"><div class="duelHp" id="duelHpOpp"></div><span id="duelHpOppT"></span></div>
    <div class="duelBar"><div class="duelCk" id="duelCkOpp"></div><span id="duelCkOppT"></span></div></div>
   <div id="duelClash"><div id="duelClashTitle">⚡ DISPUTA DE JUTSU ⚡</div>
@@ -481,13 +497,13 @@ function startArena(o){
   <button class="duelBtn" id="duelBtnPunch" data-k="punch"><svg viewBox="0 0 24 24"><path d="M7 11V6.5A1.5 1.5 0 0 1 10 6V5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 1.5V14a7 7 0 0 1-7 7h-.6A6.4 6.4 0 0 1 6 15.6L4.2 12a1.8 1.8 0 0 1 2.8-1z"/></svg><span>SOCO</span></button>
   <button class="duelBtn" id="duelBtnJ1" data-k="j1"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="4"/><path d="M10 9.5 22 7v3.2L11.5 12 22 13.8V17L10 14.5z"/></svg><span>JUTSU ${EL[o.myEl[0]].n.toUpperCase()}</span></button>
   ${o.myEye?`<button class="duelBtn" id="duelBtnEye" data-k="eye" style="background:radial-gradient(circle at 35% 30%,${o.myEye==="sharingan"?"#ff8a8a,#7a0d0d":"#ffffff,#7a8a99"} 72%)">${o.myEye==="sharingan"?"🔴":"⚪"}<span>${o.myEye==="sharingan"?"SHARINGAN":"BYAKUGAN"}</span></button>`:""}
-  ${o.myEl[1]?`<button class="duelBtn" id="duelBtnJ2" data-k="j2"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="4"/><path d="M10 9.5 22 7v3.2L11.5 12 22 13.8V17L10 14.5z"/></svg><span>JUTSU ${EL[o.myEl[1]].n.toUpperCase()}</span></button>`:""}
+  ${o.mySpec?`<button class="duelBtn" id="duelBtnJ2" data-k="j2" style="background:radial-gradient(circle at 35% 30%,${o.mySpec==="taijutsu"?"#c6f29a,#2e7d32":"#e3c8ff,#5e1a9e"} 72%)">${o.mySpec==="taijutsu"?"🥋":"👁️"}<span>${SPEC[o.mySpec].n.toUpperCase()}</span></button>`:o.myEl[1]?`<button class="duelBtn" id="duelBtnJ2" data-k="j2"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="4"/><path d="M10 9.5 22 7v3.2L11.5 12 22 13.8V17L10 14.5z"/></svg><span>JUTSU ${EL[o.myEl[1]].n.toUpperCase()}</span></button>`:""}
  </div>`;
  document.body.appendChild(wrap);
  D={...o,wrap,cv:wrap.querySelector("#duelCv"),keys:{},touch:{},joy:{x:0,y:0},
-  oppInput:{},beams:[],smokeFx:[],kirins:[],kirinFx:[],specials:[],nv3Fx:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
-  me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp),{eye:o.myEye||null}),
-  opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp),{eye:o.oppEye||null})};
+  oppInput:{},beams:[],smokeFx:[],clones:[],kirins:[],kirinFx:[],specials:[],nv3Fx:[],handClash:null,boomFx:[],fxTexts:[],over:false,t:0,
+  me:Object.assign(fighter(o.host?420:1180,o.myEl,o.myName||"Você",o.myApp,o.mySpec),{eye:o.myEye||null}),
+  opp:Object.assign(fighter(o.host?1180:420,o.oppEl,o.oppName||"Rival",o.oppApp,o.oppSpec),{eye:o.oppEye||null})};
  window.__duel=D;trailCv=null;waterFx=[];particles=[];dynCraters=[];groundFx=[];TREES.forEach(t=>{t.dead=false;t.burn=0;t.wet=0;t.charred=false});ROCKS.forEach(r=>r.dead=false);BUSHES.forEach(b=>{b.dead=false;b.burn=0;b.wet=0});
  wrap.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k;
   const on=e=>{e.preventDefault();audio();D.touch[k]=true;b.classList.add("held")};
@@ -526,6 +542,19 @@ function inputOf(){const k=D.keys,t=D.touch,j=D.joy;return{
  punch:k.j||t.punch,j1:k.k||t.j1,j2:k.l||t.j2,sub:k.f||t.sub,run:k.shift,analog:Math.hypot(j.x,j.y)>.05&&!k.a&&!k.d&&!k.w&&!k.s,
  guard:k.h||t.guard,eye:k.e||t.eye,charge:k.c||k.l===false&&t.charge||t.charge}}
 function botInput(){const m=D.me,o=D.opp,d=m.x-o.x,inp={};
+ /* Gen Nv2: bot NÃO enxerga o verdadeiro invisível — persegue clones */
+ if(m.invisT>0){const cs=(D.clones||[]).filter(c=>c.owner==="me"&&!c.dead);
+  if(cs.length){const c=cs.reduce((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)<Math.hypot(b.x-o.x,b.y-o.y)?a:b);
+   if(Math.abs(c.x-o.x)>90)inp[c.x>o.x?"right":"left"]=true;
+   if(Math.abs(c.y-o.y)>50)inp[c.y>o.y?"down":"up"]=true;
+   if(Math.hypot(c.x-o.x,c.y-o.y)<105&&Math.random()<.1)inp.punch=true;}
+  if(o.chakra<25)inp.charge=true;return inp}
+ /* bot usa a especialidade: segura p/ carregar nível variado */
+ if(o.spec&&o.jIdx===2){const want=D.botSpecLvl||1;
+  if(o.jCharge<(want===3?.98:want===2?.45:.02))inp.j2=true;return inp}
+ if(o.spec&&o.cd<=0&&o.genLock<=0&&Math.random()<.006){
+  const lvl=o.chakra>=100&&Math.random()<.5?3:o.chakra>=30?2:1;
+  if(o.chakra>=[0,15,30,100][lvl]){D.botSpecLvl=lvl;inp.j2=true;return inp}}
  if(Math.abs(d)>260)inp[d>0?"right":"left"]=true;
  else if(Math.abs(d)<110)inp.punch=Math.random()<.08;
  if(Math.abs(o.y-m.y)>60)inp[m.y>o.y?"down":"up"]=true;
@@ -559,7 +588,62 @@ function applyHit(foe,dmg,dir,power){ /* defesa igual Mini: HP não cai, chakra 
  knock(foe,dir,power,false);
  D.fxTexts.push({x:foe.x+(Math.random()-.5)*30,y:foe.y-112,txt:"-"+Math.round(dmg),t:0});
  return true}
+const dmgMul=f=>(f.gatesT>0?3:1)*(f.eye==="byakugan"&&f.eyeT>0?2:1);
+function reveal(f){if(f.invisT>0){f.invisT=0;
+  if(D.smokeFx)D.smokeFx.push({x:f.x,y:f.y,row:2,t:0,dur:.7,size:260});
+  D.fxTexts.push({x:f.x,y:f.y-150,txt:"REVELOU-SE!",t:0})}}
+function castSpec(f,foe,lvl){const spec=f.spec;if(!spec||f.cd>0)return;
+ const cost=lvl===3?100:[0,15,30][lvl];
+ if(f.chakra<cost){if(lvl===3)D.fxTexts.push({x:f.x,y:f.y-150,txt:SPEC[spec].names[3].toUpperCase()+" EXIGE 100% DE CHAKRA!",t:0});return}
+ reveal(f); /* atacar quebra a invisibilidade (João) */
+ if(f.genMark>0){f.genMark=0;f.chakra-=cost;f.cd=.8;f.castT=.4;
+  D.fxTexts.push({x:f.x,y:f.y-160,txt:"ERROU! (OLHAR ILUSÓRIO)",t:0});return}
+ f.chakra-=cost;f.cd=.8;f.castT=.5;f.castEl=spec;f.castLvl=lvl;sfxCast(spec==="taijutsu"?"vento":"agua",lvl);
+ D.fxTexts.push({x:f.x,y:f.y-160,txt:SPEC[spec].names[lvl]+"!",t:0});
+ if(spec==="taijutsu"){
+  if(lvl===1){const dx=foe.x-f.x,dy=foe.y-f.y,d=Math.max(1,Math.hypot(dx,dy));
+   f.dash={t:.30,hit:false,ux:dx/d,uy:dy/d};f.face=dx>=0?1:-1;f.faceY=0;
+   for(let i=0;i<14;i++)particles.push({kind:"shard",x:f.x,y:f.y-50+(Math.random()-.5)*70,
+    vx:-f.face*(200+Math.random()*260),vy:(Math.random()-.5)*40,t:0,life:.28,c:"#dff6c8",r:2.4});}
+  else if(lvl===2){f.spinT=.85;f.spinHit=false;
+   destroyAt(f.x,f.y+4,175);addCrater(f.x,f.y+4,86);spawnGround(f.x,f.y+4,1.7);
+   D.shake=Math.max(D.shake,8);sfxNoise(.7,900,"bandpass",.3)}
+  else{/* Portões (João): 3x forte, 3x rápido, dano no chão constante,
+     drenando a vida aos poucos. 10s ou até HP 5 (exaustão). */
+   f.gatesT=10;f.gatesTick=0;f.exhaustT=0;D.shake=Math.max(D.shake,14);D.hitstop=Math.max(D.hitstop||0,.16);
+   addCrater(f.x,f.y+4,150);spawnGround(f.x,f.y+4,3.2);destroyAt(f.x,f.y+4,210);
+   stampColor(f.x,f.y+6,420,"rgba(30,60,16,.75)");sfxNoise(1,240,"lowpass",.5);sfxHit(1800);
+   D.fxTexts.push({x:f.x,y:f.y-196,txt:"PORTÕES ABERTOS! FORÇA ×3 · VELOCIDADE ×3",t:0})}
+  return}
+ /* Genjutsu: ilusão, não projétil */
+ if(lvl===1){foe.genMark=7;
+  D.fxTexts.push({x:foe.x,y:foe.y-176,txt:"👁️ OLHAR ILUSÓRIO: PRÓXIMO JUTSU ERRA!",t:0});
+  if(D.smokeFx)D.smokeFx.push({x:foe.x,y:foe.y,row:2,t:0,dur:.7,size:230})}
+ else if(lvl===2){/* Corvos: verdadeiro invisível SÓ pro inimigo até atacar */
+  f.invisT=999; /* sem teto de tempo: cai ao atacar; drena chakra devagar */
+  D.clones=(D.clones||[]).filter(c=>c.owner!==(f===D.me?"me":"opp"));
+  for(let i=0;i<3;i++){const a=i/3*6.28+.6;
+   D.clones.push({owner:f===D.me?"me":"opp",x:Math.max(60,Math.min(WORLD.w-60,f.x+Math.cos(a)*190)),
+    y:Math.max(110,Math.min(WORLD.h-60,f.y+Math.sin(a)*120)),face:f.face,app:f.app,
+    t:0,seed:Math.random()*10,dead:false})}
+  if(D.smokeFx){D.smokeFx.push({x:f.x,y:f.y,row:2,t:0,dur:.85,size:330});
+   D.clones.forEach(c=>D.smokeFx.push({x:c.x,y:c.y,row:2,t:0,dur:.7,size:250}))}
+  D.fxTexts.push({x:f.x,y:f.y-196,txt:"CORVOS! O VERDADEIRO SUMIU…",t:0})}
+ else{/* Mundo Ilusório: preso, dano mental, sem cratera */
+  foe.genLock=2.5;foe.hand=null;foe.jIdx=null;foe.jCharge=0;
+  D.fxTexts.push({x:foe.x,y:foe.y-210,txt:"MUNDO ILUSÓRIO! PRESO!",t:0});
+  if(D.smokeFx)D.smokeFx.push({x:foe.x,y:foe.y,row:2,t:0,dur:1,size:420});
+  D.shake=Math.max(D.shake,7);sfxNoise(.9,1400,"bandpass",.32)}}
 function cast(f,foe,idx,lvl){const el=f.els[idx];lvl=lvl||1;
+ reveal(f); /* atacar quebra a invisibilidade */
+ if(f.genMark>0){const cost0=lvl===3?100:[0,15,30][lvl];
+  if(f.chakra>=cost0){f.genMark=0;f.chakra-=cost0;f.cd=.8;f.castT=.45;f.castEl=el;f.castLvl=lvl;
+   D.fxTexts.push({x:f.x,y:f.y-160,txt:"ERROU! (OLHAR ILUSÓRIO)",t:0});
+   /* projétil sai torto, longe do alvo */
+   if(lvl<3&&!((el==="raio"&&lvl===1)||(el==="vento"&&lvl===2)))
+    D.beams.push({x:f.x+f.face*44,y:f.y-260,dir:f.face,el,owner:f===D.me?"me":"opp",
+     power:lvl,lvl,adv:1,spd:560,miss:true});
+   return}}
  const kirin=el==="raio"&&lvl===3; /* Kirin: mão pra cima, raio na cabeça do inimigo */
  const cost=lvl===3?100:[0,15,30][lvl]; /* TODO Nv3 consome 100% do chakra (João) */
  if(!el||f.cd>0)return;
@@ -569,16 +653,49 @@ function cast(f,foe,idx,lvl){const el=f.els[idx];lvl=lvl||1;
  if(el==="vento"&&lvl===3){f.castT=.55; /* João: dispara Rasengan comum, só ao atingir
     muda p/ Rasenshuriken (animação NTSD do impacto), igual anime */
   D.beams.push({x:f.x+f.face*46,y:f.y-56,dir:f.face,el,owner:f===D.me?"me":"opp",
-   power:3,lvl:3,rasengan:true,adv:adv(el,foe.els[0]),spd:600});return}
+   power:3,lvl:3,rasengan:true,adv:adv(el,foe.els[0]),spd:600,gm:dmgMul(f)});return}
  if(lvl===3){f.castT=.85; /* TODO Nv3: especial nasce NO ALVO (João) — fogo é explosão, não projétil indo; igual Kirin */
-  D.specials.push({el,x:foe.x,y:foe.y,t:.6,owner:f===D.me?"me":"opp",adv:adv(el,foe.els[0]),dir:foe.x>=f.x?1:-1});
+  D.specials.push({el,x:foe.x,y:foe.y,t:.6,owner:f===D.me?"me":"opp",adv:adv(el,foe.els[0]),dir:foe.x>=f.x?1:-1,gm:dmgMul(f),lock:foe.invisT>0?{x:foe.x,y:foe.y}:null});
   D.fxTexts.push({x:foe.x,y:foe.y-210,txt:JNAME[el][3].toUpperCase()+"!",t:0});return}
  if((el==="raio"&&lvl===1)||(el==="vento"&&lvl===2)){f.hand={el,lvl,t:7};return} /* só Chidori e Oodama na mão; resto projétil NTSD distinto */
  D.beams.push({x:f.x+f.face*44,y:f.y-52,dir:f.face,el,owner:f===D.me?"me":"opp",
   power:lvl,lvl,adv:adv(el,foe.els[0]),
   spd:el==="raio"?920:el==="vento"?560:[0,640,520,430][lvl]})}
+function ghostDash(f){particles.push({kind:"smoke",x:f.x-f.face*16,y:f.y-24,
+ vx:-f.face*60,vy:-8,t:0,life:.34,r:15})}
 function stepF(f,foe,inp,dt){
  f.cd-=dt;f.subCd-=dt;f.eyeCd-=dt;if(f.eyeFx>0)f.eyeFx-=dt;
+ if(f.genMark>0)f.genMark-=dt;
+ if(f.invisT>0){f.chakra=Math.max(0,f.chakra-2.2*dt); /* invisível drena chakra */
+  if(f.chakra<=0){f.invisT=0;D.fxTexts.push({x:f.x,y:f.y-150,txt:"SEM CHAKRA: REVELOU-SE!",t:0})}}
+ if(f.gatesT>0){f.gatesT-=dt;f.hp-=2.4*dt; /* Portões drenam a vida */
+  f.gatesTick-=dt;
+  if(f.gatesTick<=0){f.gatesTick=.13; /* dano no chão constante */
+   if(!inLake(f.x,f.y,0)){stampTrail(f.x,f.y+4,SC.cracked,86,.9);
+    stampColor(f.x,f.y+6,120,"rgba(24,48,14,.55)");destroyAt(f.x,f.y+4,92);
+    if(Math.random()<.55)spawnGround(f.x,f.y+4,1.15);
+    if(Math.random()<.3)addCrater(f.x+(Math.random()-.5)*70,f.y+8,44)}
+   for(let i=0;i<3;i++)particles.push({kind:"shard",x:f.x+(Math.random()-.5)*56,
+    y:f.y-6,vx:(Math.random()-.5)*90,vy:-190-Math.random()*190,t:0,life:.42,
+    c:["#8be04e","#ff5a3c","#ffe9a8"][i%3],r:3})}
+  if(f.hp<=5||f.gatesT<=0){f.hp=Math.max(5,f.hp);f.gatesT=0;f.exhaustT=2.2;
+   D.fxTexts.push({x:f.x,y:f.y-170,txt:"PORTÕES FECHARAM — EXAUSTO!",t:0})}}
+ if(f.exhaustT>0)f.exhaustT-=dt;
+ if(f.spinT>0){f.spinT-=dt;
+  if(!f.spinHit&&Math.hypot(foe.x-f.x,foe.y-f.y)<205){f.spinHit=true;
+   const dir=foe.x>=f.x?1:-1;
+   applyHit(foe,19*dmgMul(f),dir,1050);foe.ky+=(foe.y-f.y)*3.2;
+   D.fxTexts.push({x:foe.x,y:foe.y-150,txt:"FURACÃO!",t:0})}
+  if(Math.random()<.8)particles.push({kind:"shard",x:f.x+(Math.random()-.5)*210,
+   y:f.y-Math.random()*110,vx:(Math.random()-.5)*520,vy:-120-Math.random()*160,
+   t:0,life:.4,c:["#c6f29a","#8be04e","#fff"][Math.random()*3|0],r:3})}
+ if(f.genLock>0){f.genLock-=dt;f.hp-=12*dt; /* dano mental do Mundo Ilusório */
+  f.vx*=.8;f.vy*=.8;f.moving=false;f.guarding=false;
+  /* quebra: segurar defesa/tronco/chakra gastando chakra acelera a saída */
+  if((inp.guard||inp.sub||inp.charge)&&f.chakra>0){
+   f.chakra=Math.max(0,f.chakra-22*dt);f.genLock-=dt*1.6;
+   if(Math.random()<.3)D.fxTexts.push({x:f.x,y:f.y-150,txt:"QUEBRANDO O GENJUTSU…",t:0})}
+  return}
  if(f.hand&&!D.handClash){f.hand.t-=dt;
   if(f.hand.el==="raio"){f.chakra=Math.max(0,f.chakra-(4+2*f.hand.lvl)*dt); /* Chidori consome chakra contínuo */
    if(f.chakra<=0)f.hand=null}
@@ -595,7 +712,9 @@ function stepF(f,foe,inp,dt){
  if(m>.12&&!inp.charge&&f.jIdx==null&&f.downT<=0&&!D.handClash){const mm=Math.min(1,m);
   sp=inp.analog?(mm<.85?225*mm:191+(mm-.85)*860):(inp.run?308*Math.max(.75,mm):175*mm);
   if(f.guarding)sp*=.34;
-  if(f.hand&&f.hand.el==="raio")sp*=1.45} /* Chidori: bem mais rápido */
+  if(f.hand&&f.hand.el==="raio")sp*=1.45; /* Chidori: bem mais rápido */
+  if(f.gatesT>0)sp*=3; /* Portões: 3x mais rápido (João) */
+  if(f.exhaustT>0)sp*=.45}
  f.speed=sp;f.running=sp>208;
  const tvx=m>0?mx/m*sp:0,tvy=m>0?my/m*sp:0;
  const acc=sp>0?1-Math.pow(.0001,dt):1-Math.pow(.000001,dt); /* acelera rápido, freia com peso */
@@ -605,6 +724,15 @@ function stepF(f,foe,inp,dt){
  const px0=f.x,py0=f.y;
  f.x=Math.max(50,Math.min(WORLD.w-50,f.x+(f.vx+f.kx)*dt));
  f.y=Math.max(90,Math.min(WORLD.h-40,f.y+(f.vy+f.ky)*dt));
+ if(f.dash){f.dash.t-=dt;const dsp=980*(f.gatesT>0?1.6:1);
+  f.x=Math.max(50,Math.min(WORLD.w-50,f.x+f.dash.ux*dsp*dt));
+  f.y=Math.max(90,Math.min(WORLD.h-40,f.y+f.dash.uy*dsp*dt));
+  f.moving=true;f.running=true;f.anim+=dsp*dt;
+  if(Math.random()<.85)ghostDash(f);
+  if(!f.dash.hit&&Math.hypot(foe.x-f.x,foe.y-f.y)<96){f.dash.hit=true;
+   applyHit(foe,13*dmgMul(f),f.dash.ux>=0?1:-1,900);foe.ky+=(foe.y-f.y)*2.4;
+   D.fxTexts.push({x:foe.x,y:foe.y-150,txt:"COMBO!",t:0});sfxPunch(true)}
+  if(f.dash.t<=0)f.dash=null}
  if(f.hand&&f.hand.el==="raio"&&f.moving){ /* rastro NTSD: sprite ground rasgando + faísca */
   if(inLake(f.x,f.y,0)){if(D.t-f.waterAt>.08){f.waterAt=D.t;disturbWater(f.x,f.y+6,.85,Math.atan2(f.vy,f.vx))}}
   else{destroyAt(f.x,f.y+4,30);
@@ -645,19 +773,25 @@ function stepF(f,foe,inp,dt){
  else if(m>.12){if(Math.abs(mx)>.25)f.face=mx>0?1:-1;
    f.faceY=Math.abs(my)>Math.abs(mx)?Math.sign(my):0}
  /* parado/carregando: mantém última direção (selo frente/costas/lado) */
- if(inp.punch&&f.cd<=0&&!f.guarding&&f.downT<=0&&!D.handClash){f.cd=.45;f.punchT=.22;sfxPunch(false);
+ if(inp.punch&&f.cd<=0&&!f.guarding&&f.downT<=0&&!D.handClash){f.cd=.45;f.punchT=.22;sfxPunch(false);reveal(f);
   const pdx=(foe.x-f.x)*f.face;
-  if(pdx>6&&pdx<88&&Math.abs(foe.y-f.y)<52&&foe.subCd<4.2){
+  const cloneHit=(D.clones||[]).find(c=>!c.dead&&c.owner!==(f===D.me?"me":"opp")&&
+   (c.x-f.x)*f.face>6&&(c.x-f.x)*f.face<96&&Math.abs(c.y-f.y)<56);
+  if(cloneHit){cloneHit.dead=true;
+   if(D.smokeFx)D.smokeFx.push({x:cloneHit.x,y:cloneHit.y,row:2,t:0,dur:.65,size:240});
+   D.fxTexts.push({x:cloneHit.x,y:cloneHit.y-130,txt:"ILUSÃO!",t:0});sfxPunch(true)}
+  else if(pdx>6&&pdx<88&&Math.abs(foe.y-f.y)<52&&foe.subCd<4.2){
    const wasGuard=foe.guarding;
-   applyHit(foe,7*(f.eye==="byakugan"&&f.eyeT>0?2:1),f.face,560);foe.ky+=(foe.y-f.y)*2;
+   applyHit(foe,7*dmgMul(f),f.face,560*(f.gatesT>0?1.9:1));foe.ky+=(foe.y-f.y)*2;
    if(wasGuard){f.kx-=f.face*230;f.hurt=Math.max(f.hurt,.14)}sfxPunch(true)}}
- const jIn=inp.j1?0:inp.j2?1:null;
+ const jIn=inp.j1?0:inp.j2?(f.spec?2:1):null;
  const inClash=!!D.handClash;
  if(inClash){f.jIdx=null;f.jCharge=0;if(f.charge>0&&!inp.charge)f.charge=0}
- else if(jIn!=null&&!f.hitLock&&f.els[jIn]&&f.downT<=0&&!f.guarding){if(f.jIdx!==jIn){f.jIdx=jIn;f.jCharge=0}
-  f.jCharge+=dt;f.charge=f.jCharge;f.castEl=f.els[jIn]}
+ else if(jIn!=null&&!f.hitLock&&(jIn===2?f.spec:f.els[jIn])&&f.downT<=0&&!f.guarding){if(f.jIdx!==jIn){f.jIdx=jIn;f.jCharge=0}
+  f.jCharge+=dt;f.charge=f.jCharge;f.castEl=jIn===2?f.spec:f.els[jIn]}
  else if(f.jIdx!=null){const lvl=f.jCharge>=.95?3:f.jCharge>=.4?2:1;
-  cast(f,foe,f.jIdx,lvl);f.jIdx=null;f.jCharge=0;f.charge=0}
+  if(f.jIdx===2)castSpec(f,foe,lvl);else cast(f,foe,f.jIdx,lvl);
+  f.jIdx=null;f.jCharge=0;f.charge=0}
  if(inp.eye&&f.eye&&f.eyeCd<=0&&f.eyeT<=0&&f.downT<=0){f.eyeT=5;f.eyeCd=65;f.eyeFx=1.1}
  if(inp.sub&&f.subCd<=0&&f.chakra>=10&&f.downT<=0&&!D.handClash){f.log={x:f.x,y:f.y,t:1.4};sfxSub(f.x,f.y);
   if(D.smokeFx)D.smokeFx.push({x:f.x,y:f.y,row:1,t:0,dur:.8,size:280});
@@ -789,10 +923,18 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
     if(Math.abs(a.y-c.y)<76&&(Math.abs(a.x-c.x)<96||crossed))resolveBeams(a,c)}
    for(const b of D.beams){if(b.dead)continue;
     const foe=b.owner==="me"?D.opp:D.me;
-    if(Math.abs(b.x-foe.x)<34&&b.y>foe.y-112&&b.y<foe.y-6&&foe.subCd<4.2){
+    const ch=(D.clones||[]).find(c=>!c.dead&&c.owner!==b.owner&&
+     Math.abs(b.x-c.x)<36&&b.y>c.y-112&&b.y<c.y-6);
+    if(ch&&!b.miss){ch.dead=true;
+     if(D.smokeFx)D.smokeFx.push({x:ch.x,y:ch.y,row:2,t:0,dur:.65,size:250});
+     D.fxTexts.push({x:ch.x,y:ch.y-140,txt:"ILUSÃO!",t:0});
+     if((b.lvl||1)<3)b.dead=true;continue}
+    if(!b.miss&&Math.abs(b.x-foe.x)<34&&b.y>foe.y-112&&b.y<foe.y-6&&foe.subCd<4.2){
      b.dead=true;if((b.lvl||1)===3){nv3Impact(b.el,foe.x,foe.y);
        if(b.rasengan)D.fxTexts.push({x:foe.x,y:foe.y-220,txt:"RASENSHURIKEN!",t:0})}
-      else envImpact(b.el,foe.x,foe.y+4,b.lvl||1);applyHit(foe,16*b.adv*(b.dmgMul||1)*[0,1,1.8,2.8][b.lvl||1]*((b.owner==="me"?D.me:D.opp).eye==="byakugan"&&(b.owner==="me"?D.me:D.opp).eyeT>0?2:1),b.dir,(b.rasengan?1400:650+170*(b.lvl||1))*b.adv)}}
+      else envImpact(b.el,foe.x,foe.y+4,b.lvl||1);
+     if(foe.invisT>0)reveal(foe);
+     applyHit(foe,16*b.adv*(b.dmgMul||1)*(b.gm||1)*[0,1,1.8,2.8][b.lvl||1],b.dir,(b.rasengan?1400:650+170*(b.lvl||1))*b.adv)}}
    /* Chidori x Rasengan: contato das esferas = disputa de verdade.
       p = posição do choque entre os dois (0=em mim, 1=no rival),
       começa no meio; segurar o jutsu injeta chakra e empurra.
@@ -825,7 +967,7 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
      const loser=CL.p<.5?D.me:D.opp,win=loser===D.me?D.opp:D.me;
      boomAt(CL.x,CL.y,[win.hand.el,loser.hand.el],1.25,
       EL[win.hand.el].n.toUpperCase()+" VENCEU A DISPUTA!");
-     const winLvl=win.hand.lvl,winEye=win.eye==="byakugan"&&win.eyeT>0?2:1;
+     const winLvl=win.hand.lvl,winEye=dmgMul(win);
      D.me.hand=null;D.opp.hand=null;D.handClash=null;D.me.hitLock=D.opp.hitLock=true;
      applyHit(loser,20*[0,1,1.8,2.8][winLvl]*winEye,loser===D.me?-CL.dir:CL.dir,1250);
      addCrater(CL.x,loser.y+4,84)}}
@@ -835,12 +977,13 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
     const hx=f.faceY===0?f.x+f.face*47:f.x+35,hy=f.faceY===0?f.y-67:f.y-58;
     if(f.hand&&!(D.me.hand&&D.opp.hand)&&Math.abs(hx-foe.x)<40&&hy>foe.y-112&&hy<foe.y-4&&foe.subCd<4.2){
      const a=adv(f.hand.el,foe.els[0]);
-     applyHit(foe,18*a*[0,1,1.8,2.8][f.hand.lvl]*(f.eye==="byakugan"&&f.eyeT>0?2:1),f.face,(800+200*f.hand.lvl)*a);foe.ky+=(foe.y-f.y)*2;
+     applyHit(foe,18*a*[0,1,1.8,2.8][f.hand.lvl]*dmgMul(f),f.face,(800+200*f.hand.lvl)*a);foe.ky+=(foe.y-f.y)*2;
      destroyAt(foe.x,foe.y+4,80);envImpact(f.hand.el,foe.x,foe.y+4,f.hand.lvl);
      if(inLake(foe.x,foe.y,10))disturbWater(foe.x,foe.y+6,1.2,f.face>0?0:Math.PI);
      f.hand=null;f.castT=.3}}
    for(const sp of D.specials||[]){sp.t-=dt;const foe=sp.owner==="me"?D.opp:D.me,src=sp.owner==="me"?D.me:D.opp;
-    sp.x=foe.x;sp.y=foe.y;sp.dir=foe.x>=src.x?1:-1;
+    if(sp.lock){sp.x=sp.lock.x;sp.y=sp.lock.y} /* invisível: Nv3 mira o último lugar visto */
+    else{sp.x=foe.x;sp.y=foe.y}sp.dir=sp.x>=src.x?1:-1;
     /* telegrafo: energia do elemento se juntando no alvo */
     for(let i=0;i<3&&particles.length<470;i++){const a=Math.random()*6.28,r=90+Math.random()*130;
      particles.push({kind:"shard",x:sp.x+Math.cos(a)*r,y:sp.y-60+Math.sin(a)*r*.55,
@@ -850,28 +993,34 @@ function loop(now){if(!D)return;let dt=Math.min(.05,(now-D.last)/1000);D.frameDt
     if(sp.el==="raio")sparkAt(sp.x,sp.y-120,4);
     if(sp.t<=0&&!sp.dead){sp.dead=true;
      if(sp.el==="raio")kirinImpact(sp.x,sp.y);else nv3Impact(sp.el,sp.x,sp.y);
-     if(foe.subCd<4.2)applyHit(foe,44.8*sp.adv*(src.eye==="byakugan"&&src.eyeT>0?2:1),sp.dir,1400*sp.adv)}}
+     if(foe.subCd<4.2&&Math.hypot(foe.x-sp.x,foe.y-sp.y)<190){
+      if(foe.invisT>0)reveal(foe);
+      applyHit(foe,44.8*sp.adv*(sp.gm||1),sp.dir,1400*sp.adv)}}}
    D.specials=(D.specials||[]).filter(sp=>!sp.dead);
    for(const k of D.kirins){k.t-=dt;const foe=k.owner==="me"?D.opp:D.me;k.x=foe.x;k.y=foe.y;
     sparkAt(k.x,k.y-120,3);
     if(k.t<=0&&!k.dead){k.dead=true;kirinImpact(k.x,k.y);
      if(foe.subCd<4.2)applyHit(foe,42*k.adv*((k.owner==="me"?D.me:D.opp).eye==="byakugan"&&(k.owner==="me"?D.me:D.opp).eyeT>0?2:1),foe.x>=(k.owner==="me"?D.me:D.opp).x?1:-1,1400*k.adv)}}
    D.kirins=D.kirins.filter(k=>!k.dead);
+   for(const c of D.clones||[]){c.t+=dt;
+    c.x+=Math.sin(D.t*.9+c.seed)*26*dt;c.y+=Math.cos(D.t*.7+c.seed)*16*dt}
+   D.clones=(D.clones||[]).filter(c=>!c.dead);
    D.beams=D.beams.filter(b=>!b.dead&&b.x>0&&b.x<WORLD.w);
    if(D.me.hp<=0||D.opp.hp<=0)endDuel(D.opp.hp<=0)}
   if(D.sendState&&D.t%0.05<dt)D.sendState({me:ser(D.me),opp:ser(D.opp),
-   beams:D.beams,kirins:D.kirins,kirinFx:D.kirinFx,specials:D.specials,nv3Fx:D.nv3Fx,smokeFx:D.smokeFx,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
+   beams:D.beams,kirins:D.kirins,kirinFx:D.kirinFx,specials:D.specials,nv3Fx:D.nv3Fx,smokeFx:D.smokeFx,clones:D.clones,boomFx:D.boomFx,fxTexts:D.fxTexts,handClash:D.handClash,over:D.over,won:D.won});
  }else{
   if(D.sendInput)D.sendInput(inp);
   if(D.netState){Object.assign(D.opp,D.netState.me);Object.assign(D.me,D.netState.opp);
-   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.kirinFx=D.netState.kirinFx||[];D.specials=D.netState.specials||[];D.nv3Fx=D.netState.nv3Fx||[];D.smokeFx=D.netState.smokeFx||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
+   D.beams=D.netState.beams;D.kirins=D.netState.kirins||[];D.kirinFx=D.netState.kirinFx||[];D.specials=D.netState.specials||[];D.nv3Fx=D.netState.nv3Fx||[];D.smokeFx=D.netState.smokeFx||[];D.clones=D.netState.clones||[];D.boomFx=D.netState.boomFx||[];D.fxTexts=D.netState.fxTexts||[];D.handClash=D.netState.handClash||null;
    if(D.netState.over&&!D.over)endDuel(!D.netState.won,true)}}
  handSfxUpdate(D.me.hand?D.me.hand.el:(D.me.jIdx!=null&&(D.me.els[D.me.jIdx]==="raio"||D.me.els[D.me.jIdx]==="vento")?D.me.els[D.me.jIdx]:null));
  groundFx=groundFx.filter(e=>{e.t+=dt;return e.t<.72});if(D.boomFx)D.boomFx=D.boomFx.filter(e=>{e.t+=dt;return e.t<.55});if(D.kirinFx)D.kirinFx=D.kirinFx.filter(e=>{e.t+=dt;return e.t<1.05});if(D.nv3Fx)D.nv3Fx=D.nv3Fx.filter(e=>{e.t+=dt;return e.t<(e.el==="vento"?1.7:1.25)});if(D.fxTexts)D.fxTexts=D.fxTexts.filter(e=>{e.t+=dt;return e.t<1.15});if(D.smokeFx)D.smokeFx=D.smokeFx.filter(e=>{e.t+=dt;return e.t<e.dur});stepFx(dt);stepEnv(dt);draw();requestAnimationFrame(loop)}
 function ser(f){return{x:f.x,y:f.y,hp:f.hp,chakra:f.chakra,face:f.face,faceY:f.faceY,
  els:f.els,charge:f.charge,punchT:f.punchT,hurt:f.hurt,log:f.log,subCd:f.subCd,
  name:f.name,app:f.app,moving:f.moving,anim:f.anim,guarding:f.guarding,
- castT:f.castT,castEl:f.castEl,downT:f.downT,kx:f.kx,eye:f.eye,eyeT:f.eyeT,hand:f.hand,eyeFx:f.eyeFx,jCharge:f.jCharge,jIdx:f.jIdx}}
+ castT:f.castT,castEl:f.castEl,castLvl:f.castLvl,downT:f.downT,kx:f.kx,eye:f.eye,eyeT:f.eyeT,hand:f.hand,eyeFx:f.eyeFx,jCharge:f.jCharge,jIdx:f.jIdx,
+ spec:f.spec,gatesT:f.gatesT,spinT:f.spinT,invisT:f.invisT,genMark:f.genMark,genLock:f.genLock,exhaustT:f.exhaustT}}
 async function endDuel(won,fromNet){if(D.over)return;D.over=true;D.won=won;
  const msg=document.getElementById("duelMsg");
  msg.textContent=won?"🏆 Você venceu o duelo!":"💥 Você perdeu o duelo.";
@@ -883,12 +1032,14 @@ function frameOf(f){
  if(D.over&&f.hp<=0)return 30;
  if(f.downT>0)return 30; /* caído arrastado */
  if(f.hurt>0)return 29;
+ if(f.jIdx===2)return f.spec==="taijutsu"?31:25; /* Tai mão pra baixo, Gen selo */
  if(f.jIdx!=null){const jel=f.els[f.jIdx],jlvl=f.jCharge>=.95?3:f.jCharge>=.4?2:1;
   if((jel==="raio"||jel==="fogo")&&jlvl===3)return 20; /* Kirin/Explosão: mão pra cima invocando no alvo */
   if(jel==="raio"||jel==="vento"||jel==="terra")return 31} /* Chidori/Rasengan/pedra: mão pra baixo */
  if(f.charge>0)return f.faceY<0?26:f.faceY>0?25:27; /* selo de mão: frente/costas/lado */
  if(f.hand&&f.faceY===0)return 23; /* braço estendido correndo (lunge) */
  if(f.hand&&f.faceY>0&&!f.moving)return 24;
+ if(f.spinT>0)return 17; /* giro do Furacão */
  if(f.castT>0&&(f.castEl==="raio"||f.castEl==="fogo")&&f.castLvl===3)return 20; /* mão pra cima */
  if(f.castT>0&&f.castEl==="terra")return 31; /* pedra mão pra baixo */
  if(f.castT>0)return 24;
@@ -999,6 +1150,33 @@ function drawSmokeFx(g){ /* NTSD smoke/smoke2/big_smoke: poof, substituição, t
   g.drawImage(IMG.smoke,fr*192,e.row*144,192,144,e.x-w/2,e.y+14-h,w,h);g.restore()}}
 function drawFighter(g,f){
  const el=f.els[0];
+ /* Gen Nv2: verdadeiro invisível SÓ pro inimigo. Na tela de quem
+    controla aparece translúcido; na do rival, não desenha nada. */
+ const isMine=f===D.me;
+ if(f.invisT>0&&!isMine)return;
+ if(f.gatesT>0){g.save();g.globalCompositeOperation="lighter";
+  const gr=g.createRadialGradient(f.x,f.y-62,8,f.x,f.y-62,150);
+  gr.addColorStop(0,"rgba(255,240,190,.85)");gr.addColorStop(.35,"rgba(139,224,78,.55)");
+  gr.addColorStop(.7,"rgba(255,90,60,.32)");gr.addColorStop(1,"rgba(255,90,60,0)");
+  g.fillStyle=gr;g.beginPath();g.ellipse(f.x,f.y-58,104,142,0,0,7);g.fill();
+  g.strokeStyle="rgba(190,255,140,.9)";g.lineWidth=4;g.shadowColor="#8be04e";g.shadowBlur=24;
+  for(let i=0;i<5;i++){const a=D.t*7+i*1.256;
+   g.beginPath();g.ellipse(f.x,f.y-8-i*22,58-i*5,17,Math.sin(D.t*9+i)*.12,0,7);g.stroke()}
+  g.restore()}
+ if(f.spinT>0){g.save();g.globalCompositeOperation="lighter";
+  g.strokeStyle="rgba(198,242,154,.92)";g.shadowColor="#8be04e";g.shadowBlur=26;
+  for(let i=0;i<6;i++){g.lineWidth=7-i*.8;g.beginPath();
+   g.ellipse(f.x+Math.sin(D.t*13+i*1.7)*10,f.y-14-i*19,118-i*11,30-i*2.6,Math.sin(D.t*10+i)*.10,0,7);g.stroke()}
+  g.restore()}
+ if(f.genLock>0){g.save();g.globalCompositeOperation="lighter";
+  const gr=g.createRadialGradient(f.x,f.y-64,8,f.x,f.y-64,190);
+  gr.addColorStop(0,"rgba(255,70,70,.55)");gr.addColorStop(.55,"rgba(150,40,220,.42)");
+  gr.addColorStop(1,"rgba(120,0,160,0)");g.fillStyle=gr;
+  g.beginPath();g.ellipse(f.x,f.y-60,132,164,0,0,7);g.fill();
+  g.strokeStyle="rgba(255,120,160,.95)";g.lineWidth=4;g.shadowColor="#ff2a4d";g.shadowBlur=22;
+  for(let i=0;i<3;i++){g.beginPath();
+   g.ellipse(f.x,f.y-26-i*34,66-i*10,20,Math.sin(D.t*8+i)*.12,0,7);g.stroke()}
+  g.restore()}
  if(f.log&&IMG.smoke&&IMG.smoke.naturalWidth){const u=1-f.log.t/1.4,fr=Math.min(5,Math.floor(u*6));
    g.save();g.globalAlpha=Math.min(1,f.log.t*2);g.drawImage(IMG.smoke,fr*192,4*144,192,144,f.log.x-75,f.log.y-104,150,112);g.restore()}
  if(f.charge>0){
@@ -1011,7 +1189,7 @@ function drawFighter(g,f){
  const flip=f.downT>0?f.kx<0:f.face<0&&(f.faceY===0||frameOf(f)===31);
  const hurtFlash=f.hurt>0;
  if(hurtFlash){try{g.filter="brightness(1.8) saturate(.4)"}catch(e){}}
- if(window.HK_APP)HK_APP.draw(g,f.app,frameOf(f),f.x,f.y,141,flip,1);
+ if(window.HK_APP)HK_APP.draw(g,f.app,frameOf(f),f.x,f.y,141,flip,f.invisT>0?.34:1);
  try{g.filter="none"}catch(e){}
  if(f.jIdx!=null&&f.els[f.jIdx]==="terra"&&IMG.ground&&IMG.ground.naturalWidth){
   const fr=Math.floor(D.t*10)%8;g.save();g.globalAlpha=.9;
@@ -1034,11 +1212,21 @@ function drawFighter(g,f){
  g.fillText("👑 "+f.name,f.x,f.y-128);g.restore();
  if(f.jIdx!=null){const bw=92,bx=f.x-bw/2,by=f.y-158;
   g.save();g.fillStyle="rgba(0,0,0,.55)";g.fillRect(bx-1,by-1,bw+2,10);
-  g.fillStyle=EL[f.els[f.jIdx]].c;g.fillRect(bx,by,bw*Math.min(1,f.jCharge/.95),8);
+  g.fillStyle=f.jIdx===2?SPEC[f.spec].c:EL[f.els[f.jIdx]].c;g.fillRect(bx,by,bw*Math.min(1,f.jCharge/.95),8);
   g.fillStyle="#fff";[.4/.95,1].forEach(u=>g.fillRect(bx+bw*u-1,by-2,2,12));g.restore()}
  if(f.charge>0){g.save();g.font="900 17px Trebuchet MS,sans-serif";g.textAlign="center";
-  g.fillStyle=EL[el].c;g.shadowColor="#000";g.shadowBlur=5;
-  g.fillText(f.jIdx!=null?JNAME[f.els[f.jIdx]][f.jCharge>=.95?3:f.jCharge>=.4?2:1]:"CHAKRA",f.x,f.y-148);g.restore()}
+  g.fillStyle=f.jIdx===2?SPEC[f.spec].c:EL[el].c;g.shadowColor="#000";g.shadowBlur=5;
+  g.fillText(f.jIdx===2?SPEC[f.spec].names[f.jCharge>=.95?3:f.jCharge>=.4?2:1]:
+   f.jIdx!=null?JNAME[f.els[f.jIdx]][f.jCharge>=.95?3:f.jCharge>=.4?2:1]:"CHAKRA",f.x,f.y-148);g.restore()}
+ if(f.invisT>0&&isMine){g.save();g.font="900 16px Trebuchet MS";g.textAlign="center";
+  g.fillStyle="#d8b4ff";g.shadowColor="#000";g.shadowBlur=5;
+  g.fillText("👁️ INVISÍVEL (ataque revela)",f.x,f.y-166);g.restore()}
+ if(f.gatesT>0){g.save();g.font="900 17px Trebuchet MS";g.textAlign="center";
+  g.fillStyle="#c6f29a";g.shadowColor="#000";g.shadowBlur=6;
+  g.fillText("🔥 PORTÕES ×3 "+f.gatesT.toFixed(1)+"s · vida drenando",f.x,f.y-166);g.restore()}
+ if(f.genMark>0){g.save();g.font="900 20px Trebuchet MS";g.textAlign="center";
+  g.fillStyle="#d8b4ff";g.shadowColor="#5e1a9e";g.shadowBlur=10;
+  g.fillText("👁️",f.x,f.y-158);g.restore()}
 }
 function draw(){
  const g=D.cv.getContext("2d"),W=innerWidth,H=innerHeight;
@@ -1101,6 +1289,14 @@ function draw(){
      g.beginPath();g.ellipse(b.x,b.y-30*b.s,34*b.s,24*b.s,0,0,7);g.fill();g.restore()}
     if(b.burn>0){g.save();g.globalCompositeOperation="lighter";g.globalAlpha=.18;g.fillStyle="#ff7a1f";
      g.beginPath();g.ellipse(b.x,b.y-30*b.s,36*b.s,26*b.s,0,0,7);g.fill();g.restore()}}})});
+ (D.clones||[]).forEach(c=>drawables.push({y:c.y,fn:()=>{
+   g.save();g.globalCompositeOperation="lighter";
+   g.fillStyle="rgba(150,90,255,.20)";g.beginPath();
+   g.ellipse(c.x,c.y-58,58,78,0,0,7);g.fill();g.restore();
+   if(window.HK_APP)HK_APP.draw(g,c.app,2,c.x,c.y,141,c.face<0,.62);
+   g.save();g.font="800 13px Trebuchet MS";g.textAlign="center";
+   g.fillStyle="rgba(216,180,255,.9)";g.shadowColor="#000";g.shadowBlur=4;
+   g.fillText("👑 "+(c.owner==="me"?D.me.name:D.opp.name),c.x,c.y-128);g.restore()}}));
  [D.opp,D.me].forEach(f=>drawables.push({y:f.y,fn:()=>drawFighter(g,f)}));
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
  /* jutsus pintados na forma do elemento, viajando e colidindo */
@@ -1210,6 +1406,10 @@ function draw(){
   g.fillText("CHIDORI × RASENGAN!",D.handClash.x,Math.min(D.me.y,D.opp.y)-140);g.restore()}
  g.restore();
  if(D.me.eye==="sharingan"&&D.me.eyeT>0){g.fillStyle="rgba(160,0,0,.28)";g.fillRect(0,0,W,H)}
+ if(D.me.genLock>0){g.fillStyle="rgba(140,0,30,.34)";g.fillRect(0,0,W,H);
+  g.save();g.font="900 26px Trebuchet MS";g.textAlign="center";g.fillStyle="#ffb3c2";
+  g.shadowColor="#000";g.shadowBlur=8;
+  g.fillText("👁️ MUNDO ILUSÓRIO — segure DEFESA p/ quebrar!",W/2,118);g.restore()}
  if(D.me.eyeT>0){g.save();g.font="900 20px Trebuchet MS";g.textAlign="center";
   g.fillStyle=D.me.eye==="sharingan"?"#ff6a6a":"#eaf6ff";g.shadowColor="#000";g.shadowBlur=6;
   g.fillText((D.me.eye==="sharingan"?"🔴 SHARINGAN":"⚪ BYAKUGAN — dano x2")+" "+D.me.eyeT.toFixed(1)+"s",W/2,150);g.restore()}

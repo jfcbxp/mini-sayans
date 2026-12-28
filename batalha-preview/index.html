@@ -93,7 +93,7 @@ td,th{overflow-wrap:break-word}
 <div id="start"><h1>⚔️ Batalha — cenário do duelo de Hokages</h1>
 <p>Mesmo tilesheet do duelo (grama, lago, árvores, pedras) e mesma destruição:
 crateras, chão rachado/queimado/molhado, árvore vira toco, pedra vira entulho.
-Personagens iguais. Chunin jutsu Nv1 · Jonin Nv2 · Sannin/Hokage Nv3, com glow/bloom.</p>
+Personagens iguais. Chunin jutsu Nv1 · Jonin Nv2 · Sannin/Hokage Nv3, com glow/bloom. Taijutsu: Furacão/Portões ×3 drenando vida e chão. Genjutsu: Olhar/Corvos invisível até atacar/Mundo Ilusório.</p>
 <button id="go">▶ Assistir batalha</button></div>
 <div id="btOverlay">
  <div id="btTitulo"></div>
@@ -821,7 +821,9 @@ function mkArmy(n,side,lossFrac,rows,elem,woundedN){
    target:null,atkCd:.5+R()*1.6,
    tpCd:isTai({row,spec})?2+R()*3.4:row===3?2.4+R()*3.6:2.2+R()*4,
    jutsuCd:row===2&&spec==="nin"?2+R()*3.5:row===6?2.2+R()*3:row===7?4.2+R()*3:3.6+R()*7,
-   genCd:row>=6?6+R()*6:5+R()*7,castT:0,castElem:null,forceElem:null,
+   genCd:row>=6?6+R()*6:5+R()*7,taiCd:3+R()*4,specCycle:0,castT:0,castElem:null,forceElem:null,
+    gatesT:0,gatesTick:0,spinT:0,invisT:0,genMark:0,genWorld:0,genCycle:0,
+    leaderSpec:row===7?(((side<0?CFG.atkLeader:CFG.defLeader)||{}).specialty||null):null,
    elemIdx:Math.floor(R()*ELEMS.length),genLock:0,comboN:0,ghostT:0,
    susanoCd:(row===6&&d.eye==="sha")?2.4+(side>0?2.1:0)+(hash(CFG.seed+':susano:'+side+':'+i)%100)/100*2.2:0,
    caster,laneY:y0+rowI*spY,
@@ -917,7 +919,7 @@ function resetSim(){
  shake=0;camX=640;camY=380;camZ=1;slowmo=0;simT=0;jutsuGate={'-1':0,'1':0};focus=null;impactT=-9;evUsed={};evCount=0;evLog=[];
  avatarT=-1; // Susano: só Sannin conjura (castSusano)
  stats={hits:0,dodges:0,blocks:0,jutsus:0,jutsusByElem:{},jutsusByLvl:{},steam:0,kos:0,
-  teleports:0,clones:0,clonesPopped:0,genjutsu:0,taiCombos:0,craters:0,
+  teleports:0,clones:0,clonesPopped:0,genjutsu:0,taiSpec:0,genSpec:0,gates:0,invis:0,taiCombos:0,craters:0,
   treesDown:0,wallDmg:0,landings:0,susano:0,susanoHits:0,
   throws:0,bladeHits:0,bladeDeflects:0,bladeDodges:0,clashes:0,
   substitutions:0,shadowClones:0,lastKillT:0,lastKillA:0,lastKillD:0,
@@ -982,7 +984,7 @@ function drawSmokeFx(){if(!SMOKE_ATLAS.naturalWidth)return;
 function nearestEnemy(f){
  const foes=f.side<0?armyD:armyA;let best=null,bd=1e12;
  const near=[];
- for(const e of foes){if(e.dead)continue;
+ for(const e of foes){if(e.dead||e.invisT>0)continue; // Gen Nv2: inimigo não vê o verdadeiro
   const dx=e.x-f.x,dy=e.y-f.y;
   let d=dx*dx*.22+dy*dy*2.6; // duelos por faixa: espalha pela arena
   if(e.doomed&&simT>=e.dieT-2.3)d*=.28; // golpe final encontra o condenado
@@ -1193,8 +1195,11 @@ function finisher(f){
  }
  kill(f,"final");
 }
+function revealBattle(f){if(f&&f.invisT>0){f.invisT=0;
+  spawnSmokeFx(f.x,f.y,2,150,.65);floater(f.x,f.y-24,"REVELOU-SE!","#d8b4ff",true);}}
 function hitImpact(atk,def,kind){
  // kind: soco|chute|jutsu
+ revealBattle(atk); // atacar quebra a invisibilidade (João)
  if(def.isClone){popClone(def,atk);return "clone";}
  const dx=def.x-atk.x,dy=def.y-atk.y,d=Math.max(1,Math.hypot(dx,dy));
  const ux=dx/d,uy=dy/d;
@@ -1228,12 +1233,12 @@ function hitImpact(atk,def,kind){
  }
  stats.hits++;
  const base=kind==="chute"?17:kind==="jutsu"?20:12;
- const specMul=(isTai(atk)?1.55:atk.row>=6?1.45:atk.row===3?1.2:
+ const specMul=(atk.gatesT>0?3:1)*(isTai(atk)?1.55:atk.row>=6?1.45:atk.row===3?1.2:
   atk.spec==="nin"&&atk.row===2?1.05:1)*(atk.eye==="bya"?1.16:atk.eye==="sha"?1.08:1);
  const dmg=Math.round(base*(.75+R()*.7)*
   (atk.row>=2?1.45:atk.row===1?1.18:1)*specMul);
  def.pose="impacto";def.poseT=.3;def.stun=Math.max(def.stun,kind==="chute"?.42:.3);
- const kb=(kind==="chute"?520:340)*(isTai(atk)?1.35:1);
+ const kb=(kind==="chute"?520:340)*(isTai(atk)?1.35:1)*(atk.gatesT>0?1.9:1);
  def.vx+=ux*kb;def.vy+=uy*kb*.8;
  if(kind==="chute"&&R()<(isTai(atk)?.55:.4))
   launchUp(def,isTai(atk)?300+R()*110:205,10);
@@ -1276,6 +1281,10 @@ function casterLabel(f){
 }
 let copyQueue=[];
 function castJutsu(f,target){
+ revealBattle(f);
+ if(f.genMark>0){f.genMark=0;f.genMiss=true;
+  floater(f.x,f.y-34,"ERROU! (OLHAR ILUSÓRIO)","#d8b4ff",true);
+  addLogGate("genmark"+f.side,6,casterLabel(f)+" errou o jutsu — Olhar Ilusório!");}
  // sannin alterna de elemento a cada jutsu; contra-jutsu força o elemento
  let elem;
  if(f.forceElem){elem=f.forceElem;f.forceElem=null;}
@@ -1317,13 +1326,16 @@ function castJutsu(f,target){
  burst(f.x,f.y+6,12,ELEM_COLOR[elem],70,.55,3.6,-40);
  dust(f.x,f.y+10,4,55);
 }
-function castGenjutsu(f,target){
+function castGenjutsu(f,target,lvl){
+ /* Jonin Gen alterna Nv1 Olhar -> Nv2 Corvos; Sannin/Hokage Gen = Nv3 Mundo */
+ f.genLvl=lvl||(f.row>=6?3:(f.genCycle++%2)+1);
  f.state="genjutsu";f.stateT=.9;f.pose="selos";f.poseT=1;setFocus(f.x,f.y,1.18,2.2);
  f.ang=Math.atan2(target.y-f.y,target.x-f.x);
- f.genCd=(f.row>=6?11+R()*6:10+R()*6)*paceMul();
- stats.genjutsu++;
- addLogGate("gen"+f.side,4.5,casterLabel(f)+
-  " — Genjutsu: Ilusão dos Clones Fantasma!");
+ f.genCd=(f.row>=6?11+R()*6:9+R()*5)*paceMul();
+ stats.genjutsu++;stats.genSpec++;
+ addLogGate("gen"+f.side,4.5,casterLabel(f)+" (Genjutsu Nv"+f.genLvl+") — "+
+  ["","Olhar Ilusório!","Corvos Ilusórios: o verdadeiro sumiu!","Mundo Ilusório!"][f.genLvl]);
+ floater(f.x,f.y-42,["","OLHAR ILUSÓRIO!","CORVOS ILUSÓRIOS!","MUNDO ILUSÓRIO!"][f.genLvl],"#d8b4ff",true);
  Snd.cast();
  burst(f.x,f.y-6,14,"#b06bff",80,.6,3.8,-30);
 }
@@ -1356,6 +1368,36 @@ function spawnClone(f,ox,oy,kind){
  burst(c.x,c.y-10,7,"rgba(190,140,255,.85)",90,.45,3.2,-20);
  return c;
 }
+function castTai(f,target,lvl){
+ revealBattle(f);stats.taiSpec++;
+ f.ang=Math.atan2(target.y-f.y,target.x-f.x);
+ if(lvl===3){ /* Portões (João): 3x forte/rápido, dano no chão constante, vida drenando */
+  f.gatesT=8;f.gatesTick=0;stats.gates++;
+  f.taiCd=16+R()*6;setFocus(f.x,f.y,1.28,2.6);dramaticSlow(.55);impactFrame();
+  addDecal(f.x,f.y+8,"cratera",1.25);addDecal(f.x,f.y+8,"rachado",1.7);
+  damageScenery(f.x,f.y,150,26,"terra");shockwave(f.x,f.y,170,"#8be04e");
+  dustRing(f.x,f.y+10,110,18);burst(f.x,f.y-10,36,"rgba(139,224,78,.92)",300,.8,5,-60);
+  floater(f.x,f.y-52,"🔥 PORTÕES ABERTOS! ×3","#c6f29a",true);
+  addLog(casterLabel(f)+" (Taijutsu Nv3) — Portões Abertos: força ×3, velocidade ×3!",true);
+  Snd.boom();Snd.roar();return;}
+ /* Jonin Tai Nv2 Furacão de Konoha: giro AoE, sem sprite do Lee */
+ f.state="furacao";f.stateT=.85;f.spinT=.85;f.pose="chute";f.poseT=.85;
+ f.taiCd=(8+R()*5)*paceMul();setFocus(f.x,f.y,1.18,1.8);
+ floater(f.x,f.y-42,"FURACÃO DE KONOHA!","#c6f29a",true);
+ addLogGate("tai2"+f.side,5,casterLabel(f)+" (Taijutsu Nv2) — Furacão de Konoha!");
+ addDecal(f.x,f.y+8,"rachado",1.05);damageScenery(f.x,f.y,130,16,"terra");
+ shockwave(f.x,f.y,130,"#8be04e");dustRing(f.x,f.y+10,84,13);
+ Snd.whoosh();Snd.earth();
+ const foes=f.side<0?armyD:armyA;
+ for(const e of foes){if(e.dead||e.invisT>0)continue;
+  const d=Math.hypot(e.x-f.x,e.y-f.y);if(d>165)continue;
+  const a=Math.atan2(e.y-f.y,e.x-f.x);
+  e.vx+=Math.cos(a)*760;e.vy+=Math.sin(a)*600;e.stun=Math.max(e.stun,.65);
+  e.pose="impacto";e.poseT=.5;launchUp(e,330,10);
+  damage(e,Math.round(24*(1-d/220)),f,"chute");}
+ for(const c of clones)if(!c.dead&&c.side!==f.side&&
+  Math.hypot(c.x-f.x,c.y-f.y)<165)popClone(c,f);
+}
 function castShadowClones(f){
  // clones das sombras: cópias que lutam junto e somem em fumaça num golpe
  const n=f.row>=6?3:f.row===2?2:1;
@@ -1370,27 +1412,40 @@ function castShadowClones(f){
  Snd.teleport();
 }
 function launchGenjutsu(f,target){
- const n=f.row>=6?3:2;
- for(let i=0;i<n;i++){
-  const a=f.ang+(i-(n-1)/2)*1.15+(R()-.5)*.4;
-  spawnClone(f,Math.cos(a)*(44+R()*30),Math.sin(a)*(30+R()*22));}
- // paralisia ilusória no alvo real
- if(target&&target.isClone)popClone(target,f);
- else if(target&&!target.dead){
-  target.genLock=1.2+R()*.7;
-  target.stun=Math.max(target.stun,target.genLock);
-  target.pose="impacto";target.poseT=target.genLock;
-  floater(target.x,target.y,"PRESO NO GENJUTSU","#d8b4ff",true);
-  shockwave(target.x,target.y-8,74,"#b06bff");spawnSmokeFx(target.x,target.y,2,145,.7);
-  burst(target.x,target.y-16,16,"rgba(190,140,255,.9)",110,.7,3.8,-40);
-  addLogGate("genlock"+f.side,6,casterLabel(f)+
-   " — Genjutsu: Paralisia Ilusória!");}
+ const lvl=f.genLvl||2;
+ if(lvl===1){ /* Olhar: próximo jutsu do alvo erra */
+  if(target&&target.isClone)popClone(target,f);
+  else if(target&&!target.dead){target.genMark=8;
+   floater(target.x,target.y-24,"👁️ MARCADO!","#d8b4ff",true);
+   shockwave(target.x,target.y-8,64,"#b06bff");spawnSmokeFx(target.x,target.y,2,130,.65);}
+  Snd.teleport();return;}
+ if(lvl===3){ /* Mundo Ilusório: preso + dano mental, sem cratera */
+  if(target&&target.isClone)popClone(target,f);
+  else if(target&&!target.dead){
+   target.genLock=2.5;target.genWorld=2.5;target.stun=Math.max(target.stun,2.5);
+   target.pose="impacto";target.poseT=2.5;
+   floater(target.x,target.y-30,"PRESO NO MUNDO ILUSÓRIO!","#ffb3c2",true);
+   shockwave(target.x,target.y-8,120,"#ff2a4d");shockwave(target.x,target.y-8,84,"#b06bff");
+   spawnSmokeFx(target.x,target.y,2,210,.85);
+   burst(target.x,target.y-16,26,"rgba(255,90,120,.9)",150,.8,4.2,-40);}
+  Snd.teleport();return;}
+ /* Nv2 Corvos: verdadeiro invisível SÓ pro inimigo até atacar + 3 clones */
+ revealBattle(f);
+ for(let i=0;i<3;i++){
+  const a=f.ang+(i-1)*1.15+(R()-.5)*.4;
+  spawnClone(f,Math.cos(a)*(54+R()*36),Math.sin(a)*(36+R()*26));}
+ f.invisT=999;stats.invis++;
+ spawnSmokeFx(f.x,f.y,2,230,.85);smoke(f.x,f.y-8,14,true);
+ floater(f.x,f.y-30,"O VERDADEIRO SUMIU…","#d8b4ff",true);
  Snd.teleport();
 }
 function launchJutsu(f){
  const elem=f.castElem||f.elem,target=f.target&&!f.target.dead?f.target:nearestEnemy(f);
  if(!target)return;
- const lvl=f.castLvl||jutsuLvl(f),tx=target.x,ty=target.y;
+ const lvl=f.castLvl||jutsuLvl(f);
+ let tx=target.x,ty=target.y;
+ if(f.genMiss){f.genMiss=false;tx=clamp(tx+(R()<.5?-260:260),60,W-60);ty=clamp(ty+(R()<.5?-170:170),150,H-50);
+  if(lvl===3&&JUTSU15[elem]&&elem!=="vento")target=null;}
  // mão: Chidori (raio Nv1, Chunin) e Oodama Rasengan (vento Nv2, Jonin)
  if((elem==="raio"&&lvl===1)||(elem==="vento"&&lvl===2)){
   f.state="handjutsu";f.stateT=1.7;f.pose="chidori";f.poseT=1.7;
@@ -1836,6 +1891,20 @@ function stepFighter(f,dt){
   f.hp=Math.min(f.hp,Math.max(6,52*(f.dieT-simT)/3.2));
  if(f.susanoCd>0)f.susanoCd-=dt;
  if(f.genLock>0)f.genLock-=dt;
+ if(f.genMark>0)f.genMark-=dt;
+ if(f.genWorld>0){f.genWorld-=dt;damage(f,11*dt,null,"genjutsu");} // dano mental
+ if(f.invisT>0&&f.invisT<900)f.invisT-=dt;
+ if(f.gatesT>0){f.gatesT-=dt;
+  f.hp=Math.max(12,f.hp-2.6*dt); // Portões drenam a vida (sem quebrar sobreviventes)
+  f.gatesTick-=dt;
+  if(f.gatesTick<=0){f.gatesTick=.16; // dano no chão constante
+   addDecal(f.x,f.y+8,R()<.3?"cratera":"rachado",.62+R()*.4);
+   damageScenery(f.x,f.y,96,7,"terra");
+   if(R()<.6)dust(f.x,f.y+8,3,110);
+   burst(f.x,f.y-6,5,"rgba(139,224,78,.9)",150,.5,3.6,-70);}
+  if(R()<dt*20)ghost(f);}
+ if(f.spinT>0)f.spinT-=dt;
+ f.taiCd-=dt;
  // status elementais
  if(f.blackBurn>0)f.blackBurn-=dt;
  if(f.chakraBlock>0)f.chakraBlock-=dt;
@@ -1865,7 +1934,7 @@ function stepFighter(f,dt){
  if(f.doomed&&simT>=f.dieT){finisher(f);return;}
  const over=combatOver();
  if(over){f.target=null;}
- else if(!f.target||f.target.dead||R()<dt*.14)f.target=nearestEnemy(f);
+ else if(!f.target||f.target.dead||f.target.invisT>0||R()<dt*.14)f.target=nearestEnemy(f);
  const t=f.target;
  if(!t){ // sem inimigos: comemora / reagrupa
   f.pose=f.poseT>0?f.pose:(R()<dt*.5?"pulo":"guarda");
@@ -1881,6 +1950,13 @@ function stepFighter(f,dt){
     4.2,"rgba(190,130,255,.9)",-70,1,"puff");}
   if(f.stateT<=0){f.state="luta";f.pose="guarda";f.poseT=.2;
    f.jutsuCd=Math.max(f.jutsuCd,1.2+R()*1.6);}
+  return;}
+ if(f.state==="furacao"){f.stateT-=dt;f.pose="chute";f.poseT=.2;f.runPh+=dt*22;
+  if(R()<dt*34){const a=R()*TAU;
+   spawnP(f.x+Math.cos(a)*58,f.y-18+Math.sin(a)*24,-Math.sin(a)*240,-70-R()*80,
+    .45,3.8,"rgba(198,242,154,.92)",-30,1);}
+  if(R()<dt*12)addDecal(f.x+(R()-.5)*90,f.y+8+(R()-.5)*36,"rachado",.5);
+  if(f.stateT<=0){f.state="luta";f.pose="guarda";f.poseT=.2;}
   return;}
  if(f.state==="genjutsu"){f.stateT-=dt;f.ang=angLerp(f.ang,wantAng,dt*8);
   f.pose="selos";f.poseT=.2;
@@ -1931,7 +2007,7 @@ function stepFighter(f,dt){
    Snd.whoosh();}
   return;}
  if(f.state==="golpe"){f.stateT-=dt;
-  const adv=isTai(f)?235:f.row>=6?215:175;
+  const adv=(isTai(f)?235:f.row>=6?215:175)*(f.gatesT>0?3:1);
   f.x+=Math.cos(f.ang)*adv*dt;f.y+=Math.sin(f.ang)*adv*dt; // avanço do golpe
   if(isFast(f)&&R()<.55)ghost(f); // afterimage do golpe rápido
   if(f.stateT<=0){f.state="luta";
@@ -1988,9 +2064,19 @@ function stepFighter(f,dt){
  // do gate compartilhado de Chunin/Jonin nem só no taijutsu/genjutsu)
  if(f.row>=6&&f.caster&&f.chakraBlock<=0&&f.jutsuCd<=0&&dist>40&&dist<980&&
   simT>CFG.combatStart&&simT<CFG.combatEnd-1.6&&!t.isClone){
+  /* alterna elemental Nv3 <-> especialidade Nv3 (Tai Portões / Gen Mundo).
+     Hokage segue a especialidade do Monumento; Sannin tem todas. */
+  const cyc=f.specCycle++%3;
+  const wantTai=f.row===6||f.leaderSpec==="taijutsu";
+  const wantGen=f.row===6||f.leaderSpec==="genjutsu";
+  if(cyc===1&&wantTai&&f.gatesT<=0){f.jutsuCd=(9+R()*5)*paceMul();castTai(f,t,3);return;}
+  if(cyc===2&&wantGen){f.jutsuCd=(9+R()*5)*paceMul();castGenjutsu(f,t,3);return;}
   f.jutsuCd=(8+R()*5)*paceMul();castJutsu(f,t);return;}
- // genjutsu: clones ilusórios + paralisia (sem projétil elemental)
- if(isGen(f)&&!(f.row===6&&f.eye==="sha"&&!f.amaterasuDone)&&f.genCd<=0&&dist>60&&dist<640&&simT>CFG.combatStart&&simT<CFG.combatEnd-1.8&&
+ // Jonin Taijutsu Nv2 Furacão (perto) — corpo a corpo, sem projétil
+ if(f.row===2&&f.spec==="tai"&&f.taiCd<=0&&dist<210&&simT>CFG.combatStart&&
+  simT<CFG.combatEnd-1.2&&!t.isClone){castTai(f,t,2);return;}
+ // Jonin Genjutsu: Olhar Nv1 -> Corvos Nv2 (invisível até atacar)
+ if(f.row===2&&f.spec==="gen"&&f.genCd<=0&&dist>50&&dist<680&&simT>CFG.combatStart&&simT<CFG.combatEnd-1.8&&
   !t.isClone){castGenjutsu(f,t);return;}
  // jutsu elemental: jonin ninjutsu conjura mais (cooldown menor),
  // chunin médio, sannin colossal alternando elemento
@@ -2013,7 +2099,7 @@ function stepFighter(f,dt){
     simT<CFG.combatEnd-.7&&simT>=bladeGate[f.side]&&blades.length<44){
   bladeGate[f.side]=simT+clamp(2.6-fighters.length/300,.9,2.2)*paceMul();
   f.throwCd=((isTai(f)?3.6:4.8)+R()*5)*paceMul();
-  throwBlade(f,t);
+  revealBattle(f);throwBlade(f,t);
  }
  // teleporte para as costas: tai/anbu/sannin de bem mais perto e seguido
  const tpDist=isFast(f)?215:300;
@@ -2031,7 +2117,7 @@ function stepFighter(f,dt){
   ghost(f);return;}
  if(dist>34){ // corre até o alvo (com pulos ocasionais)
   f.ang=angLerp(f.ang,wantAng,dt*6);
-  const sp=f.speed*(f.wet>0?.82:1)*(simT<CFG.combatStart?.42:1); // avanço contido na encarada
+  const sp=f.speed*(f.gatesT>0?3:1)*(f.wet>0?.82:1)*(simT<CFG.combatStart?.42:1); // Portões: 3x rápido
   // separação leve de aliados
   let sx=0,sy=0;
   for(let i=0;i<fighters.length;i+=7){const o=fighters[i];
@@ -2614,12 +2700,29 @@ function draw(t){
     .5+.18*Math.sin(simT*9+c.seed));}}
  for(const f of items){
   const sc=(CFG.atkVis>170||CFG.defVis>170?.60:.82);
-  drawNinja(ctx,f,sc,1);
+  if(!f.dead&&f.gatesT>0){ctx.save();ctx.globalCompositeOperation="lighter";
+   glow(f.x,f.y-24,150,"rgba(139,224,78,.85)",.8);
+   glow(f.x,f.y-24,86,"rgba(255,120,60,.8)",.65);
+   ctx.strokeStyle="rgba(198,242,154,.92)";ctx.lineWidth=3.4;
+   ctx.shadowColor="#8be04e";ctx.shadowBlur=18;
+   for(let i=0;i<4;i++){ctx.beginPath();
+    ctx.ellipse(f.x,f.y-6-i*17,44-i*4,14,Math.sin(simT*9+i)*.12,0,7);ctx.stroke();}
+   ctx.restore();}
+  if(!f.dead&&f.spinT>0){ctx.save();ctx.globalCompositeOperation="lighter";
+   ctx.strokeStyle="rgba(198,242,154,.92)";ctx.shadowColor="#8be04e";ctx.shadowBlur=20;
+   for(let i=0;i<5;i++){ctx.lineWidth=5-i*.7;ctx.beginPath();
+    ctx.ellipse(f.x+Math.sin(simT*13+i*1.7)*7,f.y-10-i*15,86-i*9,22-i*2,Math.sin(simT*10+i)*.10,0,7);ctx.stroke();}
+   ctx.restore();}
+  /* espectador vê o invisível translúcido; o inimigo (IA) não enxerga */
+  drawNinja(ctx,f,sc,f.invisT>0?.26:1);
+  if(!f.dead&&f.invisT>0){ctx.save();ctx.strokeStyle="rgba(216,180,255,.85)";
+   ctx.setLineDash([6,6]);ctx.lineDashOffset=-simT*30;ctx.lineWidth=2.2;
+   ctx.beginPath();ctx.ellipse(f.x,f.y-22,30*sc+8,42*sc+8,0,0,TAU);ctx.stroke();ctx.restore();}
   // status visível no corpo
   if(!f.dead&&f.wet>0){ctx.strokeStyle="rgba(90,180,255,.75)";ctx.lineWidth=2.4;
    ctx.beginPath();ctx.ellipse(f.x,f.y+8,17*sc,7*sc,0,0,TAU);ctx.stroke();}
-  if(!f.dead&&f.genLock>0){ // espiral de genjutsu girando no corpo
-   ctx.save();ctx.strokeStyle="rgba(196,146,255,.95)";ctx.lineWidth=3;
+  if(!f.dead&&f.genLock>0){ // espiral de genjutsu / Mundo Ilusório vermelho
+   ctx.save();ctx.strokeStyle=f.genWorld>0?"rgba(255,110,140,.97)":"rgba(196,146,255,.95)";ctx.lineWidth=3;
    ctx.setLineDash([9,7]);ctx.lineDashOffset=-simT*46;
    for(let i=0;i<3;i++){ctx.beginPath();
     ctx.ellipse(f.x,f.y-8-i*15*sc,(20-i*3.4)*sc,(8-i)*sc,0,0,TAU);ctx.stroke();}
@@ -2799,6 +2902,10 @@ function loop(ts){
  window.__battleStats.clonesPopped=stats.clonesPopped;
  window.__battleStats.clonesAlive=clones.length;
  window.__battleStats.genjutsu=stats.genjutsu;
+ window.__battleStats.taiSpec=stats.taiSpec;window.__battleStats.genSpec=stats.genSpec;
+ window.__battleStats.gates=stats.gates;window.__battleStats.invis=stats.invis;
+ window.__battleStats.gatesAlive=fighters.filter(f=>f.gatesT>0).length;
+ window.__battleStats.invisAlive=fighters.filter(f=>f.invisT>0&&!f.dead).length;
  window.__battleStats.taiCombos=stats.taiCombos;
  window.__battleStats.craters=stats.craters;
  window.__battleStats.decals=decals.length;
@@ -2977,13 +3084,15 @@ return{open,close,poseSheet};
 </script>
 <script>
 const BATTLE={v:1,seed:20261227,win:true,wall:3,loot:[0,0,0],viewer_side:'attacker',
- leader:{attacker:{name:'Kaen',element:'raio'},defender:{name:'Rian',element:'vento'}},
+ leader:{attacker:{name:'Kaen',element:'raio',specialty:'taijutsu'},defender:{name:'Rian',element:'vento',specialty:'genjutsu'}},
  attacker:{village:'Aldeia de Kaen',owner:'Kaen',total:120,survivors_total:70,
   troops:{genin:40,chunin_fogo:10,chunin_agua:8,chunin_raio:8,chunin_vento:8,chunin_terra:8,
-   jonin_nin_fogo:6,jonin_nin_agua:5,jonin_nin_raio:5,jonin_nin_vento:5,jonin_nin_terra:5,anbu:4,sannin:1,hokage:1}},
+   jonin_nin_fogo:4,jonin_nin_agua:3,jonin_nin_raio:3,jonin_nin_vento:3,jonin_nin_terra:3,
+   jonin_tai_fogo:3,jonin_tai_raio:3,jonin_gen_agua:2,jonin_gen_vento:2,anbu:4,sannin:1,hokage:1}},
  defender:{village:'Aldeia de Rian',owner:'Rian',total:115,survivors_total:40,
   troops:{genin:38,chunin_vento:10,chunin_terra:8,chunin_fogo:8,chunin_agua:8,chunin_raio:8,
-   jonin_nin_vento:6,jonin_nin_terra:5,jonin_nin_agua:5,jonin_nin_raio:5,jonin_nin_fogo:5,anbu:4,sannin:1,hokage:1},
+   jonin_nin_vento:4,jonin_nin_terra:3,jonin_nin_agua:3,jonin_nin_raio:3,jonin_nin_fogo:3,
+   jonin_gen_vento:3,jonin_gen_agua:3,jonin_tai_terra:2,jonin_tai_fogo:2,anbu:4,sannin:1,hokage:1},
   support_genin:0,support_homes:0}};
 function closeBattle(){BattleTopDown.close();document.getElementById('btOverlay').classList.remove('on');
  document.getElementById('start').style.display='flex';}
