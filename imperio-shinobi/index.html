@@ -6780,7 +6780,7 @@ function demoRpc(name,args){
   incoming:[{id:91,kind:"attack",from_v:9,to_v:1,from_x:506,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Rian",to_name:"Aldeia de Kaen",from_owner:"Rian",depart_ms:t-38*60000,arrive_ms:t+42*60000},
    {id:92,kind:"attack",from_v:10,to_v:3,from_x:502,from_y:504,to_x:496,to_y:504,from_name:"Aldeia de Daichi",to_name:"Forte da Colina",from_owner:"Daichi",depart_ms:t-15*60000,arrive_ms:t+73*60000},
    {id:93,kind:"support",from_v:11,to_v:1,from_x:497,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Sora",to_name:"Aldeia de Kaen",from_owner:"Sora",depart_ms:t-20*60000,arrive_ms:t+34*60000}],
-  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",relation:"enemy",reason:"near_village",owner_name:"Inimigo",troops_known:true,troops:{genin:30,chunin_agua:4},depart_ms:t-20*60000,arrive_ms:t+25*60000},{from_x:506,from_y:496,to_x:500,to_y:500,kind:"support",relation:"ally",reason:"ally",owner_name:"Rian",troops_known:true,troops:{genin:40},depart_ms:t-10*60000,arrive_ms:t+35*60000},{from_x:494,from_y:506,to_x:506,to_y:496,kind:"attack",relation:"enemy",reason:"ally_target",owner_name:"Inimigo",troops_known:false,troops:{},depart_ms:t-5*60000,arrive_ms:t+55*60000},
+  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",relation:"enemy",reason:"near_village",owner_name:"Inimigo",troops_known:true,troops:{genin:30,chunin_agua:4},depart_ms:t-20*60000,arrive_ms:t+25*60000},{id:94,from_x:506,from_y:496,to_x:500,to_y:500,kind:"support",relation:"ally",reason:"ally",owner_name:"Rian",troops_known:true,troops:{genin:40},depart_ms:t-10*60000,arrive_ms:t+35*60000},{from_x:494,from_y:506,to_x:506,to_y:496,kind:"attack",relation:"enemy",reason:"ally_target",owner_name:"Inimigo",troops_known:false,troops:{},depart_ms:t-5*60000,arrive_ms:t+55*60000},
    {from_x:506,from_y:496,to_x:500,to_y:500,kind:"attack",troops:{genin:85,chunin_vento:12,jonin_tai_raio:2},depart_ms:t-38*60000,arrive_ms:t+42*60000}],anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}],support_marches:[{from_x:494,from_y:498,to_x:505,to_y:503,genin:6,depart_ms:t-55*60000,arrive_ms:t+18*60000},
    {from_x:502,from_y:506,to_x:505,to_y:503,genin:3,depart_ms:t-12*60000,arrive_ms:t+31*60000}]});
  if(name==="leader_create"){
@@ -8456,6 +8456,11 @@ function targets(){
   out.push({id:"m:"+m.id,kind:"march",march:m,
    label:"⚔️ Sua tropa ("+(kindPt[m.kind]||m.kind)+", "+troopCount(m.troops)+
    " ninjas) "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y})});
+ ((mapData&&mapData.revealed_marches)||[]).filter(m=>m.relation==="ally"&&m.id!=null)
+  .forEach(m=>{if(out.some(t=>t.id==="m:"+m.id))return;
+   out.push({id:"m:"+m.id,kind:"march",march:m,ally:true,
+    label:"🟢 Tropa aliada ("+(m.owner_name||"aliado")+", "+(kindPt[m.kind]||m.kind)+", "+
+    troopCount(m.troops)+" ninjas) "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y})});
  (state.stationed||[]).filter(s=>s.host_x!=null&&
    !(s.host_x===origin.x&&s.host_y===origin.y)).forEach(s=>{
   out.push({id:"st:"+s.id,kind:"stationed",sid:s.id,x:s.host_x,y:s.host_y,
@@ -8657,7 +8662,7 @@ if(typeof origRenderMap==="function")window.renderMap=function(){
    if(rows)body.insertAdjacentHTML("beforeend",
     `<div id="apoioMarchBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
      <b>🌌 Apoio à distância nas suas tropas</b>${rows}</div>`)}}
- startAnim();return r};
+ startAnim();syncTroopMarkers();return r};
 function hexRgb(hex){
  const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];
 }
@@ -8718,8 +8723,11 @@ function drawApoio(ctx,W,H,cw,ch,sup){
  /* núcleo transparente com fluxo tracejado correndo origem -> alvo */
  ctx.shadowBlur=5;ctx.strokeStyle=rgba("#ffffff",0.20*strength);ctx.lineWidth=2.2;
  ctx.setLineDash([16,22]);ctx.lineDashOffset=-((now/18)%38);
- ctx.beginPath();ctx.moveTo(start.x,start.y);
- ctx.quadraticCurveTo(mid.x,mid.y,end.x,end.y);ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();
+ const coreSteps=42,coreLimit=Math.max(2,Math.floor(coreSteps*(ph==="travel"?travel:1)));
+ for(let i=0;i<=coreLimit;i++){const q=curvePoint(start,mid,end,i/coreSteps);
+  i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
+ ctx.stroke();ctx.setLineDash([]);
  /* partículas de chakra viajando pelo feixe */
  const count=active?34:18;
  for(let i=0;i<count;i++){
@@ -8809,15 +8817,122 @@ if(typeof origDrawMinimap==="function")window.drawMinimap=function(){
   g.beginPath();g.moveTo((sup.origin_x-450+0.5)*S,(sup.origin_y-450+0.5)*S);
   g.lineTo((pos.x-450+0.5)*S,(pos.y-450+0.5)*S);g.stroke();g.restore()}
  return r};
+
+/* ---- clique direto numa tropa no mapa ----
+   Marcador invisível sobre cada tropa visível (própria, aliada, inimiga
+   revelada, estacionada), seguindo a posição interpolada. Clique abre
+   painel da tropa: apoio à distância do Hokage (própria/aliada) e envio
+   de apoio de tropas para o destino dela (estaciona lá ao chegar). */
+function clickableTroops(){
+ const out=[],now=Date.now();
+ (state.marches||[]).filter(m=>m.from_x!=null&&m.to_x!=null).forEach(m=>{
+  const pos=marchPos(m,now);
+  out.push({key:"m:"+m.id,targetId:"m:"+m.id,x:pos.x,y:pos.y,own:true,march:m,
+   destX:m.to_x,destY:m.to_y,
+   title:"Sua tropa · "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y})});
+ ((mapData&&mapData.revealed_marches)||[]).forEach(m=>{
+  const pos=marchPos(m,now),ally=m.relation==="ally";
+  out.push({key:"r:"+(m.id!=null?m.id:m.from_x+"-"+m.to_x+"-"+m.arrive_ms),
+   targetId:ally&&m.id!=null?"m:"+m.id:null,x:pos.x,y:pos.y,ally,march:m,
+   destX:m.to_x,destY:m.to_y,
+   title:(ally?"Tropa aliada":"Tropa inimiga")+" · "+(m.owner_name||"")+" "+
+    m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y})});
+ const stSeen={};
+ (state.stationed||[]).filter(z=>z.host_x!=null).forEach(z=>{
+  const hk=z.host_x+"|"+z.host_y,hi=stSeen[hk]=(stSeen[hk]||0)+1;
+  out.push({key:"st:"+z.id,targetId:"st:"+z.id,
+   x:z.host_x+((hi-1)%3-1)*0.38,y:z.host_y+Math.floor((hi-1)/3)*0.38-0.1,
+   own:!!z.mine,ally:!z.mine,stationed:z,destX:z.host_x,destY:z.host_y,
+   title:"Tropa estacionada em "+(z.host_name||"")+" "+z.host_x+"|"+z.host_y})});
+ return out}
+window.troopClick=(key)=>{
+ const t=clickableTroops().find(z=>z.key===key);
+ if(!t)return toast("Essa tropa já saiu do mapa.");
+ const m=t.march,kindPt={attack:"⚔️ ataque",support:"🛡️ apoio",return:"↩️ retorno",
+  wounded:"✚ feridos",spy:"🕵️ espionagem"};
+ const troops=m?troopCount(m.troops):troopCount(t.stationed.troops);
+ const known=!m||m.troops_known!==false;
+ const eta=m?dur((m.arrive_ms-Date.now())/1000):null;
+ const canSupport=t.own||t.ally;
+ const home=village(),homeTroops=(home&&home.data&&home.data.troops)||{};
+ const sendKeys=Object.keys(U).filter(k=>k!=="emissario"&&(homeTroops[k]||0)>0);
+ const old=$id("troopModal");if(old)old.remove();
+ const modal=document.createElement("div");modal.id="troopModal";
+ modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9998;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto";
+ modal.innerHTML=`<div style="max-width:520px;width:100%;margin:auto">
+  <div class="panel"><div class="ph">${t.own?"🟢 Sua tropa":t.ally?"🟢 Tropa aliada":"🔴 Tropa inimiga"}</div>
+  <div class="pb">
+  <p style="margin-top:0"><b>${esc(t.title)}</b><br>
+  <span class="small">${m?(kindPt[m.kind]||m.kind)+" · chega em <b>"+eta+"</b>":"estacionada"} ·
+  ${known?troops+" ninjas":"tropas desconhecidas"} ·
+  posição agora ${t.x.toFixed(1)}|${t.y.toFixed(1)}</span></p>
+  ${canSupport?`
+  <p><button id="troopBeamBtn" ${t.targetId&&state.leader?"":"disabled"}
+   onclick="troopBeam('${t.targetId||""}')">🌌 Apoio à distância do Hokage nesta tropa</button>
+  <span class="small grey">feixe viaja até ela (marcha ÷ 6) e o domo acompanha a tropa</span></p>
+  <div style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
+  <b>🛡️ Enviar apoio de tropas</b>
+  <span class="small grey">— de ${esc(home?home.name:"sua aldeia")} para o destino dela
+  <b>${t.destX}|${t.destY}</b>; ao chegar, estaciona lá somando com quem estiver
+  (se ela está atacando, cronometre p/ chegar depois do ataque/conquista).</span>
+  ${sendKeys.length?`<table>${sendKeys.map(k=>`<tr><td>${U[k].n} (em casa ${homeTroops[k]})</td>
+   <td><input id="troopSend-${k}" type="number" value="0" min="0" max="${homeTroops[k]}" style="width:64px"></td></tr>`).join("")}</table>
+  <p><button id="troopSendBtn" onclick="troopSendSupport(${t.destX},${t.destY})">🛡️ Enviar apoio de tropas p/ ${t.destX}|${t.destY}</button></p>`
+  :`<p class="small">Sem tropas em casa em ${esc(home?home.name:"")} para enviar.</p>`}
+  </div>`:`<p class="small">Tropa inimiga: só dá pra acompanhar — apoio à distância e
+  apoio de tropas são só p/ tropa própria ou aliada.</p>`}
+  <p><button onclick="document.getElementById('troopModal').remove()">Fechar</button></p>
+  </div></div></div>`;
+ modal.addEventListener("click",e=>{if(e.target===modal)modal.remove()});
+ document.body.appendChild(modal)};
+window.troopBeam=(targetId)=>{
+ const modal=$id("troopModal");if(modal)modal.remove();
+ if(targetId)apoioOpenMap(targetId);
+ else toast("Sem Hokage ou alvo inválido para o apoio à distância.")};
+window.troopSendSupport=async(x,y)=>{
+ const troops={};let total=0;
+ for(const k of Object.keys(U)){const el=$id("troopSend-"+k);
+  const n=el?Math.max(0,parseInt(el.value)||0):0;
+  if(n){troops[k]=n;total+=n}}
+ if(!total)return toast("Escolha pelo menos 1 tropa para o apoio.");
+ try{const r=await rpc("march",{p_village:village().id,p_x:x,p_y:y,
+   p_kind:"support",p_troops:troops,p_leader:false});
+  const modal=$id("troopModal");if(modal)modal.remove();
+  toast("🛡️ Apoio de tropas a caminho de "+x+"|"+y+
+   (r&&r.arrive?" — chega "+when(r.arrive):"")+".");
+  await reload();if(view.screen==="map"){await loadMap();renderMap()}
+ }catch(e){toast("⚠️ "+(e.message||e))}};
+function syncTroopMarkers(){
+ const map=$id("map");if(!map||!state||view.screen!=="map")return;
+ let layer=$id("troopMarkers");
+ if(!layer||layer.parentNode!==map){
+  layer=document.createElement("div");layer.id="troopMarkers";
+  layer.style.cssText="position:absolute;inset:0;z-index:6;pointer-events:none";
+  map.appendChild(layer)}
+ const troops=clickableTroops(),seen=new Set();
+ for(const t of troops){
+  const gx=(t.x-(view.mapCx-7)+0.5)/15*100,gy=(t.y-(view.mapCy-5)+0.52)/11*100;
+  if(gx<-4||gx>104||gy<-4||gy>104)continue;
+  seen.add(t.key);
+  let b=layer.querySelector('[data-troop="'+t.key+'"]');
+  if(!b){b=document.createElement("button");b.dataset.troop=t.key;
+   b.className="troopMarker";b.type="button";
+   b.style.cssText="position:absolute;width:64px;height:64px;margin:-38px 0 0 -32px;"+
+    "background:transparent;border:0;cursor:pointer;pointer-events:auto;padding:0";
+   b.onclick=()=>troopClick(t.key);layer.appendChild(b)}
+  b.title=t.title+" — clique p/ apoiar";
+  b.style.left=gx+"%";b.style.top=gy+"%"}
+ for(const b of [...layer.children])if(!seen.has(b.dataset.troop))b.remove()}
 function startAnim(){
  if(APOIO.raf)return;
  const loop=now=>{
   if(!state||view.screen!=="map"){APOIO.raf=0;return}
   APOIO.raf=requestAnimationFrame(loop);
   if(now-APOIO.lastFrame<80)return;
-  APOIO.lastFrame=now;drawApoioOverlay()};
+  APOIO.lastFrame=now;drawApoioOverlay();syncTroopMarkers()};
  APOIO.raf=requestAnimationFrame(loop)}
-setInterval(()=>{if(view.screen==="leader")refreshPanel()},1000);
+setInterval(()=>{if(view.screen==="leader")refreshPanel();
+ if(view.screen==="map"&&state){syncTroopMarkers();drawApoioOverlay()}},1000);
 })();
 
 </script></body></html>
