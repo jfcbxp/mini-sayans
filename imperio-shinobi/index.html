@@ -8739,7 +8739,7 @@ function drawApoio(ctx,W,H,cw,ch,sup){
  /* círculo de chakra girando na origem */
  for(const [r,a,w] of [[0.62,0.20,4],[0.47,0.15,2.5]]){
   ctx.strokeStyle=rgba(color,a*strength);ctx.lineWidth=w;
-  ctx.shadowColor=color;ctx.shadowBlur=8;
+  ctx.shadowColor=color;ctx.shadowBlur=20;
   ctx.beginPath();ctx.ellipse(p0.x,p0.y+8,cw*r,cw*r*0.42,0,0,Math.PI*2);ctx.stroke();
  }
  for(let i=0;i<16;i++){
@@ -8747,11 +8747,21 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   ctx.fillStyle=rgba("#ffffff",0.28*strength);
   ctx.beginPath();ctx.arc(p0.x+Math.cos(a)*cw*0.55,p0.y+8+Math.sin(a)*cw*0.23,3.2,0,Math.PI*2);ctx.fill();
  }
+ /* bloom: halo largo e suave atrás do feixe (glow na cor da especialidade) */
+ for(const [hw,ha,hb] of [[60,0.07,50],[40,0.095,36],[24,0.13,24]]){
+  ctx.strokeStyle=rgba(color,ha*strength*(0.85+0.15*Math.sin(t*2.6)));
+  ctx.lineWidth=hw;ctx.shadowColor=color;ctx.shadowBlur=hb;
+  ctx.beginPath();
+  const hs=42,hl=Math.max(2,Math.floor(hs*travel));
+  for(let i=0;i<=hl;i++){const q=curvePoint(start,mid,end,i/hs);
+   i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
+  ctx.stroke();
+ }
  /* aurora: fitas translúcidas ondulando (movimento lateral contínuo) */
- const ribbons=[[-24,0.035,20],[-12,0.055,13],[0,0.075,8],[12,0.05,11],[24,0.03,17]];
+ const ribbons=[[-24,0.10,20],[-12,0.15,13],[0,0.22,9],[12,0.14,11],[24,0.085,17]];
  for(const [off,alpha,width] of ribbons){
   ctx.strokeStyle=rgba(color,alpha*strength);ctx.lineWidth=width;
-  ctx.shadowColor=color;ctx.shadowBlur=7;
+  ctx.shadowColor=color;ctx.shadowBlur=24;
   ctx.beginPath();
   const steps=42,limit=Math.max(2,Math.floor(steps*(active?travel:1)));
   for(let i=0;i<=limit;i++){
@@ -8762,8 +8772,16 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   }
   ctx.stroke();
  }
+ /* núcleo colorido quente (bloom) sob o tracejado */
+ ctx.shadowColor=color;ctx.shadowBlur=22;
+ ctx.strokeStyle=rgba(color,0.48*strength);ctx.lineWidth=7;
+ ctx.beginPath();
+ const hotSteps=42,hotLimit=Math.max(2,Math.floor(hotSteps*travel));
+ for(let i=0;i<=hotLimit;i++){const q=curvePoint(start,mid,end,i/hotSteps);
+  i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
+ ctx.stroke();
  /* núcleo transparente com fluxo tracejado correndo origem -> alvo */
- ctx.shadowBlur=5;ctx.strokeStyle=rgba("#ffffff",0.20*strength);ctx.lineWidth=2.2;
+ ctx.shadowColor="#ffffff";ctx.shadowBlur=12;ctx.strokeStyle=rgba("#ffffff",0.38*strength);ctx.lineWidth=2.4;
  ctx.setLineDash([16,22]);ctx.lineDashOffset=-((now/18)%38);
  ctx.beginPath();
  const coreSteps=42,coreLimit=Math.max(2,Math.floor(coreSteps*(ph==="travel"?travel:1)));
@@ -8778,15 +8796,20 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   const q=curvePoint(start,mid,end,u);
   const sway=Math.sin(u*13-t*5+i)*13*Math.sin(u*Math.PI);
   const r=2+2.6*Math.sin(u*Math.PI)*(0.65+0.35*Math.sin(t*6+i));
-  ctx.fillStyle=rgba(i%4?"#ffffff":color,(0.10+0.26*Math.sin(u*Math.PI))*strength);
+  ctx.shadowColor=i%4?"#ffffff":color;ctx.shadowBlur=14;
+  ctx.fillStyle=rgba(i%4?"#ffffff":color,(0.16+0.34*Math.sin(u*Math.PI))*strength);
   ctx.beginPath();ctx.arc(q.x+sway,q.y+Math.cos(u*9-t*4+i)*7,Math.max(1.2,r),0,Math.PI*2);ctx.fill();
  }
  if(active&&ph==="travel"){
   const head=curvePoint(start,mid,end,travel);
-  const hg=ctx.createRadialGradient(head.x,head.y,1,head.x,head.y,34);
-  hg.addColorStop(0,rgba("#ffffff",0.55));hg.addColorStop(0.35,rgba(color,0.28));
-  hg.addColorStop(1,rgba(color,0));
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(head.x,head.y,34,0,Math.PI*2);ctx.fill();
+  const pulse=1+0.12*Math.sin(t*7);
+  const hg=ctx.createRadialGradient(head.x,head.y,1,head.x,head.y,62*pulse);
+  hg.addColorStop(0,rgba("#ffffff",0.75));hg.addColorStop(0.22,rgba(color,0.42));
+  hg.addColorStop(0.55,rgba(color,0.16));hg.addColorStop(1,rgba(color,0));
+  ctx.shadowColor=color;ctx.shadowBlur=36;
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(head.x,head.y,62*pulse,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=rgba("#ffffff",0.9);
+  ctx.beginPath();ctx.arc(head.x,head.y,5.5*pulse,0,Math.PI*2);ctx.fill();
  }
  /* domo translúcido: forma no fim da viagem e pulsa quando ativo */
  const domeK=active?(ph==="active"?1:Math.max(0,(travel-0.55)/0.45)):0.72;
@@ -8796,11 +8819,11 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   const g=ctx.createRadialGradient(p2.x,topY+R*0.25,8,p2.x,baseY,R);
   g.addColorStop(0,rgba("#ffffff",0.03*strength*domeK));
   g.addColorStop(0.68,rgba(color,0.055*strength*domeK));
-  g.addColorStop(1,rgba(color,0.16*strength*domeK));
+  g.addColorStop(1,rgba(color,0.24*strength*domeK));
   ctx.fillStyle=g;ctx.beginPath();
   ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=rgba(color,0.42*strength*domeK);ctx.lineWidth=3;
-  ctx.shadowColor=color;ctx.shadowBlur=9;
+  ctx.strokeStyle=rgba(color,0.55*strength*domeK);ctx.lineWidth=3.4;
+  ctx.shadowColor=color;ctx.shadowBlur=28;
   ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.stroke();
   ctx.lineWidth=1.8;ctx.strokeStyle=rgba("#ffffff",0.22*strength*domeK);
   for(const f of [0.42,0.68]){
