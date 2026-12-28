@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "139587763755",
+    "project_id": "imperio-shinobi",
+    "storage_bucket": "imperio-shinobi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:139587763755:android:73d5bd9ef918fd6ec7f46e",
+        "android_client_info": {
+          "package_name": "com.jfc.imperioshinobi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBG-hoQOCyf6OzgqxXFE0tps9biYkfxYVo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

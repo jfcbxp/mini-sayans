@@ -1,0 +1,7 @@
+# Gerados / locais — não versionar
+.godot/
+build/
+android/build/build/
+android/build/assets/
+android/build/.gradle/
+*.apk

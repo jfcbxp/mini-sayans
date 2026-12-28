@@ -1,0 +1,62 @@
+[
+  {
+    "path": "addons/shinobi_notifications/ShinobiNotifications.aar",
+    "bytes": 15429,
+    "sha256": "e8789150b1683f38f66ec42c66a855b625b9e294b2106f0007bcef6848a32865"
+  },
+  {
+    "path": "assets/academia.png",
+    "bytes": 750875,
+    "sha256": "bde628fe511224904c93d591d5e93892798c96a95dac89f131255b699e65d0d9"
+  },
+  {
+    "path": "assets/andaime.png",
+    "bytes": 270816,
+    "sha256": "b704ead7929eeb2faf585ab57ef4bc51f5ace00a38478aa41c854c8e68911afd"
+  },
+  {
+    "path": "assets/esconderijo.png",
+    "bytes": 729305,
+    "sha256": "320c0b977e20712b790e53bed4fddc907007f46ee5c0205fb7eaa6e009b558ff"
+  },
+  {
+    "path": "assets/hospital.png",
+    "bytes": 673830,
+    "sha256": "50c234c125a92bf414a1a4f4f4763b9604eead466c74837c0bdb86b81635d387"
+  },
+  {
+    "path": "assets/mercado.png",
+    "bytes": 754546,
+    "sha256": "f0b457236f36d8d53f4bddf31c0bf7fa54fbe390fd61489d7a69e9df49e8fa6b"
+  },
+  {
+    "path": "assets/monumento.png",
+    "bytes": 643049,
+    "sha256": "23a2f8da0384892320fbc63266e2aa2e3494d548f33419fbe4fc67907790ed84"
+  },
+  {
+    "path": "assets/village_stage0.png",
+    "bytes": 1660545,
+    "sha256": "18d7270da8dcaf6ad4e3416872e515cb31cc03640916b8ed36e7cfd7a8359063"
+  },
+  {
+    "path": "assets/village_stage1.png",
+    "bytes": 1848280,
+    "sha256": "f0ca0836593d117e5bebc342d8a76640b81a0a589b2c9caebd3c8bf639141794"
+  },
+  {
+    "path": "assets/village_stage2.png",
+    "bytes": 1694093,
+    "sha256": "6c56a2c9b0222edf86e3d8aeb809eb651a30daf9302c170ee0a0f45a55d5eefd"
+  },
+  {
+    "path": "assets/village_stage3.png",
+    "bytes": 1716404,
+    "sha256": "57147fec535829b57c21e927a4779d75c66bdb3579556277b85270edebcd217a"
+  },
+  {
+    "path": "icon.png",
+    "bytes": 5363,
+    "sha256": "48872472ade4fa682608854a19dd064cec5fbad2c0a827c6154a6acd924babad"
+  }
+]
