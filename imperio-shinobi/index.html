@@ -3700,7 +3700,8 @@ const BONUS={wood:"⭐ +30% produção de madeira",clay:"⭐ +30% produção de 
  iron:"⭐ +30% produção de ferro",all:"⭐ +10% produção de todos os recursos"};
 function bonusFactor(v,i){const b=v&&v.data&&v.data.bonus;
  return b==="all"?1.10:b===["wood","clay","iron"][i]?1.30:1}
-function prodBonus(v,i){return Math.round(prod(v.data.b[["wood","clay","iron"][i]]||0)*bonusFactor(v,i))}
+function domeResBonus(v){const now=Date.now();const sup=((typeof state!=="undefined"&&state&&state.hokage_supports)||[]).find(x=>x.target_kind==="village"&&x.target_v===v.id&&x.arrive_ms<=now&&x.expires_ms>now);return sup?1+(sup.resource_bonus!=null?+sup.resource_bonus:0.02*Math.max(1,Math.min(10,sup.level||1))):1}
+function prodBonus(v,i){return Math.round(prod(v.data.b[["wood","clay","iron"][i]]||0)*bonusFactor(v,i)*domeResBonus(v))}
 /* Dia/noite visual pelo relógio do servidor em America/Belem.
    Bônus noturno (defesa +100%) vale 00:00–08:00, igual ao servidor (013). */
 function belemHour(){const q=new URLSearchParams(location.search).get("hora");
@@ -6900,7 +6901,7 @@ function demoRpc(name,args){
    target_march:args.p_target_march,target_stationed:args.p_target_stationed,
    target_x:tv?tv.x:506,target_y:tv?tv.y:496,target_name:tv?(tv.name||tv.village):"Aldeia aliada",
    circle:args.p_circle||{},specialty:L.specialty||"ninjutsu",
-   element:L.element||"fogo",level:L.level||1,power:0.083,
+   element:L.element||"fogo",level:L.level||1,power:0.083,resource_bonus:args.p_target_kind==="village"?0.02*Math.max(1,Math.min(10,L.level||1)):0,
    depart_ms:t,arrive_ms:t+20000,expires_ms:t+2*3600000,status:"active"};
   st.hokage_supports=[sup];
   return Promise.resolve({ok:true,support:sup});}
@@ -8505,7 +8506,7 @@ function calc(){
  const distFactor=Math.max(0.35,1-0.012*Math.max(0,dist-10));
  const power=base*circleFactor*distFactor,range=20+5*(level-1);
  const durationMin=60+15*level+60*((circleFactor-0.55)/0.45);
- return{origin,target,dist,level,spec,element,weight,total,over,base,
+ return{origin,target,dist,level,spec,element,weight,total,over,base,resBonus:target.kind==="village"?0.02*level:0,
   circleFactor,distFactor,power,range,durationMin,beamMin:Math.max(3,dist*3),
   inRange:dist<=range,color:apoioColor(spec,element)}}
 function buffText(c){
@@ -8519,13 +8520,14 @@ function statusText(){
  const s=mySupport(),now=Date.now();
  if(s&&now<s.arrive_ms)return"🌌 Feixe a caminho — domo fecha em "+dur((s.arrive_ms-now)/1000);
  if(s)return"🛡️ Domo ativo: +"+(+s.power*100).toFixed(1).replace(".",",")+"% ("+
-   (SPECS[s.specialty]||s.specialty)+") · restam "+dur((s.expires_ms-now)/1000);
+   (SPECS[s.specialty]||s.specialty)+")"+(s.target_kind==="village"?" · 🌾 +"+Math.round((s.resource_bonus!=null?+s.resource_bonus:0.02*Math.max(1,Math.min(10,s.level||1)))*100)+"% nos 3 recursos":"")+" · restam "+dur((s.expires_ms-now)/1000);
  return leaderHome()?"Hokage em casa — pronto para canalizar.":
    "⚠️ O Hokage precisa estar vivo e em casa."}
 function calcHtml(){
  const c=calc();if(!c)return"<p>Sem alvo válido (aldeia/tropa própria ou aliada).</p>";
  const pct=(c.power*100).toFixed(1).replace(".",",");
  return `<div>Potência final <b class="big">+${pct}%</b> · ${buffText(c)}</div>
+ ${c.resBonus?`<div>🌾 <b>+${Math.round(c.resBonus*100)}% de produção nos 3 recursos</b> (🪵 madeira, 🧱 argila, ⛏️ ferro) enquanto o domo estiver fechado — só pelo nível do Hokage (Nv${c.level}), a especialidade não afeta.</div>`:""}
  <div class="small">Base Nv${c.level}: ${(c.base*100).toFixed(1).replace(".",",")}% ×
  círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
  distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
@@ -8543,7 +8545,7 @@ function panelHtml(fixed){
  <div class="pb">
  <p class="small" style="margin-top:0">Com o Hokage <b>em casa</b>, ele e os ninjas do círculo canalizam:
  sai um <b>feixe/aurora transparente e em movimento</b> (cor da especialidade) até uma
- aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino.</p>
+ aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino. Em aldeia, o domo também dá <b>+2% de produção nos 3 recursos por nível do Hokage</b> (Nv10 = +20%), sem depender da especialidade.</p>
  ${fixed?`<p><b>Alvo escolhido no mapa:</b> ${esc((targetById(APOIO.target)||{}).label||"—")}</p>`
  :`<div class="apoioGrid">
   <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
