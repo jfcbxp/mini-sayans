@@ -128,7 +128,7 @@ const SPEC={taijutsu:{n:"Taijutsu",c:"#8be04e",names:["","Dash + Combo","Furacã
  genjutsu:{n:"Genjutsu",c:"#b06bff",names:["","Olhar Ilusório","Corvos Ilusórios","Mundo Ilusório"]},
  invocacao:{n:"Invocação",c:"#ffb347",names:["","Sapo Esmagador","Cobra Constritora","Serpente Gigante"]},
  selamento:{n:"Selamento",c:"#ffd94d",names:["","Muro de Pedra","Prisão de Água","Coluna de Selamento"]}};
-const specOf=l=>l&&(l.specialty==="taijutsu"||l.specialty==="genjutsu")?l.specialty:null;
+const specOf=l=>{if(!l)return null;if(l.specialty==="barreira")return "selamento";return SPEC[l.specialty]?l.specialty:null}; /* Monumento: tai/gen/invocacao/barreira(selamento) viram slot 2 */
 /* Loadout de 2 slots (João): cada slot (Jutsu 1=K, Jutsu 2=L) pode ser
    elemento, Taijutsu ou Genjutsu. Oficial deriva do Monumento:
    slot1=elemento, slot2=especialidade Tai/Gen ou 2º elemento (Ninjutsu).
