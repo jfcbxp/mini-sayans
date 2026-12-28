@@ -160,7 +160,16 @@ td,th{overflow-wrap:break-word}
  .ovCards td:last-child{border-bottom:none}
  .ovCards td:first-child{font-size:13px;background:#e9d8a8}
 }
+#bootLoading{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 0,#5a3a22,#2b1a0c 75%);color:#f7edcb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;transition:opacity .35s}
+#bootLoading .blTitle{font:700 34px Georgia,serif;letter-spacing:2px;color:#ffe9a8}
+#bootLoading .blSub{font-size:14px;color:#e9d8a8}
+#bootLoading .blBar{width:min(320px,80vw);height:14px;border:2px solid #d9c48d;border-radius:8px;overflow:hidden;background:#1e1208}
+#bootLoading .blFill{height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#8a5a30,#e0aa4e);animation:blSlide 1.1s ease-in-out infinite alternate}
+@keyframes blSlide{from{margin-left:0}to{margin-left:60%}}
+#bootLoading .blSpin{width:44px;height:44px;border-radius:50%;border:5px solid #8a6a3b;border-top-color:#ffe9a8;animation:blRot .8s linear infinite}
+@keyframes blRot{to{transform:rotate(360deg)}}
 </style></head><body>
+<div id="bootLoading"><div class="blTitle">🏯 Império Shinobi</div><div class="blSpin"></div><div class="blSub">Carregando o mundo…</div><div class="blBar"><div class="blFill"></div></div></div>
 <div id="top"><div class="in">
 <span id="logo">Império Shinobi</span>
 <span id="nav" style="display:none">
@@ -3920,7 +3929,8 @@ async function callRpc(name,args){
   throw e;}
 }
 function showErr(id,e){const el=$(id);if(el){el.textContent=e.message||e;el.style.display="block"}}
-function renderAuth(){
+function hideBootLoading(){const el=document.getElementById("bootLoading");if(!el||el.dataset.done)return;el.dataset.done="1";requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),380)}))}
+function renderAuth(){hideBootLoading();
  $("nav").style.display="none";$("resbar").style.display="none";$("vilName").textContent="";
  const login=authMode==="login";
  $("app").innerHTML=`<div class="panel login"><div class="ph">Império Shinobi — Mundo 1 (fechado, só convidados)</div><div class="pb">
@@ -3984,7 +3994,7 @@ async function enterWorld(){
  await refreshRevealed();
  render();
 }
-function renderJoin(e){
+function renderJoin(e){hideBootLoading();
  const p=pendingInvite||{};
  $("nav").style.display="none";$("resbar").style.display="none";
  $("app").innerHTML=`<div class="panel login"><div class="ph">Entrar no Mundo 1</div><div class="pb">
@@ -3996,7 +4006,7 @@ function renderJoin(e){
  <div class="err" id="authErr" style="display:block">${esc(e.message||e)}</div>
  </div></div>`;
 }
-function renderRefound(){
+function renderRefound(){hideBootLoading();
  $("nav").style.display="none";$("resbar").style.display="none";
  const inat=state.account&&state.account.abandoned_ms;
  $("app").innerHTML=`<div class="panel login"><div class="ph">🏯 ${inat?"Suas aldeias viraram abandonadas":"Sua última aldeia foi conquistada"}</div><div class="pb">
@@ -4060,7 +4070,7 @@ function resNow(v){
 }
 function render(){
  if(!state)return;
- return preserving(()=>renderInner());}
+ const r=preserving(()=>renderInner());hideBootLoading();return r;}
 function renderInner(){
  const v=village(),d=v.data,res=resNow(v);
  $("vilName").innerHTML=`<select id="vilSel" title="Aldeia ativa" onchange="switchVillage(+this.value,false)">${
@@ -4862,6 +4872,8 @@ function renderMap(){
    ${found.stationed_support_genin?`<br><span class="small">🛡️ <b>${found.stationed_support_genin} Genin</b> de apoio de aldeias abandonadas vizinhas estacionados aqui</span>`:""}
    ${((mapData&&mapData.support_marches)||[]).filter(m=>m.to_x===sel.x&&m.to_y===sel.y)
      .map(m=>`<br><span class="small">🛡️ Apoio abandonado a caminho: <b>${m.genin} Genin</b> de ${m.from_x}|${m.from_y}, chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b></span>`).join("")}</p>
+   ${found.owner&&found.relation!=="self"?`<p><button onclick="duelChallenge('${esc(found.owner)}')">⚔️ Desafiar Hokage de ${esc(found.owner)}</button>
+   <span class="small grey">duelo em tempo real, amigável ou mortal — os dois online, Hokage vivo e em casa</span></p>`:""}
    <table>${(()=>{const ks=Object.keys(U).filter(k=>(v.data.troops[k]||0)>0);
     return (ks.length?ks:["genin"]).map(k=>`<tr><td>${U[k].n} (em casa ${v.data.troops[k]||0})${k==="emissario"?'<br><span class="small grey">🏯 reduz lealdade 20–35 se vencer e sobreviver · <b>um por ataque</b> · a 0 a aldeia é sua (lealdade volta a 25, tropas ficam de guarnição)</span>':""}</td>
     <td><input id="send-${k}" type="number" value="0" min="0" max="${k==="emissario"?1:(v.data.troops[k]||0)}" style="width:58px" oninput="simUpdate()"></td></tr>`).join("")})()}</table>
@@ -5204,8 +5216,16 @@ function leaderRitualHtml(v,first){
   (falta?` <span class="red">— recursos insuficientes nesta aldeia</span>`
         :` <span class="small grey">— cobrado desta aldeia ao criar</span>`)+`</p>`;
 }
-function leaderPick(k,v){leaderDraftInit()[k]=v;renderLeader()}
-function leaderPickApp(k,v){const d=leaderDraftInit();d.appearance=HK_APP.norm(d.appearance);d.appearance[k]=v;d.appTouched=true;renderLeader()}
+function leaderPick(k,v){
+ const L=state.leader;
+ if(L&&leaderStatus(L).k!=="dead"&&(k==="element"||k==="specialty")&&v!==L[k])
+  return toast("🔒 "+(k==="element"?"Elemento":"Especialidade")+" travado após criar o Hokage — só o sucessor, após a morte, escolhe outro.");
+ leaderDraftInit()[k]=v;renderLeader()}
+function leaderPickApp(k,v){
+ const L=state.leader;
+ if(L&&leaderStatus(L).k!=="dead"&&HK_APP.norm({preset:v}).preset!==HK_APP.norm(L.appearance).preset)
+  return toast("🔒 Aparência travada após criar o Hokage — só o sucessor, após a morte, escolhe outro preset.");
+ const d=leaderDraftInit();d.appearance=HK_APP.norm(d.appearance);d.appearance[k]=v;d.appTouched=true;renderLeader()}
 function leaderAttr(k,d){
  const dr=leaderDraftInit(),level=(state.leader&&leaderStatus(state.leader).k!=="dead")?(state.leader.level||1):1;
  if(d>0&&(leaderFreePts(level,dr.attrs)<=0||(dr.attrs[k]||0)>=12))return; /* teto 12 por atributo (backend 010) */
@@ -5264,7 +5284,8 @@ function leaderHowHtml(){
  <p>· <b>Se cair em batalha: 90% fica gravemente ferido</b> (fora de combate por 12h se recuperando em casa; Hospital acelera) e <b>10% morre</b>. Desvantagem extrema — inimigo com 6× ou mais a força do lado dele, ex. Hokage sozinho contra 100 ninjas — mata com certeza. Se morrer, cria-se o próximo Hokage (nível 1, ordinal seguinte) aqui no Monumento, pagando o ritual de sucessão (🪵500 🧱500 ⛏️500).</p>
  <p>· <b>Evolução:</b> cada retorno bem-sucedido de batalha sobe +1 nível, até o nível 10 (sem XP).</p>
  <p>· Hokage bem evoluído dá conta de 10+ ninjas sozinho com folga; o poder pessoal cresce forte com nível, força/chakra (ataque) e estratégia/chakra (defesa).</p>
- <p>· Trocar elemento, especialidade ou relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
+ <p>· <b>Elemento, especialidade e aparência são travados na criação</b> — só o sucessor, após a morte, escolhe outros. Trocar relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
+ <p>· <b>Desafiar outro Hokage:</b> clique na aldeia do jogador no <b>Mapa</b>, ou abra o <b>perfil</b> dele (Ranking/Amigos) e use <b>⚔️ Desafiar Hokage</b>. Os dois online, Hokage vivo e em casa.</p>
  </div></div>`;
 }
 function renderLeader(){
@@ -5294,7 +5315,7 @@ function renderLeader(){
  const free=leaderFreePts(level,dr.attrs),attrSum=leaderAttrSum(dr.attrs);
  const cards=(items,key)=>items.map(it=>`<div class="card ${dr[key]===it[0]?"sel":""}" onclick="leaderPick('${key}','${it[0]}')"><b>${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("");
  const cd=(!dead&&tsMs(L.cooldown_until)&&tsMs(L.cooldown_until)>nowMs())?tsMs(L.cooldown_until):null;
- const changed=!dead&&(dr.element!==L.element||dr.specialty!==L.specialty||dr.relic!==L.relic);
+ const changed=!dead&&dr.relic!==L.relic; /* elemento+especialidade+aparência travados (038) */
  const canConfig=!dead&&st.k==="home"&&!(cd&&changed);
  const statePill=first?`<span class="state">—</span>`:dead?`<span class="state bad">morreu</span>`
   :`<span class="state ${st.k==="home"?"":st.k==="attuning"||st.k==="wounded"?"warn":"info"}">${st.label}</span>`;
@@ -5305,7 +5326,7 @@ function renderLeader(){
   stateExtra=`<span class="small grey">· aldeia de origem: ${leaderVillageName(L.home_v)}${L.at_v!=null&&L.at_v!==L.home_v?" · agora em: "+leaderVillageName(L.at_v):""}</span>`;
   if(st.k==="wounded")stateExtra+=`<br><span class="red"><b>✚ Gravemente ferido:</b> fora de combate, se recuperando em casa${st.until?` até <b>${when(st.until)}</b> (faltam <b data-end="${st.until}">${dur((st.until-nowMs())/1000)}</b>)`:""}. Hospital na aldeia de origem acelera a próxima recuperação.</span>`;
   if(st.k==="attuning"&&st.until)stateExtra+=`<br><span class="small">Sintonização termina em <b data-end="${st.until}">${dur((st.until-nowMs())/1000)}</b> (${when(st.until)})</span>`;
-  if(cd)stateExtra+=`<br><span class="small grey">Recarga de sintonização: próxima troca de elemento/especialidade/relíquia em <b data-end="${cd}">${dur((cd-nowMs())/1000)}</b> (${when(cd)})</span>`;
+  if(cd)stateExtra+=`<br><span class="small grey">Recarga de sintonização: próxima troca de relíquia em <b data-end="${cd}">${dur((cd-nowMs())/1000)}</b> (${when(cd)})</span>`;
   if(L.pending)stateExtra+=`<br><span class="small grey">Pendente: ${esc(typeof L.pending==="string"?L.pending:(L.pending.kind||L.pending.type||"configuração"))}${L.pending&&L.pending.until?" até "+when(tsMs(L.pending.until)):""}</span>`;
  }
  let actions="";
@@ -5316,7 +5337,7 @@ function renderLeader(){
   actions=`<button ${canConfig?"":"disabled"} onclick="leaderConfigure()">Salvar configuração</button>
   ${st.k!=="home"?`<span class="small grey">configurar exige o Hokage em casa (agora: ${st.label})</span>`:
     cd&&changed?`<span class="small grey">troca em recarga de 24h — aguarde o fim da recarga</span>`:
-    changed?`<span class="small grey">trocar elemento, especialidade ou relíquia inicia sintonização de 2h (recarga 24h)</span>`:""}
+    changed?`<span class="small grey">trocar relíquia inicia sintonização de 2h (recarga 24h)</span>`:""}
   ${st.k==="supporting"?`<br><br><button onclick="leaderRecall()">↩️ Recolher o Hokage</button>
   <span class="small grey">ele volta marchando para ${leaderVillageName(L.home_v)}</span>`:""}`;
  }
@@ -5334,11 +5355,13 @@ function renderLeader(){
  <p class="small grey">Evolução simples: <b>cada retorno bem-sucedido de batalha = +1 nível</b> (máximo 10, sem XP). Soma dos atributos: no máximo 3× o nível (${3*level}). População: 10.</p>
  ${dead?leaderRitualHtml(v,nextOrd===1):""}
  </div></div>
- <h3>Aparência <span class="small grey">(só presets, todos de manto de Hokage; vale no motor de batalha e no duelo — o rival vê a sua)</span></h3>
- <div class="cards">${HK_APP.PRESETS.map(it=>`<div class="card ${HK_APP.norm(dr.appearance).preset===it[0]?"sel":""}" onclick="leaderPickApp('preset','${it[0]}')"><b>${it[1]}</b></div>`).join("")}</div>
+ <h3>Aparência <span class="small grey">(só presets, todos de manto de Hokage; vale no motor de batalha e no duelo — o rival vê a sua${dead?"":" · 🔒 travada após criar, só o sucessor escolhe outro"})</span></h3>
+ <div class="cards">${HK_APP.PRESETS.map(it=>`<div class="card ${HK_APP.norm(dr.appearance).preset===it[0]?"sel":""}" style="${!dead&&HK_APP.norm(dr.appearance).preset!==it[0]?"opacity:.45":""}" onclick="leaderPickApp('preset','${it[0]}')"><b>${!dead&&HK_APP.norm(dr.appearance).preset!==it[0]?"🔒 ":""}${it[1]}</b></div>`).join("")}</div>
  <p class="small grey">${HK_APP.label(dr.appearance)}</p>
- <h3>Elemento</h3><div class="cards">${cards(LEADER_ELEMS,"element")}</div>
- <h3>Especialidade</h3><div class="cards">${cards(LEADER_SPECS,"specialty")}</div>
+ <h3>Elemento ${dead?"":'<span class="small grey">🔒 travado após criar — só o sucessor escolhe outro</span>'}</h3>
+ <div class="cards">${LEADER_ELEMS.map(it=>`<div class="card ${dr.element===it[0]?"sel":""}" style="${!dead&&dr.element!==it[0]?"opacity:.45":""}" onclick="leaderPick('element','${it[0]}')"><b>${!dead&&dr.element!==it[0]?"🔒 ":""}${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("")}</div>
+ <h3>Especialidade ${dead?"":'<span class="small grey">🔒 travada após criar — só o sucessor escolhe outra</span>'}</h3>
+ <div class="cards">${LEADER_SPECS.map(it=>`<div class="card ${dr.specialty===it[0]?"sel":""}" style="${!dead&&dr.specialty!==it[0]?"opacity:.45":""}" onclick="leaderPick('specialty','${it[0]}')"><b>${!dead&&dr.specialty!==it[0]?"🔒 ":""}${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("")}</div>
  <h3>Atributos <span class="small grey">— soma ${attrSum} / ${3*level} · pontos livres: <b class="${free<0?"red":""}">${free}</b></span></h3>
  ${LEADER_ATTRS.map(a=>`<div class="attr"><b>${a[1]}</b><button onclick="leaderAttr('${a[0]}',-1)" ${(dr.attrs[a[0]]||0)<=0?"disabled":""}>−</button><span class="v">${dr.attrs[a[0]]||0}</span><button onclick="leaderAttr('${a[0]}',1)" ${free<=0||(dr.attrs[a[0]]||0)>=12?"disabled":""}>+</button><span class="small grey">${a[2]}</span></div>`).join("")}
  <h3>Relíquia / jutsu equipável <span class="small grey">(1 equipada; trocar exige sintonizar 2h no Monumento, recarga 24h; cada relíquia pede nível mínimo do Hokage)</span></h3>
@@ -5374,6 +5397,7 @@ async function leaderCreate(){
 }
 async function leaderConfigure(){
  const a=leaderArgs(),L=state.leader;
+ if(L){a.p_element=L.element;a.p_specialty=L.specialty;a.p_appearance=Object.assign({},L.appearance)} /* travados (038) */
  if(a.p_name.length<2)return showErr("leaderErr",new Error("Dê um nome ao Hokage (2 a 24 caracteres)."));
  try{await callRpc("leader_configure",Object.assign({p_village:(L&&L.home_v)||village().id},a));
   leaderDraft=null;leaderDraftKey=null;
@@ -5869,7 +5893,8 @@ function renderFriends(){
   `<span class="small grey">aguardando resposta</span>
    <button onclick="friendAct('friend_remove',{p_name:'${esc(f.name)}'},'Pedido cancelado.')">Cancelar</button>`)).join("");
  const fr=(d.friends||[]).map(f=>friendRow(f,
-  `${msgBtn(f.name)}
+  `<button onclick="duelChallenge('${esc(f.name)}')">⚔️ Desafiar Hokage</button>
+   ${msgBtn(f.name)}
    <button onclick="if(confirm('Remover ${esc(f.name)} dos amigos?'))friendAct('friend_remove',{p_name:'${esc(f.name)}'},'Amizade removida.')">Remover</button>`)).join("");
  let searchHtml="";
  if(friendSearchData){
@@ -5877,11 +5902,11 @@ function renderFriends(){
   else searchHtml=(friendSearchData.players||[]).length?`<table>${friendSearchData.players.map(pl=>`<tr>
    <td>${playerLink(pl.name)}${pl.clan_tag?` <span class="small grey">[${esc(pl.clan_tag)}]</span>`:""}</td>
    <td class="center">${pl.villages} aldeia(s) · <b>${fmt(pl.points)}</b> pontos</td>
-   <td>${pl.relation==="friend"?`<span class="green"><b>🤝 amigo</b></span> ${msgBtn(pl.name)}`
+   <td><button onclick="duelChallenge('${esc(pl.name)}')">⚔️ Desafiar Hokage</button>
+   ${pl.relation==="friend"?`<span class="green"><b>🤝 amigo</b></span> ${msgBtn(pl.name)}`
      :pl.relation==="outgoing"?`<span class="small grey">pedido enviado</span>`
      :pl.relation==="incoming"?`<button onclick="friendAct('friend_respond',{p_name:'${esc(pl.name)}',p_accept:true},'Pedido aceito!')">Aceitar pedido</button>`
-     :`<button onclick="duelChallenge('${esc(p.name)}')">⚔️ Desafiar Hokage</button>
-  <button onclick="friendAct('friend_request',{p_name:'${esc(pl.name)}'},'Pedido enviado para ${esc(pl.name)}!')">🤝 Adicionar</button>`}</td></tr>`).join("")}</table>`
+     :`<button onclick="friendAct('friend_request',{p_name:'${esc(pl.name)}'},'Pedido enviado para ${esc(pl.name)}!')">🤝 Adicionar</button>`}</td></tr>`).join("")}</table>`
    :`<p class="small grey">Nenhum jogador encontrado${friendQuery?" para “"+esc(friendQuery)+"”":""}.</p>`}
  $("app").innerHTML=`<h2>🤝 Amigos</h2>
  ${inc?`<div class="panel"><div class="ph">Pedidos recebidos (${d.incoming.length})</div><div class="pb"><div class="overviewWrap"><table>${inc}</table></div></div></div>`:""}
@@ -5973,8 +5998,10 @@ function renderProfile(){
   <tr><td>OD total</td><td><b>${fmt(p.od_total||0)}</b></td></tr>
   ${protUntil(p)?`<tr><td>Proteção de iniciante</td><td>🛡️ até <b>${when(protUntil(p))}</b></td></tr>`:""}
   </table>
-  ${p.me?"":`<p><button onclick="profileMsgTo='${esc(p.name)}';msgTab='new';openMsg=null;go('messages')">✉️ Mandar mensagem</button>
-  <button onclick="friendAct('friend_request',{p_name:'${esc(p.name)}'},'Pedido de amizade enviado para ${esc(p.name)}!')">🤝 Adicionar amigo</button></p>`}
+  ${p.me?"":`<p><button onclick="duelChallenge('${esc(p.name)}')">⚔️ Desafiar Hokage</button>
+  <button onclick="profileMsgTo='${esc(p.name)}';msgTab='new';openMsg=null;go('messages')">✉️ Mandar mensagem</button>
+  <button onclick="friendAct('friend_request',{p_name:'${esc(p.name)}'},'Pedido de amizade enviado para ${esc(p.name)}!')">🤝 Adicionar amigo</button></p>
+  <p class="small grey">Duelo: os dois online, Hokage vivo e em casa. Amigável ou mortal.</p>`}
   <p><a onclick="go('ranking')">« Ranking</a> · <a onclick="go('map')">Mapa</a> · <a onclick="go('clan')">Clã</a></p>
  </div></div>
  <div class="panel"><div class="ph">Aldeias (${(p.villages||[]).length})</div><div class="pb">
@@ -6733,15 +6760,15 @@ function demoRpc(name,args){
   anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}]};
   return Promise.resolve(window._demoState)}
  if(name==="map_around")return Promise.resolve({serverTime:t,villages:[
-  {x:500,y:500,name:"Aldeia de Kaen",owner:"Kaen",points:260,levels:18,element:"fogo",clan_tag:"FOLHA",relation:"self"},
-  {x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally",owner_points:4600,attack_ratio:0.57,ratio_blocked:false,ratio_until_ms:t+28*86400000},
-  {x:503,y:497,name:"Aldeia do Olho Branco",owner:"Kaen",points:150,levels:13,element:"agua",clan_tag:"FOLHA",relation:"self",doujutsu:"bya"},
-  {x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35,clan_tag:"FOLHA",relation:"self"},
-  {x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8,clan_tag:"FOLHA",relation:"own_clan",protected:true,protected_until_ms:t+2*86400000},
-  {x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61,clan_tag:"FOLHA",relation:"own_clan"},
-  {x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy",owner_points:790,attack_ratio:3.29,ratio_blocked:false,ratio_until_ms:t+28*86400000},
-  {x:508,y:498,name:"Aldeia de Pequeno",owner:"Pequeno",points:90,levels:9,element:"terra",clan_tag:null,relation:null,owner_points:90,attack_ratio:28.89,ratio_blocked:true,ratio_until_ms:t+29*86400000},
-  {x:494,y:502,name:"Aldeia de Pedra",owner:"Genji",points:720,levels:28,element:"terra",clan_tag:"PEDRA",relation:"nap"},
+  {id:1,x:500,y:500,name:"Aldeia de Kaen",owner:"Kaen",points:260,levels:18,element:"fogo",clan_tag:"FOLHA",relation:"self"},
+  {id:6,x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally",owner_points:4600,attack_ratio:0.57,ratio_blocked:false,ratio_until_ms:t+28*86400000},
+  {id:2,x:503,y:497,name:"Aldeia do Olho Branco",owner:"Kaen",points:150,levels:13,element:"agua",clan_tag:"FOLHA",relation:"self",doujutsu:"bya"},
+  {id:3,x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35,clan_tag:"FOLHA",relation:"self"},
+  {id:7,x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8,clan_tag:"FOLHA",relation:"own_clan",protected:true,protected_until_ms:t+2*86400000},
+  {id:8,x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61,clan_tag:"FOLHA",relation:"own_clan"},
+  {id:9,x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy",owner_points:790,attack_ratio:3.29,ratio_blocked:false,ratio_until_ms:t+28*86400000},
+  {id:10,x:508,y:498,name:"Aldeia de Pequeno",owner:"Pequeno",points:90,levels:9,element:"terra",clan_tag:null,relation:null,owner_points:90,attack_ratio:28.89,ratio_blocked:true,ratio_until_ms:t+29*86400000},
+  {id:11,x:494,y:502,name:"Aldeia de Pedra",owner:"Genji",points:720,levels:28,element:"terra",clan_tag:"PEDRA",relation:"nap"},
   {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7,stationed_support_genin:4,element:"terra",bonus:"wood"},
   {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33,bonus:"all"},
   {x:508,y:502,name:"Aldeia abandonada",owner:null,points:120,levels:14,element:"agua",bonus:"iron"},
@@ -6756,15 +6783,17 @@ function demoRpc(name,args){
  if(name==="leader_create"){
   window._demoLeader={name:args.p_name,title:ordinalName(demoNext)+" Hokage",ordinal:demoNext,
    element:args.p_element,specialty:args.p_specialty,attrs:args.p_attrs,relic:args.p_relic,
-   level:1,xp:0,status:"home",home_v:args.p_village,at_v:args.p_village,
+   level:1,xp:0,status:"home",home_v:args.p_village,at_v:args.p_village,appearance:args.p_appearance,
    attune_until:null,cooldown_until:null,pending:null};
   window._demoLineage=demoLineage;window._demoNext=demoNext+1;
   return Promise.resolve({ok:true})}
  if(name==="leader_configure"&&demoLeader){
-  const changed=args.p_element!==demoLeader.element||args.p_specialty!==demoLeader.specialty
-   ||args.p_relic!==demoLeader.relic;
-  window._demoLeader=Object.assign({},demoLeader,{name:args.p_name,element:args.p_element,
-   specialty:args.p_specialty,attrs:args.p_attrs,relic:args.p_relic},
+  if(args.p_element!==demoLeader.element||args.p_specialty!==demoLeader.specialty
+   ||HK_APP.norm(args.p_appearance).preset!==HK_APP.norm(demoLeader.appearance).preset)
+   return Promise.reject(new Error("Elemento, especialidade e aparência são travados após criar o Hokage — só o sucessor escolhe outros."));
+  const changed=args.p_relic!==demoLeader.relic;
+  window._demoLeader=Object.assign({},demoLeader,{name:args.p_name,element:demoLeader.element,
+   specialty:demoLeader.specialty,attrs:args.p_attrs,relic:args.p_relic},
    changed?{status:"attuning",attune_until:t+2*3600000,cooldown_until:t+24*3600000}:{});
   window._demoLineage=demoLineage;window._demoNext=demoNext;
   return Promise.resolve({ok:true})}
@@ -6877,6 +6906,7 @@ function demoRpc(name,args){
  "renderRanking","renderProfile","renderAuth"].forEach(n=>{
   const orig=window[n];if(typeof orig==="function")
    window[n]=function(){return preserving(()=>orig.apply(this,arguments))};});
+setTimeout(hideBootLoading,20000);
 (async function boot(){
  if(DEMO){session={access_token:"demo"};await enterWorld();
   const s=new URLSearchParams(location.search).get("tela");
@@ -8494,7 +8524,7 @@ function calcHtml(){
  ${c.over?'<div class="red"><b>Círculo maior que as tropas em casa.</b></div>':""}
  <div class="small grey">Hokage e círculo ficam ocupados canalizando; ataque na aldeia
  dele quebra o círculo; um domo por alvo, sem empilhar.</div>`}
-function panelHtml(){
+function panelHtml(fixed){
  const c=calc(),avail=available(),list=targets();
  if(!list.some(t=>t.id===APOIO.target)&&list[0])APOIO.target=list[0].id;
  return `<div class="panel" id="apoioPanel"><div class="ph">🌌 Apoio à distância — Círculo de Chakra</div>
@@ -8502,11 +8532,13 @@ function panelHtml(){
  <p class="small" style="margin-top:0">Com o Hokage <b>em casa</b>, ele e os ninjas do círculo canalizam:
  sai um <b>feixe/aurora transparente e em movimento</b> (cor da especialidade) até uma
  aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino.</p>
- <div class="apoioGrid">
+ ${fixed?`<p><b>Alvo escolhido no mapa:</b> ${esc((targetById(APOIO.target)||{}).label||"—")}</p>`
+ :`<div class="apoioGrid">
   <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
    ${list.map(t=>`<option value="${esc(t.id)}" ${t.id===APOIO.target?"selected":""}>${esc(t.label)}</option>`).join("")}
   </select></label>
  </div>
+ <p class="small grey">Também dá pra escolher direto no <b>Mapa</b>: clique na aldeia aliada/própria ou na tropa e use <b>🌌 Apoiar com o Hokage</b>, igual ao desafio.</p>`}
  <b>Ninjas no círculo</b> <span class="small grey">(em casa na aldeia do Hokage; ficam ocupados)</span>
  <div class="apoioCircle">${RANKS.map(([rank,name,w])=>`<label>${name}<br>
   <input id="apoioCircle-${rank}" type="number" min="0" max="${avail[rank]}" value="${APOIO.circle[rank]}"
@@ -8515,7 +8547,7 @@ function panelHtml(){
  <div class="apoioStatus" id="apoioStatus">${statusText()}</div>
  <p><button id="apoioActivate" onclick="apoioActivate()">🌌 Ativar apoio à distância</button>
  <button id="apoioCancel" onclick="apoioCancel()">Cancelar canalização</button>
- <button onclick="apoioGoMap()">Ver no mapa »</button></p>
+ ${fixed?'<button onclick="apoioCloseMap()">Fechar</button>':'<button onclick="apoioGoMap()">Ver no mapa »</button>'}</p>
  </div></div>`}
 function refreshPanel(){
  const calcEl=$id("apoioCalc"),statusEl=$id("apoioStatus");
@@ -8538,14 +8570,16 @@ window.apoioActivate=async()=>{
    p_target_v:t.vid||null,p_target_march:t.march?t.march.id:null,
    p_target_stationed:t.sid||null,p_circle:circleKeys()});
   toast("🌌 Círculo de Chakra ativado — feixe a caminho do alvo.");
-  await reload();if(view.screen==="leader")renderLeader();
+  apoioCloseMap();await reload();
+  if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
 window.apoioCancel=async()=>{
  const s=mySupport();if(!s)return;
  try{await rpc("hokage_support_cancel",{p_id:s.id});
   if(DEMO)state.hokage_supports=supports().filter(x=>x.id!==s.id);
   toast("Canalização cancelada — círculo em recarga de 2h.");
-  await reload();if(view.screen==="leader")renderLeader();
+  apoioCloseMap();await reload();
+  if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
 window.apoioGoMap=()=>{
  const s=mySupport(),c=calc();
@@ -8555,10 +8589,23 @@ window.apoioGoMap=()=>{
   view.mapCx=Math.round((c.origin.x+p.x)/2);view.mapCy=Math.round((c.origin.y+p.y)/2);
   view.sel={x:Math.round(p.x),y:Math.round(p.y)}}
  go("map");loadMap();startAnim()};
+window.apoioCloseMap=()=>{const m=$id("apoioModal");if(m)m.remove()};
+window.apoioOpenMap=(targetId)=>{
+ const t=targets().find(z=>z.id===targetId);
+ if(!t)return toast("Alvo de apoio inválido (só aldeia/tropa própria, aliada ou do clã).");
+ if(!state.leader)return toast("Crie o Hokage no Monumento primeiro.");
+ APOIO.target=t.id;apoioCloseMap();
+ const m=document.createElement("div");m.id="apoioModal";
+ m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto";
+ m.innerHTML=`<div style="max-width:560px;width:100%;margin:auto">${panelHtml(true)}</div>`;
+ m.addEventListener("click",e=>{if(e.target===m)apoioCloseMap()});
+ document.body.appendChild(m);refreshPanel()};
 window.apoioChooseVillage=(x,y)=>{
  const t=targets().find(z=>z.kind==="village"&&z.x===x&&z.y===y);
- if(t)APOIO.target=t.id;go("leader");
- setTimeout(()=>{const el=$id("apoioPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)};
+ if(t)apoioOpenMap(t.id);
+ else toast("Apoio à distância: só aldeia própria, aliada ou do clã.")};
+window.apoioChooseMarch=(id)=>apoioOpenMap("m:"+id);
+window.apoioChooseStationed=(id)=>apoioOpenMap("st:"+id);
 const origRenderLeader=window.renderLeader;
 window.renderLeader=function(){
  const r=origRenderLeader.apply(this,arguments);
@@ -8572,17 +8619,37 @@ window.renderLeader=function(){
 const origRenderMap=window.renderMap;
 if(typeof origRenderMap==="function")window.renderMap=function(){
  const r=origRenderMap.apply(this,arguments);
- if(state&&view.sel){
+ if(state&&view.sel&&state.leader){
   const found=((mapData&&mapData.villages)||[]).find(z=>z.x===view.sel.x&&z.y===view.sel.y);
-  const origin=originVillage();
+  const origin=originVillage(),now=Date.now(),btns=[];
   if(found&&origin&&!(found.x===origin.x&&found.y===origin.y)&&
-     ["self","ally","own_clan"].includes(found.relation)){
-   const panels=document.querySelectorAll("#app .panel .pb");
-   if(panels[1]&&!$id("apoioMapBtn")){
-    panels[1].insertAdjacentHTML("beforeend",
-     `<p><button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">
-      🌌 Apoiar com o Hokage à distância</button><br>
-      <span class="small grey">Abre o Monumento com este alvo já escolhido.</span></p>`)}}}
+     ["self","ally","own_clan"].includes(found.relation))
+   btns.push(`<button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">🌌 Apoiar esta aldeia com o Hokage</button>`);
+  targets().filter(t=>t.kind==="march").forEach(t=>{
+   const pos=marchPos(t.march,now);
+   if(Math.round(pos.x)===view.sel.x&&Math.round(pos.y)===view.sel.y)
+    btns.push(`<button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar esta tropa em marcha (${troopCount(t.march.troops)} ninjas)</button>`)});
+  targets().filter(t=>t.kind==="stationed"&&t.x===view.sel.x&&t.y===view.sel.y)
+   .forEach(t=>btns.push(`<button onclick="apoioChooseStationed(${t.sid})">🌌 Apoiar tropa estacionada aqui</button>`));
+  const panels=document.querySelectorAll("#app .panel .pb");
+  if(btns.length&&panels[1]&&!$id("apoioMapBox"))
+   panels[1].insertAdjacentHTML("beforeend",
+    `<div id="apoioMapBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
+     <b>🌌 Apoio à distância do Hokage</b><br>
+     <span class="small grey">Escolha aqui pelo mapa, igual ao desafio — círculo e cálculo abrem na hora, sem ir ao Monumento.</span>
+     <p style="display:flex;gap:6px;flex-wrap:wrap">${btns.join("")}</p></div>`)}
+ /* tropas em marcha: botão direto no painel Marchas do mapa */
+ if(state&&state.leader&&(state.marches||[]).length){
+  const heads=[...document.querySelectorAll("#app .panel .ph")];
+  const mh=heads.find(h=>h.textContent.trim()==="Marchas");
+  const body=mh&&mh.nextElementSibling;
+  if(body&&!$id("apoioMarchBox")){
+   const rows=targets().filter(t=>t.kind==="march").map(t=>
+    `<p style="margin:4px 0"><button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar tropa</button>
+     <span class="small">${esc(t.label.replace(/^⚔️ Sua tropa /,""))}</span></p>`).join("");
+   if(rows)body.insertAdjacentHTML("beforeend",
+    `<div id="apoioMarchBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
+     <b>🌌 Apoio à distância nas suas tropas</b>${rows}</div>`)}}
  startAnim();return r};
 function hexRgb(hex){
  const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];
