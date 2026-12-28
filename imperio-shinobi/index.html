@@ -5194,7 +5194,7 @@ function leaderDraftInit(){
  if(leaderDraft&&leaderDraftKey===key)return leaderDraft;
  leaderDraftKey=key;
  leaderDraft=(!L||dead)
-  ?{name:"",element:"fogo",specialty:"ninjutsu",attrs:{forca:1,chakra:1,estrategia:1,velocidade:0},relic:"manto_brasa",appearance:HK_APP.norm(null),appTouched:false}
+  ?{name:"",element:"fogo",specialty:"ninjutsu",attrs:{forca:0,chakra:0,estrategia:0,velocidade:0},relic:"manto_brasa",appearance:HK_APP.norm(null),appTouched:false}
   :{name:L.name||"",element:L.element||"fogo",specialty:L.specialty||"ninjutsu",
     attrs:Object.assign({forca:0,chakra:0,estrategia:0,velocidade:0},L.attrs||{}),
     relic:L.relic||"manto_brasa",appearance:HK_APP.norm(L.appearance),appTouched:true};
@@ -5204,7 +5204,7 @@ const LEADER_RITUAL_COST=[500,500,500]; /* backend 010: leader_create cobra 500/
 function leaderAttrSum(attrs){return LEADER_ATTRS.reduce((a,[k])=>a+(attrs[k]||0),0)}
 function leaderFreePts(level,attrs){
  /* backend 010: soma total dos atributos <= 3*nível, sem base extra
-    (nível 1 = 3 pontos no total; o rascunho 1/1/1/0 já usa os 3) */
+    (nível 1 = 3 pontos no total; criação começa zerada e só soma com +) */
  return 3*(level||1)-leaderAttrSum(attrs);
 }
 function leaderXpNext(level){
@@ -5230,10 +5230,12 @@ function leaderPickApp(k,v){
 function leaderAttr(k,d){
  const dr=leaderDraftInit(),level=(state.leader&&leaderStatus(state.leader).k!=="dead")?(state.leader.level||1):1;
  if(d>0&&(leaderFreePts(level,dr.attrs)<=0||(dr.attrs[k]||0)>=12))return; /* teto 12 por atributo (backend 010) */
- if(d<0&&(dr.attrs[k]||0)<=0)return;
+ if(d<0)return toast("🔒 Atributo não reduz depois de adicionado — só aumenta com pontos livres."); /* 040: sem botão menos */
  dr.attrs[k]=(dr.attrs[k]||0)+d;renderLeader();
 }
 function leaderNameInput(el){
+ const L=state.leader;
+ if(L&&leaderStatus(L).k!=="dead"){el.value=L.name||"";return toast("🔒 Nome travado após criar o Hokage — só o sucessor, após a morte, escolhe outro.")}
  leaderDraftInit().name=el.value;
  const r=$("leaderResumo");if(r)r.innerHTML=leaderSummaryHtml();
 }
@@ -5285,7 +5287,7 @@ function leaderHowHtml(){
  <p>· <b>Se cair em batalha: 90% fica gravemente ferido</b> (fora de combate por 12h se recuperando em casa; Hospital acelera) e <b>10% morre</b>. Desvantagem extrema — inimigo com 6× ou mais a força do lado dele, ex. Hokage sozinho contra 100 ninjas — mata com certeza. Se morrer, cria-se o próximo Hokage (nível 1, ordinal seguinte) aqui no Monumento, pagando o ritual de sucessão (🪵500 🧱500 ⛏️500).</p>
  <p>· <b>Evolução:</b> cada retorno bem-sucedido de batalha sobe +1 nível, até o nível 10 (sem XP).</p>
  <p>· Hokage bem evoluído dá conta de 10+ ninjas sozinho com folga; o poder pessoal cresce forte com nível, força/chakra (ataque) e estratégia/chakra (defesa).</p>
- <p>· <b>Elemento, especialidade e aparência são travados na criação</b> — só o sucessor, após a morte, escolhe outros. Trocar relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
+ <p>· <b>Nome, elemento, especialidade e aparência são travados na criação</b> — só o sucessor, após a morte, escolhe outros. <b>Atributo adicionado não reduz</b>: só aumenta com os pontos livres de cada nível. Trocar relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
  <p>· <b>Desafiar outro Hokage:</b> clique na aldeia do jogador no <b>Mapa</b>, ou abra o <b>perfil</b> dele (Ranking/Amigos) e use <b>⚔️ Desafiar Hokage</b>. Os dois online, Hokage vivo e em casa.</p>
  </div></div>`;
 }
@@ -5348,8 +5350,8 @@ function renderLeader(){
  <div class="leaderbox"><canvas id="leaderCv" class="leaderCv" width="128" height="128" role="img" aria-label="${dead&&!dr.appTouched?"Sem foto — escolha um preset":"Hokage"}"></canvas>
  <div style="flex:1">
  <p style="margin-top:0"><label><b>Nome do Hokage</b><br>
- <input id="leaderName" value="${esc(dr.name)}" maxlength="24" style="width:200px" oninput="leaderNameInput(this)"></label>
- ${dead?"":`<span class="small grey"> · título: <b>${esc(leaderTitle(L))}</b></span>`}</p>
+ <input id="leaderName" value="${esc(dr.name)}" maxlength="24" style="width:200px" ${dead?"":'readonly title="Nome travado após criar o Hokage"'} oninput="leaderNameInput(this)"></label>
+ ${dead?'<span class="small grey"> · 🔒 depois de criar, o nome não muda</span>':`<span class="small grey"> · 🔒 nome travado · título: <b>${esc(leaderTitle(L))}</b></span>`}</p>
  <p><b>Estado:</b> ${statePill} ${stateExtra}</p>
  <p><b>Nível ${level} / 10</b>${need==null?" · nível máximo":` · próximo retorno de batalha: nível ${need}`}</p>
  <div class="xpbar"><i style="width:${xpPct}%"></i></div>
@@ -5363,8 +5365,8 @@ function renderLeader(){
  <div class="cards">${LEADER_ELEMS.map(it=>`<div class="card ${dr.element===it[0]?"sel":""}" style="${!dead&&dr.element!==it[0]?"opacity:.45":""}" onclick="leaderPick('element','${it[0]}')"><b>${!dead&&dr.element!==it[0]?"🔒 ":""}${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("")}</div>
  <h3>Especialidade ${dead?"":'<span class="small grey">🔒 travada após criar — só o sucessor escolhe outra</span>'}</h3>
  <div class="cards">${LEADER_SPECS.map(it=>`<div class="card ${dr.specialty===it[0]?"sel":""}" style="${!dead&&dr.specialty!==it[0]?"opacity:.45":""}" onclick="leaderPick('specialty','${it[0]}')"><b>${!dead&&dr.specialty!==it[0]?"🔒 ":""}${it[1]}</b><span class="small grey">${it[2]}</span></div>`).join("")}</div>
- <h3>Atributos <span class="small grey">— soma ${attrSum} / ${3*level} · pontos livres: <b class="${free<0?"red":""}">${free}</b></span></h3>
- ${LEADER_ATTRS.map(a=>`<div class="attr"><b>${a[1]}</b><button onclick="leaderAttr('${a[0]}',-1)" ${(dr.attrs[a[0]]||0)<=0?"disabled":""}>−</button><span class="v">${dr.attrs[a[0]]||0}</span><button onclick="leaderAttr('${a[0]}',1)" ${free<=0||(dr.attrs[a[0]]||0)>=12?"disabled":""}>+</button><span class="small grey">${a[2]}</span></div>`).join("")}
+ <h3>Atributos <span class="small grey">— soma ${attrSum} / ${3*level} · pontos livres: <b class="${free<0?"red":""}">${free}</b> · 🔒 atributo adicionado não reduz, só aumenta</span></h3>
+ ${LEADER_ATTRS.map(a=>`<div class="attr"><b>${a[1]}</b><span class="v">${dr.attrs[a[0]]||0}</span><button onclick="leaderAttr('${a[0]}',1)" ${free<=0||(dr.attrs[a[0]]||0)>=12?"disabled":""}>+</button><span class="small grey">${a[2]}</span></div>`).join("")}
  <h3>Relíquia / jutsu equipável <span class="small grey">(1 equipada; trocar exige sintonizar 2h no Monumento, recarga 24h; cada relíquia pede nível mínimo do Hokage)</span></h3>
  <div class="cards">${LEADER_RELICS.map(it=>{const req=RELIC_REQ[it[0]]||1,locked=req>level;
    const probe=Object.assign({},dr,{level,attrs:dr.attrs,relic:it[0]});
@@ -5398,7 +5400,7 @@ async function leaderCreate(){
 }
 async function leaderConfigure(){
  const a=leaderArgs(),L=state.leader;
- if(L){a.p_element=L.element;a.p_specialty=L.specialty;a.p_appearance=Object.assign({},L.appearance)} /* travados (038) */
+ if(L){a.p_name=L.name;a.p_element=L.element;a.p_specialty=L.specialty;a.p_appearance=Object.assign({},L.appearance)} /* travados (038/040) */
  if(a.p_name.length<2)return showErr("leaderErr",new Error("Dê um nome ao Hokage (2 a 24 caracteres)."));
  try{await callRpc("leader_configure",Object.assign({p_village:(L&&L.home_v)||village().id},a));
   leaderDraft=null;leaderDraftKey=null;
@@ -6789,6 +6791,10 @@ function demoRpc(name,args){
   window._demoLineage=demoLineage;window._demoNext=demoNext+1;
   return Promise.resolve({ok:true})}
  if(name==="leader_configure"&&demoLeader){
+  if(args.p_name!==demoLeader.name)
+   return Promise.reject(new Error("Nome travado após criar o Hokage — só o sucessor escolhe outro."));
+  if(["forca","chakra","estrategia","velocidade"].some(k=>(args.p_attrs[k]||0)<((demoLeader.attrs||{})[k]||0)))
+   return Promise.reject(new Error("Atributo não pode reduzir depois de adicionado — só aumentar com pontos livres."));
   if(args.p_element!==demoLeader.element||args.p_specialty!==demoLeader.specialty
    ||HK_APP.norm(args.p_appearance).preset!==HK_APP.norm(demoLeader.appearance).preset)
    return Promise.reject(new Error("Elemento, especialidade e aparência são travados após criar o Hokage — só o sucessor escolhe outros."));
