@@ -6760,15 +6760,15 @@ function demoRpc(name,args){
   anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}]};
   return Promise.resolve(window._demoState)}
  if(name==="map_around")return Promise.resolve({serverTime:t,villages:[
-  {x:500,y:500,name:"Aldeia de Kaen",owner:"Kaen",points:260,levels:18,element:"fogo",clan_tag:"FOLHA",relation:"self"},
-  {x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally",owner_points:4600,attack_ratio:0.57,ratio_blocked:false,ratio_until_ms:t+28*86400000},
-  {x:503,y:497,name:"Aldeia do Olho Branco",owner:"Kaen",points:150,levels:13,element:"agua",clan_tag:"FOLHA",relation:"self",doujutsu:"bya"},
-  {x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35,clan_tag:"FOLHA",relation:"self"},
-  {x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8,clan_tag:"FOLHA",relation:"own_clan",protected:true,protected_until_ms:t+2*86400000},
-  {x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61,clan_tag:"FOLHA",relation:"own_clan"},
-  {x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy",owner_points:790,attack_ratio:3.29,ratio_blocked:false,ratio_until_ms:t+28*86400000},
-  {x:508,y:498,name:"Aldeia de Pequeno",owner:"Pequeno",points:90,levels:9,element:"terra",clan_tag:null,relation:null,owner_points:90,attack_ratio:28.89,ratio_blocked:true,ratio_until_ms:t+29*86400000},
-  {x:494,y:502,name:"Aldeia de Pedra",owner:"Genji",points:720,levels:28,element:"terra",clan_tag:"PEDRA",relation:"nap"},
+  {id:1,x:500,y:500,name:"Aldeia de Kaen",owner:"Kaen",points:260,levels:18,element:"fogo",clan_tag:"FOLHA",relation:"self"},
+  {id:6,x:506,y:496,name:"Aldeia de Rian",owner:"Rian",points:4600,levels:96,element:"vento",clan_tag:"AREIA",relation:"ally",owner_points:4600,attack_ratio:0.57,ratio_blocked:false,ratio_until_ms:t+28*86400000},
+  {id:2,x:503,y:497,name:"Aldeia do Olho Branco",owner:"Kaen",points:150,levels:13,element:"agua",clan_tag:"FOLHA",relation:"self",doujutsu:"bya"},
+  {id:3,x:496,y:504,name:"Forte da Colina",owner:"Kaen",points:720,levels:35,clan_tag:"FOLHA",relation:"self"},
+  {id:7,x:497,y:496,name:"Aldeia de Sora",owner:"Sora",points:60,levels:8,clan_tag:"FOLHA",relation:"own_clan",protected:true,protected_until_ms:t+2*86400000},
+  {id:8,x:502,y:504,name:"Aldeia de Daichi",owner:"Daichi",points:2100,levels:61,clan_tag:"FOLHA",relation:"own_clan"},
+  {id:9,x:507,y:501,name:"Aldeia de Mizuki",owner:"Mizuki",points:790,levels:30,element:"agua",clan_tag:"NEVOA",relation:"enemy",owner_points:790,attack_ratio:3.29,ratio_blocked:false,ratio_until_ms:t+28*86400000},
+  {id:10,x:508,y:498,name:"Aldeia de Pequeno",owner:"Pequeno",points:90,levels:9,element:"terra",clan_tag:null,relation:null,owner_points:90,attack_ratio:28.89,ratio_blocked:true,ratio_until_ms:t+29*86400000},
+  {id:11,x:494,y:502,name:"Aldeia de Pedra",owner:"Genji",points:720,levels:28,element:"terra",clan_tag:"PEDRA",relation:"nap"},
   {x:505,y:503,name:"Aldeia abandonada",owner:null,points:38,levels:7,stationed_support_genin:4,element:"terra",bonus:"wood"},
   {x:494,y:498,name:"Aldeia abandonada",owner:null,points:640,levels:33,bonus:"all"},
   {x:508,y:502,name:"Aldeia abandonada",owner:null,points:120,levels:14,element:"agua",bonus:"iron"},
@@ -8524,7 +8524,7 @@ function calcHtml(){
  ${c.over?'<div class="red"><b>Círculo maior que as tropas em casa.</b></div>':""}
  <div class="small grey">Hokage e círculo ficam ocupados canalizando; ataque na aldeia
  dele quebra o círculo; um domo por alvo, sem empilhar.</div>`}
-function panelHtml(){
+function panelHtml(fixed){
  const c=calc(),avail=available(),list=targets();
  if(!list.some(t=>t.id===APOIO.target)&&list[0])APOIO.target=list[0].id;
  return `<div class="panel" id="apoioPanel"><div class="ph">🌌 Apoio à distância — Círculo de Chakra</div>
@@ -8532,11 +8532,13 @@ function panelHtml(){
  <p class="small" style="margin-top:0">Com o Hokage <b>em casa</b>, ele e os ninjas do círculo canalizam:
  sai um <b>feixe/aurora transparente e em movimento</b> (cor da especialidade) até uma
  aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino.</p>
- <div class="apoioGrid">
+ ${fixed?`<p><b>Alvo escolhido no mapa:</b> ${esc((targetById(APOIO.target)||{}).label||"—")}</p>`
+ :`<div class="apoioGrid">
   <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
    ${list.map(t=>`<option value="${esc(t.id)}" ${t.id===APOIO.target?"selected":""}>${esc(t.label)}</option>`).join("")}
   </select></label>
  </div>
+ <p class="small grey">Também dá pra escolher direto no <b>Mapa</b>: clique na aldeia aliada/própria ou na tropa e use <b>🌌 Apoiar com o Hokage</b>, igual ao desafio.</p>`}
  <b>Ninjas no círculo</b> <span class="small grey">(em casa na aldeia do Hokage; ficam ocupados)</span>
  <div class="apoioCircle">${RANKS.map(([rank,name,w])=>`<label>${name}<br>
   <input id="apoioCircle-${rank}" type="number" min="0" max="${avail[rank]}" value="${APOIO.circle[rank]}"
@@ -8545,7 +8547,7 @@ function panelHtml(){
  <div class="apoioStatus" id="apoioStatus">${statusText()}</div>
  <p><button id="apoioActivate" onclick="apoioActivate()">🌌 Ativar apoio à distância</button>
  <button id="apoioCancel" onclick="apoioCancel()">Cancelar canalização</button>
- <button onclick="apoioGoMap()">Ver no mapa »</button></p>
+ ${fixed?'<button onclick="apoioCloseMap()">Fechar</button>':'<button onclick="apoioGoMap()">Ver no mapa »</button>'}</p>
  </div></div>`}
 function refreshPanel(){
  const calcEl=$id("apoioCalc"),statusEl=$id("apoioStatus");
@@ -8568,14 +8570,16 @@ window.apoioActivate=async()=>{
    p_target_v:t.vid||null,p_target_march:t.march?t.march.id:null,
    p_target_stationed:t.sid||null,p_circle:circleKeys()});
   toast("🌌 Círculo de Chakra ativado — feixe a caminho do alvo.");
-  await reload();if(view.screen==="leader")renderLeader();
+  apoioCloseMap();await reload();
+  if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
 window.apoioCancel=async()=>{
  const s=mySupport();if(!s)return;
  try{await rpc("hokage_support_cancel",{p_id:s.id});
   if(DEMO)state.hokage_supports=supports().filter(x=>x.id!==s.id);
   toast("Canalização cancelada — círculo em recarga de 2h.");
-  await reload();if(view.screen==="leader")renderLeader();
+  apoioCloseMap();await reload();
+  if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
 window.apoioGoMap=()=>{
  const s=mySupport(),c=calc();
@@ -8585,10 +8589,23 @@ window.apoioGoMap=()=>{
   view.mapCx=Math.round((c.origin.x+p.x)/2);view.mapCy=Math.round((c.origin.y+p.y)/2);
   view.sel={x:Math.round(p.x),y:Math.round(p.y)}}
  go("map");loadMap();startAnim()};
+window.apoioCloseMap=()=>{const m=$id("apoioModal");if(m)m.remove()};
+window.apoioOpenMap=(targetId)=>{
+ const t=targets().find(z=>z.id===targetId);
+ if(!t)return toast("Alvo de apoio inválido (só aldeia/tropa própria, aliada ou do clã).");
+ if(!state.leader)return toast("Crie o Hokage no Monumento primeiro.");
+ APOIO.target=t.id;apoioCloseMap();
+ const m=document.createElement("div");m.id="apoioModal";
+ m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto";
+ m.innerHTML=`<div style="max-width:560px;width:100%;margin:auto">${panelHtml(true)}</div>`;
+ m.addEventListener("click",e=>{if(e.target===m)apoioCloseMap()});
+ document.body.appendChild(m);refreshPanel()};
 window.apoioChooseVillage=(x,y)=>{
  const t=targets().find(z=>z.kind==="village"&&z.x===x&&z.y===y);
- if(t)APOIO.target=t.id;go("leader");
- setTimeout(()=>{const el=$id("apoioPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)};
+ if(t)apoioOpenMap(t.id);
+ else toast("Apoio à distância: só aldeia própria, aliada ou do clã.")};
+window.apoioChooseMarch=(id)=>apoioOpenMap("m:"+id);
+window.apoioChooseStationed=(id)=>apoioOpenMap("st:"+id);
 const origRenderLeader=window.renderLeader;
 window.renderLeader=function(){
  const r=origRenderLeader.apply(this,arguments);
@@ -8602,17 +8619,37 @@ window.renderLeader=function(){
 const origRenderMap=window.renderMap;
 if(typeof origRenderMap==="function")window.renderMap=function(){
  const r=origRenderMap.apply(this,arguments);
- if(state&&view.sel){
+ if(state&&view.sel&&state.leader){
   const found=((mapData&&mapData.villages)||[]).find(z=>z.x===view.sel.x&&z.y===view.sel.y);
-  const origin=originVillage();
+  const origin=originVillage(),now=Date.now(),btns=[];
   if(found&&origin&&!(found.x===origin.x&&found.y===origin.y)&&
-     ["self","ally","own_clan"].includes(found.relation)){
-   const panels=document.querySelectorAll("#app .panel .pb");
-   if(panels[1]&&!$id("apoioMapBtn")){
-    panels[1].insertAdjacentHTML("beforeend",
-     `<p><button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">
-      🌌 Apoiar com o Hokage à distância</button><br>
-      <span class="small grey">Abre o Monumento com este alvo já escolhido.</span></p>`)}}}
+     ["self","ally","own_clan"].includes(found.relation))
+   btns.push(`<button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">🌌 Apoiar esta aldeia com o Hokage</button>`);
+  targets().filter(t=>t.kind==="march").forEach(t=>{
+   const pos=marchPos(t.march,now);
+   if(Math.round(pos.x)===view.sel.x&&Math.round(pos.y)===view.sel.y)
+    btns.push(`<button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar esta tropa em marcha (${troopCount(t.march.troops)} ninjas)</button>`)});
+  targets().filter(t=>t.kind==="stationed"&&t.x===view.sel.x&&t.y===view.sel.y)
+   .forEach(t=>btns.push(`<button onclick="apoioChooseStationed(${t.sid})">🌌 Apoiar tropa estacionada aqui</button>`));
+  const panels=document.querySelectorAll("#app .panel .pb");
+  if(btns.length&&panels[1]&&!$id("apoioMapBox"))
+   panels[1].insertAdjacentHTML("beforeend",
+    `<div id="apoioMapBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
+     <b>🌌 Apoio à distância do Hokage</b><br>
+     <span class="small grey">Escolha aqui pelo mapa, igual ao desafio — círculo e cálculo abrem na hora, sem ir ao Monumento.</span>
+     <p style="display:flex;gap:6px;flex-wrap:wrap">${btns.join("")}</p></div>`)}
+ /* tropas em marcha: botão direto no painel Marchas do mapa */
+ if(state&&state.leader&&(state.marches||[]).length){
+  const heads=[...document.querySelectorAll("#app .panel .ph")];
+  const mh=heads.find(h=>h.textContent.trim()==="Marchas");
+  const body=mh&&mh.nextElementSibling;
+  if(body&&!$id("apoioMarchBox")){
+   const rows=targets().filter(t=>t.kind==="march").map(t=>
+    `<p style="margin:4px 0"><button onclick="apoioChooseMarch(${t.march.id})">🌌 Apoiar tropa</button>
+     <span class="small">${esc(t.label.replace(/^⚔️ Sua tropa /,""))}</span></p>`).join("");
+   if(rows)body.insertAdjacentHTML("beforeend",
+    `<div id="apoioMarchBox" style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
+     <b>🌌 Apoio à distância nas suas tropas</b>${rows}</div>`)}}
  startAnim();return r};
 function hexRgb(hex){
  const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];
