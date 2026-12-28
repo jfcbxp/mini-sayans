@@ -353,7 +353,7 @@ end $$;
 
 -- combate: buff do domo + quebra do círculo se a origem for atacada
 do $$
-declare def text;
+declare def text; n int;
 begin
   select pg_get_functiondef(p.oid) into def
     from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
@@ -361,14 +361,23 @@ begin
   if def is null then raise exception '036: process_due_events não existe'; end if;
   if position('support_active_for' in def) > 0 then
     raise notice '036: combate já aplicado'; return; end if;
-  -- declara variáveis do apoio junto das de combate
-  def := replace(def, 'atk_elem text; def_elem text; elem_f numeric; night boolean;',
-    'atk_elem text; def_elem text; elem_f numeric; night boolean; sup_atk private.hokage_supports; sup_def private.hokage_supports; sup_note text;');
-  -- antes de fechar atk/def: aplica domo dos dois lados
-  def := replace(def,
-    '      atk := a_f[1] + a_f[2] + a_f[3];
-      for i in 1..3 loop
-        share_f[i] := case when atk > 0 then a_f[i] / atk else 0 end;',
+  -- declara variáveis do apoio: âncora mult_w (existe no corpo
+  -- canônico e no compacto vivo; a linha atk_elem/def_elem/night
+  -- não casa verbatim no compacto)
+  def := replace(def, 'mult_w numeric;',
+    'mult_w numeric; sup_atk private.hokage_supports; sup_def private.hokage_supports; sup_note text;');
+  if position('sup_atk private.hokage_supports' in def) = 0 then
+    raise exception '036 anchor combate mult_w — nada aplicado'; end if;
+  -- antes de fechar atk/def: aplica domo dos dois lados.
+  -- Âncora por regex tolerante a espaçamento/quebras: no compacto
+  -- vivo o trecho é uma linha só, sem a indentação do canônico.
+  n := (select count(*) from regexp_matches(def,
+    'atk\s*:=\s*a_f\[1\]\s*\+\s*a_f\[2\]\s*\+\s*a_f\[3\];\s*for\s+i\s+in\s+1\.\.3\s+loop\s+share_f\[i\]\s*:=\s*case\s+when\s+atk\s*>\s*0\s+then\s+a_f\[i\]\s*/\s*atk\s+else\s+0\s+end;', 'g'));
+  if n <> 1 then
+    raise exception '036 anchor combate share_f: % ocorrências — nada aplicado', n;
+  end if;
+  def := regexp_replace(def,
+    'atk\s*:=\s*a_f\[1\]\s*\+\s*a_f\[2\]\s*\+\s*a_f\[3\];\s*for\s+i\s+in\s+1\.\.3\s+loop\s+share_f\[i\]\s*:=\s*case\s+when\s+atk\s*>\s*0\s+then\s+a_f\[i\]\s*/\s*atk\s+else\s+0\s+end;',
     '      sup_atk := private.support_active_for(''march'', null, m.id, null);
       sup_def := private.support_active_for(''village'', tv.id, null, null);
       sup_note := '''';
