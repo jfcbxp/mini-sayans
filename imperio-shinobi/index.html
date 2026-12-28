@@ -4942,6 +4942,7 @@ function renderMap(){
    </select>
    <span class="grey">O seu lado usa o elemento real de cada tropa enviada; Genin/ANBU não têm elemento. Não existe mais ±5% de elemento de aldeia.</span>
    <div id="simOut" style="margin-top:5px"></div></div>
+   ${leaderChanneling()?`<p class="small">🌌 <b>${esc(leaderDisplay(state.leader))}</b> está canalizando o feixe de apoio — não marcha junto. Cancele o feixe (tabela Tropas em marcha / Monumento) para enviar o Hokage.</p>`:""}
    ${leaderAvailable(v.id)?`<p><label><input id="send-leader" type="checkbox" checked>
     👑 Incluir <b>${esc(leaderDisplay(state.leader))}</b> (nível ${state.leader.level||1}) nesta marcha</label><br>
     <span class="small grey">Buffa as tropas junto dele (teto +30% ataque / +26% defesa) e luta na batalha — se cair, 90% fica gravemente ferido (10% morre; desvantagem extrema mata).</span></p>`:""}
@@ -5220,8 +5221,14 @@ function leaderVillageName(id){
  const v=(state.villages||[]).find(z=>z.id===id);
  return v?esc(v.name)+" ("+v.x+"|"+v.y+")":(id!=null?"aldeia #"+id:"—");
 }
+function leaderChanneling(){
+ const L=state&&state.leader;if(!L)return null;
+ const now=Date.now();
+ return ((state&&state.hokage_supports)||[]).find(s=>s.origin_v===L.home_v&&s.expires_ms>now)||null;
+}
 function leaderAvailable(vid){
  const L=state&&state.leader;if(!L)return false;
+ if(leaderChanneling())return false;
  if(leaderStatus(L).k!=="home")return false;
  const loc=L.at_v!=null?L.at_v:L.home_v;
  return loc===vid;
