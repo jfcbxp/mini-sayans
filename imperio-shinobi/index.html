@@ -4148,7 +4148,7 @@ function renderInner(){
 function tickClock(){const el=$("srvClock");
  if(el)el.textContent=new Date(nowMs()).toLocaleTimeString("pt-BR",{timeZone:"America/Belem"});
  $("clock").textContent="horário do servidor (America/Belem) "+new Date(nowMs()).toLocaleString("pt-BR",{timeZone:"America/Belem"})}
-setInterval(()=>{if(state&&view.screen==="map"&&((state.marches||[]).length||(mapData&&((mapData.support_marches||[]).length||(mapData.revealed_marches||[]).length||(mapData.incoming||[]).length||(state.incoming||[]).length))))drawTerrain()},300);
+setInterval(()=>{if(state&&view.screen==="map"&&((state.marches||[]).length||(mapData&&((mapData.support_marches||[]).length||(mapData.revealed_marches||[]).length||(mapData.incoming||[]).length||(state.incoming||[]).length))))drawTerrain()},450);
 setInterval(()=>{tickClock();
  document.querySelectorAll("[data-end]").forEach(el=>{el.textContent=dur((+el.dataset.end-nowMs())/1000)});
  document.querySelectorAll("[data-beam-eta]").forEach(el=>{const m=((state&&state.marches)||[]).find(z=>String(z.id)===el.dataset.beamEta);const e=m&&beamEtaSecForMarch(m);if(e)el.textContent=dur(e.sec)});
@@ -8745,6 +8745,16 @@ function drawLabel(ctx,x,y,txt,W){
  ctx.fillStyle="rgba(43,26,12,0.86)";ctx.beginPath();ctx.roundRect(x-tw/2,y,tw,23,7);ctx.fill();
  ctx.fillStyle="#ffe9b0";ctx.textAlign="center";ctx.fillText(txt,x,y+16);ctx.restore();
 }
+const _glowCache={};
+function glowSprite(color){
+ if(_glowCache[color])return _glowCache[color];
+ const c=document.createElement("canvas");c.width=c.height=128;
+ const g=c.getContext("2d"),gr=g.createRadialGradient(64,64,2,64,64,64);
+ gr.addColorStop(0,rgba("#ffffff",0.85));gr.addColorStop(0.25,rgba(color,0.55));
+ gr.addColorStop(0.6,rgba(color,0.18));gr.addColorStop(1,rgba(color,0));
+ g.fillStyle=gr;g.fillRect(0,0,128,128);
+ return _glowCache[color]=c;
+}
 function drawApoio(ctx,W,H,cw,ch,sup){
  const now=Date.now();if(!sup||!state)return;
  const ph=now<sup.arrive_ms?"travel":"active";
@@ -8764,31 +8774,31 @@ function drawApoio(ctx,W,H,cw,ch,sup){
  /* círculo de chakra girando na origem */
  for(const [r,a,w] of [[0.62,0.20,4],[0.47,0.15,2.5]]){
   ctx.strokeStyle=rgba(color,a*strength);ctx.lineWidth=w;
-  ctx.shadowColor=color;ctx.shadowBlur=20;
+  
   ctx.beginPath();ctx.ellipse(p0.x,p0.y+8,cw*r,cw*r*0.42,0,0,Math.PI*2);ctx.stroke();
  }
- for(let i=0;i<16;i++){
-  const a=t*1.5+i/16*Math.PI*2;
+ for(let i=0;i<8;i++){
+  const a=t*1.5+i/8*Math.PI*2;
   ctx.fillStyle=rgba("#ffffff",0.28*strength);
   ctx.beginPath();ctx.arc(p0.x+Math.cos(a)*cw*0.55,p0.y+8+Math.sin(a)*cw*0.23,3.2,0,Math.PI*2);ctx.fill();
  }
  /* bloom: halo largo e suave atrás do feixe (glow na cor da especialidade) */
  for(const [hw,ha,hb] of [[60,0.07,50],[40,0.095,36],[24,0.13,24]]){
   ctx.strokeStyle=rgba(color,ha*strength*(0.85+0.15*Math.sin(t*2.6)));
-  ctx.lineWidth=hw;ctx.shadowColor=color;ctx.shadowBlur=hb;
+  ctx.lineWidth=hw;
   ctx.beginPath();
-  const hs=42,hl=Math.max(2,Math.floor(hs*travel));
+  const hs=24,hl=Math.max(2,Math.floor(hs*travel));
   for(let i=0;i<=hl;i++){const q=curvePoint(start,mid,end,i/hs);
    i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
   ctx.stroke();
  }
  /* aurora: fitas translúcidas ondulando (movimento lateral contínuo) */
- const ribbons=[[-24,0.10,20],[-12,0.15,13],[0,0.22,9],[12,0.14,11],[24,0.085,17]];
+ const ribbons=[[-16,0.13,16],[0,0.24,10],[16,0.12,14]];
  for(const [off,alpha,width] of ribbons){
   ctx.strokeStyle=rgba(color,alpha*strength);ctx.lineWidth=width;
-  ctx.shadowColor=color;ctx.shadowBlur=24;
+  
   ctx.beginPath();
-  const steps=42,limit=Math.max(2,Math.floor(steps*(active?travel:1)));
+  const steps=24,limit=Math.max(2,Math.floor(steps*(active?travel:1)));
   for(let i=0;i<=limit;i++){
    const u=i/steps,q=curvePoint(start,mid,end,u);
    const wave=Math.sin(u*11-t*4.2+off*0.12)*10*Math.sin(u*Math.PI);
@@ -8798,30 +8808,30 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   ctx.stroke();
  }
  /* núcleo colorido quente (bloom) sob o tracejado */
- ctx.shadowColor=color;ctx.shadowBlur=22;
+ 
  ctx.strokeStyle=rgba(color,0.48*strength);ctx.lineWidth=7;
  ctx.beginPath();
- const hotSteps=42,hotLimit=Math.max(2,Math.floor(hotSteps*travel));
+ const hotSteps=24,hotLimit=Math.max(2,Math.floor(hotSteps*travel));
  for(let i=0;i<=hotLimit;i++){const q=curvePoint(start,mid,end,i/hotSteps);
   i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
  ctx.stroke();
  /* núcleo transparente com fluxo tracejado correndo origem -> alvo */
- ctx.shadowColor="#ffffff";ctx.shadowBlur=12;ctx.strokeStyle=rgba("#ffffff",0.38*strength);ctx.lineWidth=2.4;
+ ctx.strokeStyle=rgba("#ffffff",0.38*strength);ctx.lineWidth=2.4;
  ctx.setLineDash([16,22]);ctx.lineDashOffset=-((now/18)%38);
  ctx.beginPath();
- const coreSteps=42,coreLimit=Math.max(2,Math.floor(coreSteps*(ph==="travel"?travel:1)));
+ const coreSteps=24,coreLimit=Math.max(2,Math.floor(coreSteps*(ph==="travel"?travel:1)));
  for(let i=0;i<=coreLimit;i++){const q=curvePoint(start,mid,end,i/coreSteps);
   i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
  ctx.stroke();ctx.setLineDash([]);
  /* partículas de chakra viajando pelo feixe */
- const count=active?34:18;
+ const count=active?16:10;
  for(let i=0;i<count;i++){
   const u=((i/count)+(t*0.16))%1;
   if(active&&u>travel)continue;
   const q=curvePoint(start,mid,end,u);
   const sway=Math.sin(u*13-t*5+i)*13*Math.sin(u*Math.PI);
   const r=2+2.6*Math.sin(u*Math.PI)*(0.65+0.35*Math.sin(t*6+i));
-  ctx.shadowColor=i%4?"#ffffff":color;ctx.shadowBlur=14;
+  
   ctx.fillStyle=rgba(i%4?"#ffffff":color,(0.16+0.34*Math.sin(u*Math.PI))*strength);
   ctx.beginPath();ctx.arc(q.x+sway,q.y+Math.cos(u*9-t*4+i)*7,Math.max(1.2,r),0,Math.PI*2);ctx.fill();
  }
@@ -8831,7 +8841,7 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   const hg=ctx.createRadialGradient(head.x,head.y,1,head.x,head.y,62*pulse);
   hg.addColorStop(0,rgba("#ffffff",0.75));hg.addColorStop(0.22,rgba(color,0.42));
   hg.addColorStop(0.55,rgba(color,0.16));hg.addColorStop(1,rgba(color,0));
-  ctx.shadowColor=color;ctx.shadowBlur=36;
+  
   ctx.fillStyle=hg;ctx.beginPath();ctx.arc(head.x,head.y,62*pulse,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=rgba("#ffffff",0.9);
   ctx.beginPath();ctx.arc(head.x,head.y,5.5*pulse,0,Math.PI*2);ctx.fill();
@@ -8844,26 +8854,33 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   const g=ctx.createRadialGradient(p2.x,topY+R*0.25,8,p2.x,baseY,R);
   g.addColorStop(0,rgba("#ffffff",0.03*strength*domeK));
   g.addColorStop(0.68,rgba(color,0.055*strength*domeK));
-  g.addColorStop(1,rgba(color,0.24*strength*domeK));
+  g.addColorStop(1,rgba(color,0.34*strength*domeK));
+  /* bloom do domo (leve): sprite de glow em cache + arco largo */
+  const spr=glowSprite(color),gs=R*3.1*(0.96+0.04*Math.sin(t*3.2));
+  ctx.globalAlpha=0.55*domeK;ctx.drawImage(spr,p2.x-gs/2,baseY-gs*0.62,gs,gs*0.78);ctx.globalAlpha=1;
   ctx.fillStyle=g;ctx.beginPath();
   ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=rgba(color,0.16*strength*domeK);ctx.lineWidth=14;
+  ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.stroke();
+  ctx.strokeStyle=rgba(color,0.22*strength*domeK);ctx.lineWidth=7;
+  ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.stroke();
   ctx.strokeStyle=rgba(color,0.55*strength*domeK);ctx.lineWidth=3.4;
-  ctx.shadowColor=color;ctx.shadowBlur=28;
+  
   ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.stroke();
   ctx.lineWidth=1.8;ctx.strokeStyle=rgba("#ffffff",0.22*strength*domeK);
   for(const f of [0.42,0.68]){
    ctx.beginPath();ctx.ellipse(p2.x,baseY,R*f,R*0.84*f,0,Math.PI,0);ctx.stroke();
   }
   /* nervuras do domo girando devagar */
-  for(let i=0;i<6;i++){
-   const a=t*0.55+i/6*Math.PI*2,rx=Math.abs(Math.cos(a))*R;
+  for(let i=0;i<4;i++){
+   const a=t*0.55+i/4*Math.PI*2,rx=Math.abs(Math.cos(a))*R;
    ctx.strokeStyle=rgba(color,0.12*strength*domeK);
    ctx.beginPath();ctx.ellipse(p2.x,baseY,Math.max(3,rx),R*0.84,0,Math.PI,0);ctx.stroke();
   }
   ctx.strokeStyle=rgba(color,0.32*strength*domeK);ctx.lineWidth=2.4;
   ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.29,0,0,Math.PI*2);ctx.stroke();
-  for(let i=0;i<18;i++){
-   const a=-t*0.9+i/18*Math.PI*2;
+  for(let i=0;i<10;i++){
+   const a=-t*0.9+i/10*Math.PI*2;
    ctx.fillStyle=rgba("#ffffff",0.24*strength*domeK);
    ctx.beginPath();ctx.arc(p2.x+Math.cos(a)*R,baseY+Math.sin(a)*R*0.29,2.6,0,Math.PI*2);ctx.fill();
   }
@@ -8881,7 +8898,7 @@ function apoioOverlay(){
  let ov=$id("apoioOverlay");
  if(!ov||ov.parentNode!==map){
   ov=document.createElement("canvas");ov.id="apoioOverlay";
-  ov.width=1350;ov.height=990;
+ov.width=900;ov.height=660;
   ov.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4";
   map.appendChild(ov);
  }
@@ -8889,8 +8906,9 @@ function apoioOverlay(){
 }
 function drawApoioOverlay(){
  const ov=apoioOverlay();if(!ov||!state)return;
- const ctx=ov.getContext("2d");ctx.clearRect(0,0,ov.width,ov.height);
- for(const sup of supports())drawApoio(ctx,ov.width,ov.height,ov.width/15,ov.height/11,sup);
+ const ctx=ov.getContext("2d");ctx.setTransform(2/3,0,0,2/3,0,0);
+ ctx.clearRect(0,0,1350,990);
+ for(const sup of supports())drawApoio(ctx,1350,990,90,90,sup);
 }
 
 const origDrawTerrain=window.drawTerrain;
@@ -9019,7 +9037,7 @@ function startAnim(){
  const loop=now=>{
   if(!state||view.screen!=="map"){APOIO.raf=0;return}
   APOIO.raf=requestAnimationFrame(loop);
-  if(now-APOIO.lastFrame<80)return;
+  if(now-APOIO.lastFrame<100)return;
   APOIO.lastFrame=now;drawApoioOverlay();syncTroopMarkers()};
  APOIO.raf=requestAnimationFrame(loop)}
 setInterval(()=>{if(view.screen==="leader"||$id("apoioModal"))refreshPanel();
