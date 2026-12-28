@@ -317,6 +317,7 @@ function buildCFG(b){
   wall:b.wall|0,loot:b.loot||[0,0,0],
   atkElem:el.attacker||null,defElem:el.defender||null,night:!!b.night,
   atkLeader:(b.leader&&b.leader.attacker)||null,defLeader:(b.leader&&b.leader.defender)||null,
+  supAtk:(b.support&&b.support.attacker)||null,supDef:(b.support&&b.support.defender)||null,
   label:(A.village||"Atacantes")+" × "+(D.village||"Defensores")};
 }
 const ELEM_PT={fogo:"Fogo",agua:"Água",raio:"Raio",terra:"Terra",vento:"Vento",gelo:"Gelo",esfera:"Vazio"};
@@ -1648,6 +1649,27 @@ function stepSummonsSeals(dt){
      addLogGate("wallBlock"+w.side,6,"🧱 Muro de Pedra segurou o jutsu!");
      if(w.hp<=0)w.t=0;Snd.earth();}
     break;}}}}
+
+function drawSupportDomes(){ /* domo do Círculo de Chakra (036) */
+ const SPEC_C={taijutsu:"#ff8a3d",genjutsu:"#b06bff",barreira:"#ffd94d",invocacao:"#5ee08a"};
+ for(const [sup,cx] of [[CFG.supAtk,330],[CFG.supDef,950]]){
+  if(!sup)continue;
+  const col=sup.specialty==="ninjutsu"?(ELEM_GLOW[sup.element]||"#ffd94d"):(SPEC_C[sup.specialty]||"#ffd94d");
+  const R=300*(1+0.02*Math.sin(simT*3)),baseY=560;
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  const g=ctx.createRadialGradient(cx,baseY-R*0.7,10,cx,baseY,R);
+  g.addColorStop(0,"rgba(255,255,255,0.02)");g.addColorStop(0.75,col+"14");g.addColorStop(1,col+"38");
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,baseY,R,R*0.86,0,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.lineWidth=3;ctx.shadowColor=col;ctx.shadowBlur=14;
+  ctx.beginPath();ctx.ellipse(cx,baseY,R,R*0.86,0,Math.PI,0);ctx.stroke();
+  ctx.globalAlpha=.25;ctx.lineWidth=2;
+  for(const f of [0.45,0.7]){ctx.beginPath();ctx.ellipse(cx,baseY,R*f,R*0.86*f,0,Math.PI,0);ctx.stroke()}
+  /* feixe descendo do céu até o domo */
+  ctx.globalAlpha=.16;ctx.lineWidth=26;ctx.beginPath();
+  ctx.moveTo(cx+(cx<640?-160:160),-20);ctx.quadraticCurveTo(cx,140,cx,baseY-R*0.86);ctx.stroke();
+  ctx.globalAlpha=.8;ctx.font="bold 15px Verdana";ctx.textAlign="center";ctx.fillStyle="#fff";
+  ctx.fillText("🛡️ Domo do Hokage +"+(sup.power*100).toFixed(1).replace(".",",")+"%",cx,baseY-R*0.86-14);
+  ctx.restore()}}
 function drawSummonsSeals(){
  for(const w of sealFx)if(w.kind==="wall")
   drawInvocB("wall",w.x,w.y+8,w.face,128,146,Math.min(1,w.t*2),
@@ -3036,7 +3058,7 @@ function draw(t){
  }
  drawSmokeFx();
  for(const p of projs)drawProj(p);
- drawSpecials();drawImpactFx();drawSummonsSeals();
+ drawSpecials();drawImpactFx();drawSummonsSeals();drawSupportDomes();
  drawFxBursts();
  // kunais/shurikens girando no ar (e presas no chão)
  for(const b of blades){
@@ -5598,7 +5620,7 @@ function renderReports(){
  </select>
  <button onclick="doReportsMore()" title="Buscar relatórios mais antigos no servidor">Carregar mais antigos</button></p>
  ${pageRows.length?`<table><tr><th>Quando</th><th>Assunto</th><th>Detalhe</th><th></th></tr>
- ${pageRows.map(r=>{const i=idxOf(r);return `<tr class="${r.read?"":"hl"}"><td class="small">${when(r.at_ms)}${r.read?"":"<br><b>● não lido</b>"}</td><td><b>${esc(r.title)}</b>${r.battle&&r.battle.loyalty?`<br><span class="small ${r.battle.loyalty.conquered?"green":"red"}">🏯 lealdade ${r.battle.loyalty.before} → ${r.battle.loyalty.conquered?"0 · CONQUISTADA (volta a 25)":r.battle.loyalty.after} (−${r.battle.loyalty.drop})</span>`:""}${r.battle&&r.battle.attacker?`<br><span class="small">☠️ mortos <b>${Math.max(0,(r.battle.attacker.total||0)-(r.battle.attacker.survivors_total||0)-(r.battle.attacker.wounded_total||0))}</b> · ✚ feridos <b>${r.battle.attacker.wounded_total||0}</b> (atacante) · ☠️ <b>${Math.max(0,(r.battle.defender.total||0)-(r.battle.defender.survivors_total||0)-(r.battle.defender.wounded_total||0))}</b> · ✚ <b>${r.battle.defender.wounded_total||0}</b> (defensor)</span>`:""}${r.battle&&r.battle.fronts?`<br><span class="small grey">🥊 ${fmt(r.battle.fronts.tai.atk)}×${fmt(r.battle.fronts.tai.def)} · 🔥 ${fmt(r.battle.fronts.nin.atk)}×${fmt(r.battle.fronts.nin.def)} · 🌀 ${fmt(r.battle.fronts.gen.atk)}×${fmt(r.battle.fronts.gen.def)}${r.battle.element?" · "+(ELEM[r.battle.element.attacker]||"⚪ neutro")+" × "+(ELEM[r.battle.element.defender]||"⚪ neutro")+(r.battle.element.factor&&r.battle.element.factor!==1?" ("+(r.battle.element.factor>1?"+":"")+Math.round((r.battle.element.factor-1)*100)+"% atk)":""):""}${r.battle.night?" · 🌙 noite":""}${r.battle.live&&r.battle.live.orders&&r.battle.live.orders.length?" · ⚔️ ordens ao vivo":""}</span>`:""}${r.battle&&(r.battle.od||r.battle.wall_lost)?`<br><span class="small grey">${r.battle.od?"☠️ OD atacante +"+fmt(r.battle.od.atk_gain||0)+" · defensor +"+fmt(r.battle.od.def_gain||0):""}${r.battle.wall_lost?" · 🧱 muralha −"+r.battle.wall_lost+" (nível "+r.battle.wall_after+")":""}</span>`:""}</td><td>${esc(r.body)}${r.battle&&((r.battle.defender&&r.battle.defender.total)||0)>0?`<br><button style="margin-top:5px" onclick="openBattle(${i})">▶ Assistir à batalha</button>`:""}</td>
+ ${pageRows.map(r=>{const i=idxOf(r);return `<tr class="${r.read?"":"hl"}"><td class="small">${when(r.at_ms)}${r.read?"":"<br><b>● não lido</b>"}</td><td><b>${esc(r.title)}</b>${r.battle&&r.battle.loyalty?`<br><span class="small ${r.battle.loyalty.conquered?"green":"red"}">🏯 lealdade ${r.battle.loyalty.before} → ${r.battle.loyalty.conquered?"0 · CONQUISTADA (volta a 25)":r.battle.loyalty.after} (−${r.battle.loyalty.drop})</span>`:""}${r.battle&&r.battle.attacker?`<br><span class="small">☠️ mortos <b>${Math.max(0,(r.battle.attacker.total||0)-(r.battle.attacker.survivors_total||0)-(r.battle.attacker.wounded_total||0))}</b> · ✚ feridos <b>${r.battle.attacker.wounded_total||0}</b> (atacante) · ☠️ <b>${Math.max(0,(r.battle.defender.total||0)-(r.battle.defender.survivors_total||0)-(r.battle.defender.wounded_total||0))}</b> · ✚ <b>${r.battle.defender.wounded_total||0}</b> (defensor)</span>`:""}${r.battle&&r.battle.fronts?`<br><span class="small grey">🥊 ${fmt(r.battle.fronts.tai.atk)}×${fmt(r.battle.fronts.tai.def)} · 🔥 ${fmt(r.battle.fronts.nin.atk)}×${fmt(r.battle.fronts.nin.def)} · 🌀 ${fmt(r.battle.fronts.gen.atk)}×${fmt(r.battle.fronts.gen.def)}${r.battle.element?" · "+(ELEM[r.battle.element.attacker]||"⚪ neutro")+" × "+(ELEM[r.battle.element.defender]||"⚪ neutro")+(r.battle.element.factor&&r.battle.element.factor!==1?" ("+(r.battle.element.factor>1?"+":"")+Math.round((r.battle.element.factor-1)*100)+"% atk)":""):""}${r.battle.support&&(r.battle.support.attacker||r.battle.support.defender)?" · 🛡️ domo do Hokage"+(r.battle.support.attacker?" atk +"+(r.battle.support.attacker.power*100).toFixed(1)+"%":"")+(r.battle.support.defender?" def +"+(r.battle.support.defender.power*100).toFixed(1)+"%":""):""}${r.battle.night?" · 🌙 noite":""}${r.battle.live&&r.battle.live.orders&&r.battle.live.orders.length?" · ⚔️ ordens ao vivo":""}</span>`:""}${r.battle&&(r.battle.od||r.battle.wall_lost)?`<br><span class="small grey">${r.battle.od?"☠️ OD atacante +"+fmt(r.battle.od.atk_gain||0)+" · defensor +"+fmt(r.battle.od.def_gain||0):""}${r.battle.wall_lost?" · 🧱 muralha −"+r.battle.wall_lost+" (nível "+r.battle.wall_after+")":""}</span>`:""}</td><td>${esc(r.body)}${r.battle&&((r.battle.defender&&r.battle.defender.total)||0)>0?`<br><button style="margin-top:5px" onclick="openBattle(${i})">▶ Assistir à batalha</button>`:""}</td>
  <td class="small">${r.read?"":`<button onclick="doReportRead(${r.id})">Marcar lido</button><br>`}
  <button onclick="doReportShareClan(${r.id})" title="Compartilhar com o clã">🏯 Clã</button>
  <button onclick="doReportSharePlayer(${r.id})" title="Enviar para um jogador">✉️ Enviar</button>
@@ -6828,6 +6850,24 @@ function demoRpc(name,args){
   window._demoInvites=(window._demoInvites||[]).filter(i=>i.id!==args.p_id);
   return window._demoInvites.length<before?Promise.resolve({ok:true})
    :Promise.reject(new Error("convite inválido ou já usado"));}
+ if(name==="hokage_support_start"||name==="hokage_support_cancel"){
+  const st=window._demoState;if(!st)return Promise.reject(new Error("sem estado demo"));
+  st.hokage_supports=st.hokage_supports||[];
+  if(name==="hokage_support_cancel"){
+   st.hokage_supports=st.hokage_supports.filter(x=>x.id!==args.p_id);
+   return Promise.resolve({ok:true});}
+  const ov=st.villages[0],L=st.leader||{};
+  const tv=st.villages.find(v=>v.id===args.p_target_v)||
+    (st.players||[]).find(v=>v.id===args.p_target_v);
+  const sup={id:9001,owner_name:"Você",origin_v:ov.id,origin_x:ov.x,origin_y:ov.y,
+   origin_name:ov.name,target_kind:args.p_target_kind,target_v:args.p_target_v,
+   target_march:args.p_target_march,target_stationed:args.p_target_stationed,
+   target_x:tv?tv.x:506,target_y:tv?tv.y:496,target_name:tv?(tv.name||tv.village):"Aldeia aliada",
+   circle:args.p_circle||{},specialty:L.specialty||"ninjutsu",
+   element:L.element||"fogo",level:L.level||1,power:0.083,
+   depart_ms:t,arrive_ms:t+20000,expires_ms:t+2*3600000,status:"active"};
+  st.hokage_supports=[sup];
+  return Promise.resolve({ok:true,support:sup});}
  /* sem sucesso falso: ação não simulada no demo falha explicitamente */
  return Promise.reject(new Error("Demo: ação '"+name+"' não é simulada — nada foi feito."));
 }
@@ -8313,6 +8353,397 @@ function draw(){
    if(a){a.style.width=p+"%";a.style.background=EL[D.me.hand?D.me.hand.el:"raio"].c}
    if(b)b.style.background=EL[D.opp.hand?D.opp.hand.el:"vento"].c}}
 }
+})();
+
+
+/* ===== Círculo de Chakra do Hokage — apoio à distância (036) =====
+   Feixe transparente animado, cor da especialidade (Ninjutsu=elemento),
+   viaja 1/6 da marcha, domo no alvo (acompanha tropa). */
+(function(){
+"use strict";
+const $id=id=>document.getElementById(id);
+const APOIO={target:"",circle:{genin:20,chunin:5,jonin:2,anbu:1,sannin:0},raf:0,lastFrame:0};
+window.APOIO=APOIO;
+const SPECS={ninjutsu:"Ninjutsu elemental",taijutsu:"Taijutsu",genjutsu:"Genjutsu",
+ barreira:"Selamento / barreira",invocacao:"Invocação"};
+const ELEM={fogo:["Fogo","#ff6a2a"],agua:["Água","#4db8ff"],raio:["Raio","#ffe14d"],
+ vento:["Vento","#7ee8a2"],terra:["Terra","#d99a4e"]};
+const SPEC_COLOR={taijutsu:"#ff8a3d",genjutsu:"#b06bff",barreira:"#ffd94d",invocacao:"#5ee08a"};
+const RANKS=[["genin","Genin",1],["chunin","Chunin",2.5],["jonin","Jonin",6],
+ ["anbu","ANBU",4],["sannin","Sannin",20]];
+const style=document.createElement("style");
+style.textContent=`
+.apoioGrid{display:grid;grid-template-columns:1fr;gap:6px 10px;margin:8px 0}
+.apoioGrid label{display:block;min-width:0;font-size:12px}.apoioGrid select{display:block;width:100%;max-width:100%;box-sizing:border-box}
+.apoioCircle{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.apoioCircle label{font-size:11px;text-align:center}.apoioCircle input{width:100%;box-sizing:border-box;text-align:center}
+.apoioCalc{background:rgba(255,248,225,.72);border:1px solid #a67c3f;border-radius:6px;padding:8px;margin:8px 0}
+.apoioCalc b.big{font-size:20px;color:#7a3b00}.apoioStatus{font-weight:bold;margin:8px 0}
+@media(max-width:600px){.apoioCircle{grid-template-columns:repeat(3,1fr)}}`;
+document.head.appendChild(style);
+function supports(){return (state&&state.hokage_supports)||[]}
+function mySupport(){const L=state&&state.leader;return supports().find(s=>L&&s.origin_v===L.home_v)||null}
+function originVillage(){if(!state||!state.villages)return null;
+ const home=state.leader&&state.leader.home_v;
+ return state.villages.find(v=>v.id===home)||village()}
+function leaderHome(){const L=state&&state.leader;if(!L)return false;
+ try{return leaderStatus(L).k==="home"}catch(e){return L.status==="home"}}
+function apoioColor(spec,element){return spec==="ninjutsu"?(ELEM[element]||ELEM.fogo)[1]:(SPEC_COLOR[spec]||"#ffd94d")}
+function troopCount(t){return Object.values(t||{}).reduce((a,b)=>a+(+b||0),0)}
+function marchPos(m,now){const span=Math.max(1,(m.arrive_ms||now)-(m.depart_ms||now));
+ const f=Math.max(0,Math.min(1,(now-(m.depart_ms||now))/span));
+ return{x:m.from_x+(m.to_x-m.from_x)*f,y:m.from_y+(m.to_y-m.from_y)*f,f}}
+function supportTargetPos(sup,now){
+ if(sup.target_kind==="march"&&sup.march_from_x!=null){
+  const span=Math.max(1,sup.march_arrive_ms-sup.march_depart_ms);
+  const f=Math.max(0,Math.min(1,(now-sup.march_depart_ms)/span));
+  return{x:sup.march_from_x+(sup.target_x-sup.march_from_x)*f,
+         y:sup.march_from_y+(sup.target_y-sup.march_from_y)*f};}
+ return{x:sup.target_x,y:sup.target_y}}
+function targets(){
+ const out=[],origin=originVillage();if(!origin)return out;
+ const seen=new Set();
+ const addVillage=(v,rel)=>{if(!v||v.id==null||v.id===origin.id)return;
+  const id="v:"+v.id;if(seen.has(id))return;seen.add(id);
+  out.push({id,kind:"village",vid:v.id,x:v.x,y:v.y,name:v.name,
+   label:(rel==="self"?"🏠 Sua aldeia":rel==="own_clan"?"🟪 Clã":"🟩 Aliado")+
+   " — "+v.name+" "+v.x+"|"+v.y+(v.owner&&typeof v.owner==="string"?" ("+v.owner+")":"")})};
+ (state.villages||[]).forEach(v=>addVillage(v,"self"));
+ ((mapData&&mapData.villages)||[]).filter(v=>["ally","own_clan"].includes(v.relation))
+  .forEach(v=>addVillage(v,v.relation));
+ (state.players||[]).forEach(p=>{if(p.id!=null&&p.x!=null&&
+   !(state.villages||[]).some(v=>v.id===p.id))
+   addVillage({id:p.id,x:p.x,y:p.y,name:p.village,owner:p.name},"ally")});
+ const kindPt={attack:"ataque",support:"apoio",return:"retorno",wounded:"feridos",spy:"espionagem"};
+ (state.marches||[]).filter(m=>m.from_x!=null&&m.to_x!=null).forEach(m=>{
+  out.push({id:"m:"+m.id,kind:"march",march:m,
+   label:"⚔️ Sua tropa ("+(kindPt[m.kind]||m.kind)+", "+troopCount(m.troops)+
+   " ninjas) "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y})});
+ (state.stationed||[]).filter(s=>s.host_x!=null&&
+   !(s.host_x===origin.x&&s.host_y===origin.y)).forEach(s=>{
+  out.push({id:"st:"+s.id,kind:"stationed",sid:s.id,x:s.host_x,y:s.host_y,
+   label:"🛡️ Tropa estacionada ("+(s.owner_name||"aliado")+", "+troopCount(s.troops)+
+   " ninjas) em "+s.host_name+" "+s.host_x+"|"+s.host_y})});
+ return out}
+function targetById(id){return targets().find(t=>t.id===id)||targets()[0]||null}
+function targetPos(t,now){if(!t)return null;if(t.march)return marchPos(t.march,now||Date.now());
+ return{x:t.x,y:t.y,f:1}}
+function available(){const o=originVillage(),troops=(o&&o.data&&o.data.troops)||{},out={};
+ for(const [rank] of RANKS)out[rank]=0;
+ Object.entries(troops).forEach(([k,n])=>{
+  if(k==="genin")out.genin+=n;
+  else if(k.startsWith("chunin"))out.chunin+=n;
+  else if(k.startsWith("jonin"))out.jonin+=n;
+  else if(k==="anbu")out.anbu+=n;
+  else if(k.startsWith("sannin"))out.sannin+=n});
+ return out}
+function circleKeys(){ /* distribui quantidades por patente nas chaves reais */
+ const o=originVillage(),troops=(o&&o.data&&o.data.troops)||{},out={};
+ for(const [rank] of RANKS){let need=Math.max(0,Math.floor(+APOIO.circle[rank]||0));
+  for(const [k,n] of Object.entries(troops)){
+   if(need<=0)break;
+   const r=k==="genin"?"genin":k.startsWith("chunin")?"chunin":
+     k.startsWith("jonin")?"jonin":k==="anbu"?"anbu":
+     k.startsWith("sannin")?"sannin":null;
+   if(r!==rank)continue;const take=Math.min(need,n);
+   if(take>0){out[k]=take;need-=take}}}
+ return out}
+function calc(){
+ const origin=originVillage(),target=targetById(APOIO.target),now=Date.now();
+ if(!origin||!target||!state.leader)return null;
+ const pos=targetPos(target,now),dist=Math.hypot(pos.x-origin.x,pos.y-origin.y);
+ const level=Math.max(1,Math.min(10,state.leader.level||1));
+ const spec=state.leader.specialty||"ninjutsu",element=state.leader.element||"fogo";
+ const avail=available();let weight=0,total=0,over=false;
+ for(const [rank,,w] of RANKS){const n=Math.max(0,Math.floor(+APOIO.circle[rank]||0));
+  weight+=n*w;total+=n;if(n>avail[rank])over=true}
+ const chakra=(state.leader.attrs&&state.leader.attrs.chakra)||0;
+ const base=0.06+0.014*(level-1)+Math.min(0.02,chakra*0.0015);
+ const circleFactor=0.55+0.45*(1-Math.exp(-weight/120));
+ const distFactor=Math.max(0.35,1-0.012*Math.max(0,dist-10));
+ const power=base*circleFactor*distFactor,range=20+5*(level-1);
+ const durationMin=60+15*level+60*((circleFactor-0.55)/0.45);
+ return{origin,target,dist,level,spec,element,weight,total,over,base,
+  circleFactor,distFactor,power,range,durationMin,beamMin:Math.max(3,dist*3),
+  inRange:dist<=range,color:apoioColor(spec,element)}}
+function buffText(c){
+ const p="+"+(c.power*100).toFixed(1).replace(".",",")+"%";
+ return{ninjutsu:p+" na frente Ninjutsu ("+(ELEM[c.element]||ELEM.fogo)[0]+")",
+  taijutsu:p+" na frente Taijutsu",
+  genjutsu:p+" na frente Genjutsu e moral inimiga menor",
+  barreira:p+" de defesa geral (domo/muralha)",
+  invocacao:p+" de poder do guardião invocado"}[c.spec]||p}
+function statusText(){
+ const s=mySupport(),now=Date.now();
+ if(s&&now<s.arrive_ms)return"🌌 Feixe a caminho — domo fecha em "+dur((s.arrive_ms-now)/1000);
+ if(s)return"🛡️ Domo ativo: +"+(+s.power*100).toFixed(1).replace(".",",")+"% ("+
+   (SPECS[s.specialty]||s.specialty)+") · restam "+dur((s.expires_ms-now)/1000);
+ return leaderHome()?"Hokage em casa — pronto para canalizar.":
+   "⚠️ O Hokage precisa estar vivo e em casa."}
+function calcHtml(){
+ const c=calc();if(!c)return"<p>Sem alvo válido (aldeia/tropa própria ou aliada).</p>";
+ const pct=(c.power*100).toFixed(1).replace(".",",");
+ return `<div>Potência final <b class="big">+${pct}%</b> · ${buffText(c)}</div>
+ <div class="small">Base Nv${c.level}: ${(c.base*100).toFixed(1).replace(".",",")}% ×
+ círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
+ distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
+ <div class="small">Alcance ${c.range} campos · feixe viaja ${c.beamMin.toFixed(0)} min (marcha ÷ 6) ·
+ duração ${Math.floor(c.durationMin/60)}h${String(Math.round(c.durationMin%60)).padStart(2,"0")} ·
+ recarga 2h</div>
+ ${c.inRange?"":'<div class="red"><b>Fora do alcance</b> para o nível do Hokage.</div>'}
+ ${c.over?'<div class="red"><b>Círculo maior que as tropas em casa.</b></div>':""}
+ <div class="small grey">Hokage e círculo ficam ocupados canalizando; ataque na aldeia
+ dele quebra o círculo; um domo por alvo, sem empilhar.</div>`}
+function panelHtml(){
+ const c=calc(),avail=available(),list=targets();
+ if(!list.some(t=>t.id===APOIO.target)&&list[0])APOIO.target=list[0].id;
+ return `<div class="panel" id="apoioPanel"><div class="ph">🌌 Apoio à distância — Círculo de Chakra</div>
+ <div class="pb">
+ <p class="small" style="margin-top:0">Com o Hokage <b>em casa</b>, ele e os ninjas do círculo canalizam:
+ sai um <b>feixe/aurora transparente e em movimento</b> (cor da especialidade) até uma
+ aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino.</p>
+ <div class="apoioGrid">
+  <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
+   ${list.map(t=>`<option value="${esc(t.id)}" ${t.id===APOIO.target?"selected":""}>${esc(t.label)}</option>`).join("")}
+  </select></label>
+ </div>
+ <b>Ninjas no círculo</b> <span class="small grey">(em casa na aldeia do Hokage; ficam ocupados)</span>
+ <div class="apoioCircle">${RANKS.map(([rank,name,w])=>`<label>${name}<br>
+  <input id="apoioCircle-${rank}" type="number" min="0" max="${avail[rank]}" value="${APOIO.circle[rank]}"
+   oninput="apoioSetCircle('${rank}',this.value)"><span class="grey">disp. ${avail[rank]} · peso ${w}</span></label>`).join("")}</div>
+ <div class="apoioCalc" id="apoioCalc">${calcHtml()}</div>
+ <div class="apoioStatus" id="apoioStatus">${statusText()}</div>
+ <p><button id="apoioActivate" onclick="apoioActivate()">🌌 Ativar apoio à distância</button>
+ <button id="apoioCancel" onclick="apoioCancel()">Cancelar canalização</button>
+ <button onclick="apoioGoMap()">Ver no mapa »</button></p>
+ </div></div>`}
+function refreshPanel(){
+ const calcEl=$id("apoioCalc"),statusEl=$id("apoioStatus");
+ if(calcEl)calcEl.innerHTML=calcHtml();
+ if(statusEl)statusEl.textContent=statusText();
+ const c=calc(),btn=$id("apoioActivate"),cancel=$id("apoioCancel");
+ if(btn)btn.disabled=!(leaderHome()&&!mySupport()&&c&&c.inRange&&!c.over);
+ if(cancel)cancel.disabled=!mySupport()}
+window.apoioSet=(key,value)=>{APOIO[key]=value;refreshPanel();if(view.screen==="map")drawApoioOverlay()};
+window.apoioSetCircle=(rank,value)=>{APOIO.circle[rank]=Math.max(0,Math.floor(+value||0));refreshPanel()};
+window.apoioActivate=async()=>{
+ const c=calc();if(!c)return toast("Sem alvo válido.");
+ if(!leaderHome())return toast("O Hokage precisa estar em casa.");
+ if(mySupport())return toast("Hokage já está canalizando.");
+ if(!c.inRange)return toast("Alvo fora do alcance.");
+ if(c.over)return toast("Ninjas do círculo insuficientes em casa.");
+ const t=c.target;
+ try{
+  const r=await rpc("hokage_support_start",{p_target_kind:t.kind,
+   p_target_v:t.vid||null,p_target_march:t.march?t.march.id:null,
+   p_target_stationed:t.sid||null,p_circle:circleKeys()});
+  toast("🌌 Círculo de Chakra ativado — feixe a caminho do alvo.");
+  await reload();if(view.screen==="leader")renderLeader();
+ }catch(e){toast("⚠️ "+(e.message||e))}};
+window.apoioCancel=async()=>{
+ const s=mySupport();if(!s)return;
+ try{await rpc("hokage_support_cancel",{p_id:s.id});
+  if(DEMO)state.hokage_supports=supports().filter(x=>x.id!==s.id);
+  toast("Canalização cancelada — círculo em recarga de 2h.");
+  await reload();if(view.screen==="leader")renderLeader();
+ }catch(e){toast("⚠️ "+(e.message||e))}};
+window.apoioGoMap=()=>{
+ const s=mySupport(),c=calc();
+ if(s){view.mapCx=Math.round((s.origin_x+s.target_x)/2);
+  view.mapCy=Math.round((s.origin_y+s.target_y)/2)}
+ else if(c){const p=targetPos(c.target,Date.now());
+  view.mapCx=Math.round((c.origin.x+p.x)/2);view.mapCy=Math.round((c.origin.y+p.y)/2);
+  view.sel={x:Math.round(p.x),y:Math.round(p.y)}}
+ go("map");loadMap();startAnim()};
+window.apoioChooseVillage=(x,y)=>{
+ const t=targets().find(z=>z.kind==="village"&&z.x===x&&z.y===y);
+ if(t)APOIO.target=t.id;go("leader");
+ setTimeout(()=>{const el=$id("apoioPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)};
+const origRenderLeader=window.renderLeader;
+window.renderLeader=function(){
+ const r=origRenderLeader.apply(this,arguments);
+ if(state&&state.leader&&!$id("apoioPanel")){
+  const cols=document.querySelector("#app .cols");
+  const right=cols&&cols.children[1];
+  if(right)right.insertAdjacentHTML("afterbegin",panelHtml());
+  else if($id("app"))$id("app").insertAdjacentHTML("beforeend",panelHtml());
+  refreshPanel()}
+ return r};
+const origRenderMap=window.renderMap;
+if(typeof origRenderMap==="function")window.renderMap=function(){
+ const r=origRenderMap.apply(this,arguments);
+ if(state&&view.sel){
+  const found=((mapData&&mapData.villages)||[]).find(z=>z.x===view.sel.x&&z.y===view.sel.y);
+  const origin=originVillage();
+  if(found&&origin&&!(found.x===origin.x&&found.y===origin.y)&&
+     ["self","ally","own_clan"].includes(found.relation)){
+   const panels=document.querySelectorAll("#app .panel .pb");
+   if(panels[1]&&!$id("apoioMapBtn")){
+    panels[1].insertAdjacentHTML("beforeend",
+     `<p><button id="apoioMapBtn" onclick="apoioChooseVillage(${found.x},${found.y})">
+      🌌 Apoiar com o Hokage à distância</button><br>
+      <span class="small grey">Abre o Monumento com este alvo já escolhido.</span></p>`)}}}
+ startAnim();return r};
+function hexRgb(hex){
+ const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];
+}
+function rgba(hex,a){const c=hexRgb(hex);return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+function curvePoint(p0,p1,p2,t){
+ const u=1-t;return{x:u*u*p0.x+2*u*t*p1.x+t*t*p2.x,
+  y:u*u*p0.y+2*u*t*p1.y+t*t*p2.y};
+}
+function drawLabel(ctx,x,y,txt,W){
+ ctx.save();ctx.font="bold 14px Verdana";
+ const tw=ctx.measureText(txt).width+16;
+ x=Math.max(tw/2+4,Math.min(W-tw/2-4,x));
+ ctx.fillStyle="rgba(43,26,12,0.86)";ctx.beginPath();ctx.roundRect(x-tw/2,y,tw,23,7);ctx.fill();
+ ctx.fillStyle="#ffe9b0";ctx.textAlign="center";ctx.fillText(txt,x,y+16);ctx.restore();
+}
+function drawApoio(ctx,W,H,cw,ch,sup){
+ const now=Date.now();if(!sup||!state)return;
+ const ph=now<sup.arrive_ms?"travel":"active";
+ const c={origin:{x:sup.origin_x,y:sup.origin_y},color:apoioColor(sup.specialty,sup.element),power:+sup.power,total:Object.values(sup.circle||{}).reduce((a,b)=>a+(+b||0),0)};
+ const origin=c.origin,pos=supportTargetPos(sup,now);
+ const px=(wx,wy)=>({x:(wx-(view.mapCx-7)+0.5)*cw,y:(wy-(view.mapCy-5)+0.52)*ch});
+ const p0=px(origin.x,origin.y),p2=px(pos.x,pos.y);
+ if((p0.x<-cw*2||p0.x>W+cw*2||p0.y<-ch*2||p0.y>H+ch*2)&&
+    (p2.x<-cw*2||p2.x>W+cw*2||p2.y<-ch*2||p2.y>H+ch*2))return;
+ const active=true;
+ const travel=Math.max(0,Math.min(1,(now-sup.depart_ms)/Math.max(1,sup.arrive_ms-sup.depart_ms)));
+ const strength=1;
+ const color=c.color,t=now/1000;
+ const mid={x:(p0.x+p2.x)/2,y:Math.min(p0.y,p2.y)-Math.max(90,Math.hypot(p2.x-p0.x,p2.y-p0.y)*0.34)};
+ const start={x:p0.x,y:p0.y-28},end={x:p2.x,y:p2.y-64};
+ ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";ctx.lineJoin="round";
+ /* círculo de chakra girando na origem */
+ for(const [r,a,w] of [[0.62,0.20,4],[0.47,0.15,2.5]]){
+  ctx.strokeStyle=rgba(color,a*strength);ctx.lineWidth=w;
+  ctx.shadowColor=color;ctx.shadowBlur=8;
+  ctx.beginPath();ctx.ellipse(p0.x,p0.y+8,cw*r,cw*r*0.42,0,0,Math.PI*2);ctx.stroke();
+ }
+ for(let i=0;i<16;i++){
+  const a=t*1.5+i/16*Math.PI*2;
+  ctx.fillStyle=rgba("#ffffff",0.28*strength);
+  ctx.beginPath();ctx.arc(p0.x+Math.cos(a)*cw*0.55,p0.y+8+Math.sin(a)*cw*0.23,3.2,0,Math.PI*2);ctx.fill();
+ }
+ /* aurora: fitas translúcidas ondulando (movimento lateral contínuo) */
+ const ribbons=[[-24,0.035,20],[-12,0.055,13],[0,0.075,8],[12,0.05,11],[24,0.03,17]];
+ for(const [off,alpha,width] of ribbons){
+  ctx.strokeStyle=rgba(color,alpha*strength);ctx.lineWidth=width;
+  ctx.shadowColor=color;ctx.shadowBlur=7;
+  ctx.beginPath();
+  const steps=42,limit=Math.max(2,Math.floor(steps*(active?travel:1)));
+  for(let i=0;i<=limit;i++){
+   const u=i/steps,q=curvePoint(start,mid,end,u);
+   const wave=Math.sin(u*11-t*4.2+off*0.12)*10*Math.sin(u*Math.PI);
+   const x=q.x+off*Math.sin(u*Math.PI),y=q.y+wave;
+   i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.stroke();
+ }
+ /* núcleo transparente com fluxo tracejado correndo origem -> alvo */
+ ctx.shadowBlur=5;ctx.strokeStyle=rgba("#ffffff",0.20*strength);ctx.lineWidth=2.2;
+ ctx.setLineDash([16,22]);ctx.lineDashOffset=-((now/18)%38);
+ ctx.beginPath();ctx.moveTo(start.x,start.y);
+ ctx.quadraticCurveTo(mid.x,mid.y,end.x,end.y);ctx.stroke();ctx.setLineDash([]);
+ /* partículas de chakra viajando pelo feixe */
+ const count=active?34:18;
+ for(let i=0;i<count;i++){
+  const u=((i/count)+(t*0.16))%1;
+  if(active&&u>travel)continue;
+  const q=curvePoint(start,mid,end,u);
+  const sway=Math.sin(u*13-t*5+i)*13*Math.sin(u*Math.PI);
+  const r=2+2.6*Math.sin(u*Math.PI)*(0.65+0.35*Math.sin(t*6+i));
+  ctx.fillStyle=rgba(i%4?"#ffffff":color,(0.10+0.26*Math.sin(u*Math.PI))*strength);
+  ctx.beginPath();ctx.arc(q.x+sway,q.y+Math.cos(u*9-t*4+i)*7,Math.max(1.2,r),0,Math.PI*2);ctx.fill();
+ }
+ if(active&&ph==="travel"){
+  const head=curvePoint(start,mid,end,travel);
+  const hg=ctx.createRadialGradient(head.x,head.y,1,head.x,head.y,34);
+  hg.addColorStop(0,rgba("#ffffff",0.55));hg.addColorStop(0.35,rgba(color,0.28));
+  hg.addColorStop(1,rgba(color,0));
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(head.x,head.y,34,0,Math.PI*2);ctx.fill();
+ }
+ /* domo translúcido: forma no fim da viagem e pulsa quando ativo */
+ const domeK=active?(ph==="active"?1:Math.max(0,(travel-0.55)/0.45)):0.72;
+ if(domeK>0){
+  const R=cw*(0.58+0.24*domeK)*(1+0.018*Math.sin(t*3.2));
+  const baseY=p2.y+7,topY=baseY-R*0.84;
+  const g=ctx.createRadialGradient(p2.x,topY+R*0.25,8,p2.x,baseY,R);
+  g.addColorStop(0,rgba("#ffffff",0.03*strength*domeK));
+  g.addColorStop(0.68,rgba(color,0.055*strength*domeK));
+  g.addColorStop(1,rgba(color,0.16*strength*domeK));
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=rgba(color,0.42*strength*domeK);ctx.lineWidth=3;
+  ctx.shadowColor=color;ctx.shadowBlur=9;
+  ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.84,0,Math.PI,0);ctx.stroke();
+  ctx.lineWidth=1.8;ctx.strokeStyle=rgba("#ffffff",0.22*strength*domeK);
+  for(const f of [0.42,0.68]){
+   ctx.beginPath();ctx.ellipse(p2.x,baseY,R*f,R*0.84*f,0,Math.PI,0);ctx.stroke();
+  }
+  /* nervuras do domo girando devagar */
+  for(let i=0;i<6;i++){
+   const a=t*0.55+i/6*Math.PI*2,rx=Math.abs(Math.cos(a))*R;
+   ctx.strokeStyle=rgba(color,0.12*strength*domeK);
+   ctx.beginPath();ctx.ellipse(p2.x,baseY,Math.max(3,rx),R*0.84,0,Math.PI,0);ctx.stroke();
+  }
+  ctx.strokeStyle=rgba(color,0.32*strength*domeK);ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.ellipse(p2.x,baseY,R,R*0.29,0,0,Math.PI*2);ctx.stroke();
+  for(let i=0;i<18;i++){
+   const a=-t*0.9+i/18*Math.PI*2;
+   ctx.fillStyle=rgba("#ffffff",0.24*strength*domeK);
+   ctx.beginPath();ctx.arc(p2.x+Math.cos(a)*R,baseY+Math.sin(a)*R*0.29,2.6,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.restore();
+ if(active){
+  drawLabel(ctx,p0.x,p0.y+36,"👑 Hokage canalizando · círculo "+c.total,W);
+  const secs=Math.ceil(((ph==="travel"?sup.arrive_ms:sup.expires_ms)-now)/1000);
+  drawLabel(ctx,p2.x,Math.max(6,p2.y-cw*0.92),
+   (ph==="travel"?"🌌 Feixe chegando · ":"🛡️ Domo +"+(c.power*100).toFixed(1).replace(".",",")+"% · ")+secs+"s",W);
+ }
+}
+function apoioOverlay(){
+ const map=$id("map"),base=$id("mapCanvas");if(!map||!base)return null;
+ let ov=$id("apoioOverlay");
+ if(!ov||ov.parentNode!==map){
+  ov=document.createElement("canvas");ov.id="apoioOverlay";
+  ov.width=1350;ov.height=990;
+  ov.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4";
+  map.appendChild(ov);
+ }
+ return ov;
+}
+function drawApoioOverlay(){
+ const ov=apoioOverlay();if(!ov||!state)return;
+ const ctx=ov.getContext("2d");ctx.clearRect(0,0,ov.width,ov.height);
+ for(const sup of supports())drawApoio(ctx,ov.width,ov.height,ov.width/15,ov.height/11,sup);
+}
+
+const origDrawTerrain=window.drawTerrain;
+if(typeof origDrawTerrain==="function")window.drawTerrain=function(){
+ const r=origDrawTerrain.apply(this,arguments);drawApoioOverlay();return r};
+const origDrawMinimap=window.drawMinimap;
+if(typeof origDrawMinimap==="function")window.drawMinimap=function(){
+ const r=origDrawMinimap.apply(this,arguments);
+ const cv=$id("minimap");
+ if(cv)for(const sup of supports()){
+  const g=cv.getContext("2d"),S=cv.width/100,pos=supportTargetPos(sup,Date.now());
+  g.save();g.strokeStyle=rgba(apoioColor(sup.specialty,sup.element),0.8);g.lineWidth=1.6;
+  g.setLineDash([4,3]);g.lineDashOffset=-(Date.now()/90)%7;
+  g.beginPath();g.moveTo((sup.origin_x-450+0.5)*S,(sup.origin_y-450+0.5)*S);
+  g.lineTo((pos.x-450+0.5)*S,(pos.y-450+0.5)*S);g.stroke();g.restore()}
+ return r};
+function startAnim(){
+ if(APOIO.raf)return;
+ const loop=now=>{
+  if(!state||view.screen!=="map"){APOIO.raf=0;return}
+  APOIO.raf=requestAnimationFrame(loop);
+  if(now-APOIO.lastFrame<80)return;
+  APOIO.lastFrame=now;drawApoioOverlay()};
+ APOIO.raf=requestAnimationFrame(loop)}
+setInterval(()=>{if(view.screen==="leader")refreshPanel()},1000);
 })();
 
 </script></body></html>
