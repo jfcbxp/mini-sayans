@@ -4207,7 +4207,7 @@ let anbuSeen=null;
 function notifyRevealed(){
  /* Aviso quando o ANBU revela marcha NOVA no raio dele (1x por marcha,
     lembrado no navegador). Na 1ª carga só registra, sem alarmar. */
- const rev=revealedList();if(!rev.length)return;
+ const rev=revealedList().filter(m=>m.relation!=="ally");if(!rev.length)return;
  if(anbuSeen===null){try{anbuSeen=JSON.parse(localStorage.getItem("imperio-anbu-seen")||"null")}catch(e){anbuSeen=null}}
  const first=anbuSeen===null;if(first)anbuSeen=[];
  const fresh=rev.filter(m=>!anbuSeen.includes(marchKey(m)));
@@ -4215,7 +4215,7 @@ function notifyRevealed(){
  try{localStorage.setItem("imperio-anbu-seen",JSON.stringify(anbuSeen))}catch(e){}
  if(first||!fresh.length)return;
  const m=fresh[0];
- toast("👁️ ANBU revelou marcha no raio dele: "+(m.kind==="attack"?"⚔️ ataque":m.kind==="support"?"🛡️ apoio":"marcha")+
+ toast("👁️ Marcha inimiga visível: "+(m.kind==="attack"?"⚔️ ataque":m.kind==="support"?"🛡️ apoio":"marcha")+
   " "+m.from_x+"|"+m.from_y+" → "+m.to_x+"|"+m.to_y+" ("+troopsTxt(m.troops)+"), chega "+when(m.arrive_ms)+
   (fresh.length>1?" · +"+(fresh.length-1)+" outra(s)":""));
 }
@@ -4252,13 +4252,14 @@ function incomingRow(m){
   ${m.revealed?`<span>👁️ tropas reveladas pelo ANBU: <b>${troopsTxt(m.troops)}</b></span>`:`<span class="grey">tropas desconhecidas</span>`}</td>
   <td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`}
 function revealedRow(m){
- const atk=m.kind==="attack";
- return `<tr><td class="${atk?"red":""}" style="${atk?"font-weight:bold":""}">👁️ ${atk?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":"Marcha"} revelado</td>
-  <td class="small">${m.from_x}|${m.from_y} → ${m.to_x}|${m.to_y}<br>tropas: <b>${troopsTxt(m.troops)}</b></td>
+ const atk=m.kind==="attack",ally=m.relation==="ally";
+ const why={ally:"tropa aliada",ally_target:"contra aliado",anbu:"perto do ANBU (5 campos)",near_village:"perto da sua aldeia (5 campos)",byakugan:"Byakugan (8 campos)",incoming:"vindo pra você"}[m.reason]||"visível";
+ return `<tr><td class="${atk&&!ally?"red":""}" style="font-weight:bold">${ally?"🟢":atk?"🔴":"👁️"} ${atk?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":"Marcha"} ${ally?"aliado":"inimigo"}</td>
+  <td class="small">${esc(m.owner_name||"Jogador")} · ${m.from_x}|${m.from_y} → ${m.to_x}|${m.to_y} · ${why}<br>${m.troops_known===false?"tropas desconhecidas":`tropas: <b>${troopsTxt(m.troops)}</b>`}</td>
   <td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b> (${when(m.arrive_ms)})</td></tr>`}
 function revealedHtml(){
  const rev=revealedOnlyList();if(!rev.length)return "";
- return `<p class="anbuAlert">👁️ ANBU posicionado revelou ${rev.length} marcha(s) no raio dele (5 campos):</p>
+ return `<p class="anbuAlert">👁️ ${rev.length} marcha(s) visível(is) — aliadas, contra aliado, ou perto da sua aldeia/ANBU (5 campos; some ao sair do raio):</p>
   <table>${rev.map(revealedRow).join("")}</table>`}
 function stationedHtml(v){
  const all=state.stationed||[];
@@ -4696,8 +4697,8 @@ function drawMarchingTroops(ctx,cx,cy,cw,ch){
  for(const m of (mapData&&mapData.revealed_marches)||[]){
   const n=Object.values(m.troops||{}).reduce((a,b)=>a+b,0);
   const ki=kindInfo[m.kind]||kindInfo.attack;
-  items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n,dep:m.depart_ms,arr:m.arrive_ms,
-   sprite:ki[0],color:ki[1],icon:"👁️"+ki[2]});
+  items.push({fx:m.from_x,fy:m.from_y,tx:m.to_x,ty:m.to_y,n,unknown:m.troops_known===false,dep:m.depart_ms,arr:m.arrive_ms,
+   sprite:m.relation==="ally"?"azul":ki[0],color:m.relation==="ally"?"#1e8a3c":ki[1],icon:(m.relation==="ally"?"🟢":"👁️")+ki[2]});
  }
  const revealedKeys=new Set(((mapData&&mapData.revealed_marches)||[])
   .map(m=>[m.from_x,m.from_y,m.to_x,m.to_y,m.arrive_ms].join("|")));
@@ -6777,7 +6778,7 @@ function demoRpc(name,args){
   incoming:[{id:91,kind:"attack",from_v:9,to_v:1,from_x:506,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Rian",to_name:"Aldeia de Kaen",from_owner:"Rian",depart_ms:t-38*60000,arrive_ms:t+42*60000},
    {id:92,kind:"attack",from_v:10,to_v:3,from_x:502,from_y:504,to_x:496,to_y:504,from_name:"Aldeia de Daichi",to_name:"Forte da Colina",from_owner:"Daichi",depart_ms:t-15*60000,arrive_ms:t+73*60000},
    {id:93,kind:"support",from_v:11,to_v:1,from_x:497,from_y:496,to_x:500,to_y:500,from_name:"Aldeia de Sora",to_name:"Aldeia de Kaen",from_owner:"Sora",depart_ms:t-20*60000,arrive_ms:t+34*60000}],
-  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",troops:{genin:30,chunin_agua:4},depart_ms:t-20*60000,arrive_ms:t+25*60000},
+  revealed_marches:[{from_x:502,from_y:504,to_x:505,to_y:503,kind:"attack",relation:"enemy",reason:"near_village",owner_name:"Inimigo",troops_known:true,troops:{genin:30,chunin_agua:4},depart_ms:t-20*60000,arrive_ms:t+25*60000},{from_x:506,from_y:496,to_x:500,to_y:500,kind:"support",relation:"ally",reason:"ally",owner_name:"Rian",troops_known:true,troops:{genin:40},depart_ms:t-10*60000,arrive_ms:t+35*60000},{from_x:494,from_y:506,to_x:506,to_y:496,kind:"attack",relation:"enemy",reason:"ally_target",owner_name:"Inimigo",troops_known:false,troops:{},depart_ms:t-5*60000,arrive_ms:t+55*60000},
    {from_x:506,from_y:496,to_x:500,to_y:500,kind:"attack",troops:{genin:85,chunin_vento:12,jonin_tai_raio:2},depart_ms:t-38*60000,arrive_ms:t+42*60000}],anbu_posts:[{id:1,from_v:1,x:497,y:503,arrive_ms:t-600000,active:true}],support_marches:[{from_x:494,from_y:498,to_x:505,to_y:503,genin:6,depart_ms:t-55*60000,arrive_ms:t+18*60000},
    {from_x:502,from_y:506,to_x:505,to_y:503,genin:3,depart_ms:t-12*60000,arrive_ms:t+31*60000}]});
  if(name==="leader_create"){
