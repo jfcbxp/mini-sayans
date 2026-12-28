@@ -3721,6 +3721,31 @@ function beamMarchHtml(m){
  if(sup)return`<br><span class="small">🛡️ <b>domo ativo — restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></b> (até ${when(sup.expires_ms)})</span>`;
  const e=beamEtaSecForMarch(m);if(!e)return"";
  return`<br><span class="small grey">🌌 feixe de apoio chegaria em <b data-beam-eta="${m.id}">${dur(e.sec)}</b> (${e.dist.toFixed(1)} campos da posição atual)</span>`}
+/* Linha própria do feixe p/ ALDEIA na tabela Tropas em marcha / Marchas:
+   feixe meu (cancelável) ou feixe aliado sobre aldeia minha, com ETA de
+   chegada e duração restante do domo. */
+function beamVillageRowsHtml(cols){
+ const now=nowMs(),mine=new Set(((state&&state.villages)||[]).map(v=>String(v.id)));
+ const rows=((state&&state.hokage_supports)||[]).filter(x=>x.target_kind==="village"
+  &&x.expires_ms>now&&(mine.has(String(x.origin_v))||mine.has(String(x.target_v))));
+ return rows.map(x=>{
+  const own=mine.has(String(x.origin_v));
+  const pct=((+x.power||0)*100).toFixed(1).replace(".",",");
+  const res=Math.round((x.resource_bonus!=null?+x.resource_bonus:0.02*Math.max(1,Math.min(10,x.level||1)))*100);
+  const detail=`${esc(x.origin_name||"Aldeia do Hokage")} ${x.origin_x}|${x.origin_y} → <b>${esc(x.target_name||"aldeia")} ${x.target_x}|${x.target_y}</b><br><span class="small">🛡️ domo +${pct}% · 🌾 +${res}% nos 3 recursos</span>`;
+  const time=now<x.arrive_ms
+   ?`🌌 <b>feixe chega em <b data-end="${x.arrive_ms}">${dur((x.arrive_ms-now)/1000)}</b></b> (${when(x.arrive_ms)})<br><span class="small">domo dura até ${when(x.expires_ms)} (restam <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b>)</span>`
+   :`🛡️ <b>domo ativo — restam <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b></b> (até ${when(x.expires_ms)})`;
+  const cancel=own?`<br><button onclick="doCancelBeam(${x.id})" title="Cancelar a canalização do Hokage (recarga de 2h)">✕ Cancelar feixe</button>`:"";
+  const label=own?"🌌 Feixe do Hokage":"🌌 Feixe aliado";
+  return cols===3?`<tr class="hl"><td>${label}</td><td>${detail}</td><td>${time}${cancel}</td></tr>`
+   :`<tr class="hl"><td>${label}<br><span class="small">${detail}</span></td><td>${time}${cancel}</td></tr>`}).join("")}
+async function doCancelBeam(id){
+ if(!confirm("Cancelar o feixe de apoio? O domo cai e o círculo entra em recarga de 2h."))return;
+ try{await rpc("hokage_support_cancel",{p_id:id});
+  if(DEMO&&state)state.hokage_supports=(state.hokage_supports||[]).filter(x=>x.id!==id);
+  toast("Feixe cancelado — círculo em recarga de 2h.");await reload();
+ }catch(e){toast("⚠️ "+(e.message||e))}}
 function prodBonus(v,i){return Math.round(prod(v.data.b[["wood","clay","iron"][i]]||0)*bonusFactor(v,i)*domeResBonus(v))}
 /* Dia/noite visual pelo relógio do servidor em America/Belem.
    Bônus noturno (defesa +100%) vale 00:00–08:00, igual ao servidor (013). */
@@ -4448,7 +4473,7 @@ function renderVillage(){
   return inc.length?`<p class="red" style="font-weight:bold;margin:2px 0 6px">⚔️ Ataques a caminho: ${atk}${inc.length>atk?" · 🛡️ apoios: "+(inc.length-atk):""}</p>
   <table>${inc.map(incomingRow).join("")}</table>`:""})()}
  ${revealedHtml()}
- ${marches?`<table>${marches}</table>`:"<p class='small grey'>Nenhuma marcha sua. Ataque pelo Mapa.</p>"}
+ ${(marches||beamVillageRowsHtml(3))?`<table>${marches}${beamVillageRowsHtml(3)}</table>`:"<p class='small grey'>Nenhuma marcha sua. Ataque pelo Mapa.</p>"}
  </div></div>
  ${woundedHtml(v)} ${stationedHtml(v)}
  <div class="panel"><div class="ph">Jogadores do mundo</div><div class="pb"><table>
@@ -4970,7 +4995,7 @@ function renderMap(){
  </div></div>
  <div class="panel"><div class="ph">Marchas</div><div class="pb">
  ${incomingList().filter(m=>!m.revealed).length?`<p class="red" style="font-weight:bold;margin:2px 0 6px">⚔️ Ataques a caminho: ${incomingList().filter(m=>m.kind==="attack"&&!m.revealed).length}</p><table>${incomingList().filter(m=>!m.revealed).map(incomingRow).join("")}</table>`:""}
- ${(state.marches||[]).length?`<table>${state.marches.map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno"}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}</td><td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b>${beamMarchHtml(m)}${marchCancelBtn(m)}</td></tr>`).join("")}</table>`:"<p class='small grey'>Nenhuma marcha.</p>"}
+ ${((state.marches||[]).length||beamVillageRowsHtml(2))?`<table>${(state.marches||[]).map(m=>`<tr><td>${m.meta&&m.meta.trade?"🧺 Comerciantes":m.kind==="attack"?"⚔️ Ataque":m.kind==="support"?"🛡️ Apoio":m.kind==="spy"?"🕵️ Espionagem":"↩️ Retorno"}${marchLeaderTxt(m)?"<br><b>"+marchLeaderTxt(m)+"</b>":""}</td><td>chega em <b data-end="${m.arrive_ms}">${dur((m.arrive_ms-nowMs())/1000)}</b>${beamMarchHtml(m)}${marchCancelBtn(m)}</td></tr>`).join("")}${beamVillageRowsHtml(2)}</table>`:"<p class='small grey'>Nenhuma marcha.</p>"}
  </div></div></div></div>`;
  drawTerrain();drawMinimap();
  if($("simOut"))simUpdate();
