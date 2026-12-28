@@ -8569,7 +8569,7 @@ function calc(){
  const circleFactor=0.55+0.45*(1-Math.exp(-weight/120));
  const distFactor=Math.max(0.35,1-0.012*Math.max(0,dist-10));
  const power=base*circleFactor*distFactor,range=20+5*(level-1);
- const durationMin=60+15*level+60*((circleFactor-0.55)/0.45);
+ const durationMin=60*level;
  return{origin,target,dist,level,spec,element,weight,total,over,base,resBonus:target.kind==="village"?0.02*level:0,
   circleFactor,distFactor,power,range,durationMin,beamMin:Math.max(3,dist*3),
   inRange:dist<=range,color:apoioColor(spec,element)}}
@@ -8597,7 +8597,7 @@ function calcHtml(){
  círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
  distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
  <div class="small">Alcance ${c.range} campos · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min) ·
- duração ${Math.floor(c.durationMin/60)}h${String(Math.round(c.durationMin%60)).padStart(2,"0")} ·
+ duração do domo ${Math.floor(c.durationMin/60)}h${String(Math.round(c.durationMin%60)).padStart(2,"0")} (1h por nível do Hokage, Nv${c.level}) ·
  recarga 2h</div>
  ${c.inRange?"":'<div class="red"><b>Fora do alcance</b> para o nível do Hokage.</div>'}
  ${c.over?'<div class="red"><b>Círculo maior que as tropas em casa.</b></div>':""}
