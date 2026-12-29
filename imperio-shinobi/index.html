@@ -3700,9 +3700,19 @@ const BONUS={wood:"⭐ +30% produção de madeira",clay:"⭐ +30% produção de 
  iron:"⭐ +30% produção de ferro",all:"⭐ +10% produção de todos os recursos"};
 function bonusFactor(v,i){const b=v&&v.data&&v.data.bonus;
  return b==="all"?1.10:b===["wood","clay","iron"][i]?1.30:1}
+/* Fim gradual do feixe: na reta final (mesmo tempo que o feixe levou
+   p/ chegar, 3 min/campo) a cauda se desfaz da ORIGEM até o destino;
+   o domo e o buff ficam plenos até a cauda chegar — aí somem juntos
+   (servidor credita recursos só até expires_ms, migração 041). */
+function beamEnding(sup,now){if(!sup||now<sup.arrive_ms||now>=sup.expires_ms)return null;
+ const retract=Math.min(Math.max(1,sup.arrive_ms-sup.depart_ms),Math.max(1,sup.expires_ms-sup.arrive_ms));
+ const start=sup.expires_ms-retract;if(now<start)return null;
+ return{tail:Math.max(0,Math.min(1,(now-start)/retract)),start,retract}}
 function domeSupport(v){const now=Date.now();return ((typeof state!=="undefined"&&state&&state.hokage_supports)||[]).find(x=>x.target_kind==="village"&&String(x.target_v)===String(v.id)&&x.expires_ms>now)||null}
 function domeResBonus(v){const sup=domeSupport(v);return sup&&sup.arrive_ms<=Date.now()?1+(sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1))):1}
-function domeBadgeHtml(v){const sup=domeSupport(v);if(!sup)return"";const now=Date.now();const res=Math.round((sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1)))*100);const who=sup.owner_name?" de "+esc(sup.owner_name):"";return now<sup.arrive_ms?`<span class="bonusBadge" title="O buff de recursos começa quando o feixe chegar e o domo fechar">🌌 Feixe${who} a caminho — chega em <b data-end="${sup.arrive_ms}">${dur((sup.arrive_ms-now)/1000)}</b> · 🌾 +${res}% nos 3 recursos</span>`:`<span class="bonusBadge" title="Produção por hora acima já inclui este buff; o servidor credita o extra a cada 30s">🌾 Domo${who} ativo: <b>+${res}% nos 3 recursos</b> · restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></span>`}
+function domeBadgeHtml(v){const sup=domeSupport(v);if(!sup)return"";const now=Date.now();const res=Math.round((sup.resource_bonus!=null?+sup.resource_bonus:0.20*Math.max(1,Math.min(10,sup.level||1)))*100);const who=sup.owner_name?" de "+esc(sup.owner_name):"";if(now<sup.arrive_ms)return`<span class="bonusBadge" title="O buff de recursos começa quando o feixe chegar e o domo fechar">🌌 Feixe${who} a caminho — chega em <b data-end="${sup.arrive_ms}">${dur((sup.arrive_ms-now)/1000)}</b> · 🌾 +${res}% nos 3 recursos</span>`;
+ if(beamEnding(sup,now))return`<span class="bonusBadge" title="A cauda do feixe está se desfazendo da aldeia de origem até aqui; quando ela chegar, o domo some e o buff acaba">🌌 Feixe${who} se desfazendo — cauda saindo da origem · 🌾 <b>+${res}% nos 3 recursos</b> até o domo acabar · restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></span>`;
+ return`<span class="bonusBadge" title="Produção por hora acima já inclui este buff; o servidor credita o extra a cada 30s">🌾 Domo${who} ativo: <b>+${res}% nos 3 recursos</b> · restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></span>`}
 function beamEtaSecForMarch(m){const now=nowMs();
  if(!state||!state.leader||!m||m.from_x==null||m.to_x==null)return null;
  const o=(state.villages||[]).find(v=>v.id===state.leader.home_v)||(state.villages||[])[0];
@@ -3718,8 +3728,9 @@ function beamEtaSecForMarch(m){const now=nowMs();
 function beamMarchHtml(m){
  if(!m||(m.meta&&m.meta.trade))return"";
  const now=nowMs();
- const sup=((state&&state.hokage_supports)||[]).find(x=>x.target_kind==="march"&&String(x.target_march)===String(m.id));
+ const sup=((state&&state.hokage_supports)||[]).find(x=>x.target_kind==="march"&&String(x.target_march)===String(m.id)&&x.expires_ms>now);
  if(sup&&now<sup.arrive_ms)return`<br><span class="small">🌌 <b>feixe a caminho — chega em <b data-end="${sup.arrive_ms}">${dur((sup.arrive_ms-now)/1000)}</b></b> (${when(sup.arrive_ms)}) · domo dura até ${when(sup.expires_ms)} (restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b>)</span>`;
+ if(sup&&beamEnding(sup,now))return`<br><span class="small">🌌 <b>feixe se desfazendo (cauda saindo da origem) — domo acaba em <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></b> (até ${when(sup.expires_ms)}); aí o domo some e o buff acaba</span>`;
  if(sup)return`<br><span class="small">🛡️ <b>domo ativo — restam <b data-end="${sup.expires_ms}">${dur((sup.expires_ms-now)/1000)}</b></b> (até ${when(sup.expires_ms)})</span>`;
  const e=beamEtaSecForMarch(m);if(!e)return"";
  return`<br><span class="small grey">🌌 feixe de apoio chegaria em <b data-beam-eta="${m.id}">${dur(e.sec)}</b> (${e.dist.toFixed(1)} campos da posição atual)</span>`}
@@ -3737,6 +3748,8 @@ function beamVillageRowsHtml(cols){
   const detail=`${esc(x.origin_name||"Aldeia do Hokage")} ${x.origin_x}|${x.origin_y} → <b>${esc(x.target_name||"aldeia")} ${x.target_x}|${x.target_y}</b><br><span class="small">🛡️ domo +${pct}% · 🌾 +${res}% nos 3 recursos</span>`;
   const time=now<x.arrive_ms
    ?`🌌 <b>feixe chega em <b data-end="${x.arrive_ms}">${dur((x.arrive_ms-now)/1000)}</b></b> (${when(x.arrive_ms)})<br><span class="small">domo dura até ${when(x.expires_ms)} (restam <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b>)</span>`
+   :beamEnding(x,now)
+   ?`🌌 <b>feixe se desfazendo (cauda saindo da origem) — domo acaba em <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b></b> (até ${when(x.expires_ms)})<br><span class="small">quando a cauda chegar ao destino, o domo some e o buff acaba</span>`
    :`🛡️ <b>domo ativo — restam <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b></b> (até ${when(x.expires_ms)})`;
   const cancel=own?`<br><button onclick="doCancelBeam(${x.id})" title="Cancelar a canalização do Hokage (recarga de 2h)">✕ Cancelar feixe</button>`:"";
   const label=own?"🌌 Feixe do Hokage":"🌌 Feixe aliado";
@@ -8475,7 +8488,7 @@ style.textContent=`
 .apoioCalc b.big{font-size:20px;color:#7a3b00}.apoioStatus{font-weight:bold;margin:8px 0}
 @media(max-width:600px){.apoioCircle{grid-template-columns:repeat(3,1fr)}}`;
 document.head.appendChild(style);
-function supports(){return (state&&state.hokage_supports)||[]}
+function supports(){const now=Date.now();return ((state&&state.hokage_supports)||[]).filter(x=>x.expires_ms>now)}
 function mySupport(){const L=state&&state.leader;return supports().find(s=>L&&s.origin_v===L.home_v)||null}
 function originVillage(){if(!state||!state.villages)return null;
  const home=state.leader&&state.leader.home_v;
@@ -8543,8 +8556,9 @@ function activeBeamTextFor(targetId){
   (targetId&&targetId.startsWith("st:")&&x.target_kind==="stationed"&&String(x.target_stationed)===targetId.slice(3))||
   (targetId&&targetId.startsWith("v:")&&x.target_kind==="village"&&String(x.target_v)===targetId.slice(2)));
  if(!s)return"";
- return now<s.arrive_ms?"🌌 Feixe já a caminho — chega em "+dur((s.arrive_ms-now)/1000)+" (às "+when(s.arrive_ms)+")"
-  :"🛡️ Domo já ativo — restam "+dur((s.expires_ms-now)/1000)}
+ if(now<s.arrive_ms)return"🌌 Feixe já a caminho — chega em "+dur((s.arrive_ms-now)/1000)+" (às "+when(s.arrive_ms)+")";
+ if(beamEnding(s,now))return"🌌 Feixe se desfazendo (cauda saindo da origem) — domo acaba em "+dur((s.expires_ms-now)/1000);
+ return"🛡️ Domo já ativo — restam "+dur((s.expires_ms-now)/1000)}
 function available(){const o=originVillage(),troops=(o&&o.data&&o.data.troops)||{},out={};
  for(const [rank] of RANKS)out[rank]=0;
  Object.entries(troops).forEach(([k,n])=>{
@@ -8593,6 +8607,7 @@ function buffText(c){
 function statusText(){
  const s=mySupport(),now=Date.now();
  if(s&&now<s.arrive_ms)return"🌌 Feixe a caminho — domo fecha em "+dur((s.arrive_ms-now)/1000);
+ if(s&&beamEnding(s,now))return"🌌 Feixe se desfazendo — cauda saindo da origem até o destino; domo e buff acabam em "+dur((s.expires_ms-now)/1000);
  if(s)return"🛡️ Domo ativo: +"+(+s.power*100).toFixed(1).replace(".",",")+"% ("+
    (SPECS[s.specialty]||s.specialty)+")"+(s.target_kind==="village"?" · 🌾 +"+Math.round((s.resource_bonus!=null?+s.resource_bonus:0.20*Math.max(1,Math.min(10,s.level||1)))*100)+"% nos 3 recursos":"")+" · restam "+dur((s.expires_ms-now)/1000);
  return leaderHome()?"Hokage em casa — pronto para canalizar.":
@@ -8767,7 +8782,8 @@ function glowSprite(color){
 }
 function drawApoio(ctx,W,H,cw,ch,sup){
  const now=Date.now();if(!sup||!state)return;
- const ph=now<sup.arrive_ms?"travel":"active";
+ const ending=beamEnding(sup,now);
+ const ph=now<sup.arrive_ms?"travel":ending?"ending":"active";
  const c={origin:{x:sup.origin_x,y:sup.origin_y},color:apoioColor(sup.specialty,sup.element),power:+sup.power,total:Object.values(sup.circle||{}).reduce((a,b)=>a+(+b||0),0)};
  const origin=c.origin,pos=supportTargetPos(sup,now);
  const px=(wx,wy)=>({x:(wx-(view.mapCx-7)+0.5)*cw,y:(wy-(view.mapCy-5)+0.52)*ch});
@@ -8776,20 +8792,25 @@ function drawApoio(ctx,W,H,cw,ch,sup){
     (p2.x<-cw*2||p2.x>W+cw*2||p2.y<-ch*2||p2.y>H+ch*2))return;
  const active=true;
  const travel=Math.max(0,Math.min(1,(now-sup.depart_ms)/Math.max(1,sup.arrive_ms-sup.depart_ms)));
+ /* segmento visível do feixe: ida = [0, travel]; ativo = [0,1];
+    fim gradual = [tail, 1] (cauda some da origem até o destino) */
+ const tailU=ph==="ending"?ending.tail:0;
+ const headU=ph==="travel"?travel:1;
  const strength=1;
  const color=c.color,t=now/1000;
  const mid={x:(p0.x+p2.x)/2,y:Math.min(p0.y,p2.y)-Math.max(90,Math.hypot(p2.x-p0.x,p2.y-p0.y)*0.34)};
  const start={x:p0.x,y:p0.y-28},end={x:p2.x,y:p2.y-64};
  ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";ctx.lineJoin="round";
- /* círculo de chakra girando na origem */
+ /* círculo de chakra girando na origem (apaga conforme a cauda sai) */
+ const originK=ph==="ending"?Math.max(0,1-tailU*4):1;
  for(const [r,a,w] of [[0.62,0.20,4],[0.47,0.15,2.5]]){
-  ctx.strokeStyle=rgba(color,a*strength);ctx.lineWidth=w;
+  ctx.strokeStyle=rgba(color,a*strength*originK);ctx.lineWidth=w;
   
   ctx.beginPath();ctx.ellipse(p0.x,p0.y+8,cw*r,cw*r*0.42,0,0,Math.PI*2);ctx.stroke();
  }
  for(let i=0;i<8;i++){
   const a=t*1.5+i/8*Math.PI*2;
-  ctx.fillStyle=rgba("#ffffff",0.28*strength);
+  ctx.fillStyle=rgba("#ffffff",0.28*strength*originK);
   ctx.beginPath();ctx.arc(p0.x+Math.cos(a)*cw*0.55,p0.y+8+Math.sin(a)*cw*0.23,3.2,0,Math.PI*2);ctx.fill();
  }
  /* bloom: halo largo e suave atrás do feixe (glow na cor da especialidade) */
@@ -8797,8 +8818,9 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   ctx.strokeStyle=rgba(color,ha*strength*(0.85+0.15*Math.sin(t*2.6)));
   ctx.lineWidth=hw;
   ctx.beginPath();
-  const hs=24,hl=Math.max(2,Math.floor(hs*travel));
-  for(let i=0;i<=hl;i++){const q=curvePoint(start,mid,end,i/hs);
+  const hs=24;
+  for(let i=0;i<=hs;i++){const u=tailU+(headU-tailU)*i/hs;
+   const q=curvePoint(start,mid,end,u);
    i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
   ctx.stroke();
  }
@@ -8808,9 +8830,9 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   ctx.strokeStyle=rgba(color,alpha*strength);ctx.lineWidth=width;
   
   ctx.beginPath();
-  const steps=24,limit=Math.max(2,Math.floor(steps*(active?travel:1)));
-  for(let i=0;i<=limit;i++){
-   const u=i/steps,q=curvePoint(start,mid,end,u);
+  const steps=24;
+  for(let i=0;i<=steps;i++){
+   const u=tailU+(headU-tailU)*i/steps,q=curvePoint(start,mid,end,u);
    const wave=Math.sin(u*11-t*4.2+off*0.12)*10*Math.sin(u*Math.PI);
    const x=q.x+off*Math.sin(u*Math.PI),y=q.y+wave;
    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
@@ -8821,23 +8843,23 @@ function drawApoio(ctx,W,H,cw,ch,sup){
  
  ctx.strokeStyle=rgba(color,0.48*strength);ctx.lineWidth=7;
  ctx.beginPath();
- const hotSteps=24,hotLimit=Math.max(2,Math.floor(hotSteps*travel));
- for(let i=0;i<=hotLimit;i++){const q=curvePoint(start,mid,end,i/hotSteps);
+ const hotSteps=24;
+ for(let i=0;i<=hotSteps;i++){const q=curvePoint(start,mid,end,tailU+(headU-tailU)*i/hotSteps);
   i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
  ctx.stroke();
  /* núcleo transparente com fluxo tracejado correndo origem -> alvo */
  ctx.strokeStyle=rgba("#ffffff",0.38*strength);ctx.lineWidth=2.4;
  ctx.setLineDash([16,22]);ctx.lineDashOffset=-((now/18)%38);
  ctx.beginPath();
- const coreSteps=24,coreLimit=Math.max(2,Math.floor(coreSteps*(ph==="travel"?travel:1)));
- for(let i=0;i<=coreLimit;i++){const q=curvePoint(start,mid,end,i/coreSteps);
+ const coreSteps=24;
+ for(let i=0;i<=coreSteps;i++){const q=curvePoint(start,mid,end,tailU+(headU-tailU)*i/coreSteps);
   i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
  ctx.stroke();ctx.setLineDash([]);
  /* partículas de chakra viajando pelo feixe */
  const count=active?16:10;
  for(let i=0;i<count;i++){
   const u=((i/count)+(t*0.16))%1;
-  if(active&&u>travel)continue;
+  if(u<tailU||u>headU)continue;
   const q=curvePoint(start,mid,end,u);
   const sway=Math.sin(u*13-t*5+i)*13*Math.sin(u*Math.PI);
   const r=2+2.6*Math.sin(u*Math.PI)*(0.65+0.35*Math.sin(t*6+i));
@@ -8856,8 +8878,19 @@ function drawApoio(ctx,W,H,cw,ch,sup){
   ctx.fillStyle=rgba("#ffffff",0.9);
   ctx.beginPath();ctx.arc(head.x,head.y,5.5*pulse,0,Math.PI*2);ctx.fill();
  }
- /* domo translúcido: forma no fim da viagem e pulsa quando ativo */
- const domeK=active?(ph==="active"?1:Math.max(0,(travel-0.55)/0.45)):0.72;
+ if(ph==="ending"&&tailU<1){
+  const tip=curvePoint(start,mid,end,tailU);
+  const pulse=1+0.12*Math.sin(t*7);
+  const tg=ctx.createRadialGradient(tip.x,tip.y,1,tip.x,tip.y,54*pulse);
+  tg.addColorStop(0,rgba("#ffffff",0.65));tg.addColorStop(0.25,rgba(color,0.38));
+  tg.addColorStop(0.6,rgba(color,0.14));tg.addColorStop(1,rgba(color,0));
+  ctx.fillStyle=tg;ctx.beginPath();ctx.arc(tip.x,tip.y,54*pulse,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=rgba("#ffffff",0.85);
+  ctx.beginPath();ctx.arc(tip.x,tip.y,4.5*pulse,0,Math.PI*2);ctx.fill();
+ }
+ /* domo translúcido: forma no fim da viagem, pulsa ativo e fica pleno
+    durante o fim gradual — some junto quando a cauda chega (expires) */
+ const domeK=active?(ph==="travel"?Math.max(0,(travel-0.55)/0.45):1):0.72;
  if(domeK>0){
   const R=cw*(0.58+0.24*domeK)*(1+0.018*Math.sin(t*3.2));
   const baseY=p2.y+7,topY=baseY-R*0.84;
@@ -8897,10 +8930,13 @@ function drawApoio(ctx,W,H,cw,ch,sup){
  }
  ctx.restore();
  if(active){
-  drawLabel(ctx,p0.x,p0.y+36,"👑 Hokage canalizando · círculo "+c.total,W);
+  if(ph!=="ending"||tailU<0.04)
+   drawLabel(ctx,p0.x,p0.y+36,"👑 Hokage canalizando · círculo "+c.total,W);
   const secs=Math.ceil(((ph==="travel"?sup.arrive_ms:sup.expires_ms)-now)/1000);
   drawLabel(ctx,p2.x,Math.max(6,p2.y-cw*0.92),
-   (ph==="travel"?"🌌 Feixe chega em ":"🛡️ Domo +"+(c.power*100).toFixed(1).replace(".",",")+"% · restam ")+dur(secs),W);
+   (ph==="travel"?"🌌 Feixe chega em "
+    :ph==="ending"?"🌌 Feixe se desfazendo · domo acaba em "
+    :"🛡️ Domo +"+(c.power*100).toFixed(1).replace(".",",")+"% · restam ")+dur(secs),W);
  }
 }
 function apoioOverlay(){
@@ -8932,8 +8968,13 @@ if(typeof origDrawMinimap==="function")window.drawMinimap=function(){
   const g=cv.getContext("2d"),S=cv.width/100,pos=supportTargetPos(sup,Date.now());
   g.save();g.strokeStyle=rgba(apoioColor(sup.specialty,sup.element),0.8);g.lineWidth=1.6;
   g.setLineDash([4,3]);g.lineDashOffset=-(Date.now()/90)%7;
-  g.beginPath();g.moveTo((sup.origin_x-450+0.5)*S,(sup.origin_y-450+0.5)*S);
-  g.lineTo((pos.x-450+0.5)*S,(pos.y-450+0.5)*S);g.stroke();g.restore()}
+  const now2=Date.now(),end2=beamEnding(sup,now2);
+  const tail2=end2?end2.tail:0;
+  const head2=now2<sup.arrive_ms?Math.max(0,Math.min(1,(now2-sup.depart_ms)/Math.max(1,sup.arrive_ms-sup.depart_ms))):1;
+  const ax=sup.origin_x+(pos.x-sup.origin_x)*tail2,ay=sup.origin_y+(pos.y-sup.origin_y)*tail2;
+  const bx=sup.origin_x+(pos.x-sup.origin_x)*head2,by=sup.origin_y+(pos.y-sup.origin_y)*head2;
+  g.beginPath();g.moveTo((ax-450+0.5)*S,(ay-450+0.5)*S);
+  g.lineTo((bx-450+0.5)*S,(by-450+0.5)*S);g.stroke();g.restore()}
  return r};
 
 /* ---- clique direto numa tropa no mapa ----
