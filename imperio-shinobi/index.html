@@ -3715,7 +3715,7 @@ const BONUS={wood:"⭐ +30% produção de madeira",clay:"⭐ +30% produção de 
 function bonusFactor(v,i){const b=v&&v.data&&v.data.bonus;
  return b==="all"?1.10:b===["wood","clay","iron"][i]?1.30:1}
 /* Fim gradual do feixe: na reta final (mesmo tempo que o feixe levou
-   p/ chegar, 3 min/campo) a cauda se desfaz da ORIGEM até o destino;
+   p/ chegar, 36 s/campo) a cauda se desfaz da ORIGEM até o destino;
    o domo e o buff ficam plenos até a cauda chegar — aí somem juntos
    (servidor credita recursos só até expires_ms, migração 041). */
 function beamEnding(sup,now){if(!sup||now<sup.arrive_ms||now>=sup.expires_ms)return null;
@@ -3735,7 +3735,7 @@ function beamEtaSecForMarch(m){const now=nowMs();
  const f=Math.max(0,Math.min(1,(now-(m.depart_ms||now))/span));
  const x=m.from_x+(m.to_x-m.from_x)*f,y=m.from_y+(m.to_y-m.from_y)*f;
  const dist=Math.hypot(x-o.x,y-o.y);
- return{sec:Math.max(180,dist*180),dist}}
+ return{sec:Math.max(36,dist*36),dist}}
 /* Linha do feixe de apoio DENTRO da tabela Tropas em marcha / Marchas:
    feixe a caminho (chega em + duração do domo), domo ativo (restam),
    ou estimativa de quanto o feixe levaria da posição atual da tropa. */
@@ -7099,7 +7099,7 @@ function demoRpc(name,args){
    circle:args.p_circle||{},specialty:L.specialty||"ninjutsu",
    element:L.element||"fogo",level:L.level||1,power:0.083,resource_bonus:args.p_target_kind==="village"?0.20*Math.max(1,Math.min(10,L.level||1)):0,
    chakra_start_pct:demoChakraPct,
-   depart_ms:t,arrive_ms:t+20000,expires_ms:t+20000+Math.round((L.level||1)*3600000*demoChakraPct),status:"active"};
+   depart_ms:t,arrive_ms:t+4000,expires_ms:t+4000+Math.round((L.level||1)*3600000*demoChakraPct),status:"active"};
   st.hokage_supports=[sup];
   return Promise.resolve({ok:true,support:sup});}
  /* sem sucesso falso: ação não simulada no demo falha explicitamente */
@@ -8593,7 +8593,7 @@ function draw(){
 
 /* ===== Círculo de Chakra do Hokage — apoio à distância (036) =====
    Feixe transparente animado, cor da especialidade (Ninjutsu=elemento),
-   viaja 1/6 da marcha, domo no alvo (acompanha tropa). */
+   viaja 1/30 da marcha (36 s/campo), domo no alvo (acompanha tropa). */
 (function(){
 "use strict";
 const $id=id=>document.getElementById(id);
@@ -8668,12 +8668,12 @@ function targets(){
 function targetById(id){return targets().find(t=>t.id===id)||targets()[0]||null}
 function targetPos(t,now){if(!t)return null;if(t.march)return marchPos(t.march,now||Date.now());
  return{x:t.x,y:t.y,f:1}}
-/* ETA do feixe: mesma conta do servidor (036): 3 min/campo, mínimo 3 min,
+/* ETA do feixe: mesma conta do servidor (049): 36 s/campo, mínimo 36 s,
    distância da posição ATUAL do alvo (tropa em marcha: posição de agora;
    depois de ativado o domo acompanha a tropa). */
 function beamEtaSec(pos,now){const o=originVillage();if(!o||!pos)return null;
  const dist=Math.hypot(pos.x-o.x,pos.y-o.y);
- return{sec:Math.max(180,dist*180),dist,at:(now||Date.now())+Math.max(180,dist*180)*1000}}
+ return{sec:Math.max(36,dist*36),dist,at:(now||Date.now())+Math.max(36,dist*36)*1000}}
 function beamEtaText(t,now){if(!t)return"";
  const e=beamEtaSec(targetPos(t,now||Date.now()),now);if(!e)return"";
  return"⏱️ feixe chega em "+dur(e.sec)+" ("+e.dist.toFixed(1)+" campos · às "+when(e.at)+")"}
@@ -8752,7 +8752,7 @@ function calcHtml(){
  <div class="small">Base Nv${c.level}: ${(c.base*100).toFixed(1).replace(".",",")}% ×
  círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
  distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
- <div class="small">Alcance ${c.range} campos · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min) ·
+ <div class="small">Alcance ${c.range} campos · feixe 36 s/campo (marcha ÷ 30, mínimo 36 s) ·
  duração do domo <b>${dur(c.durationMin*60)}</b> (chakra ${Math.floor(c.chakraPct*100)}% × ${c.level}h — cheio = 1h por nível, Nv${c.level}; drena no domo e recupera no mesmo tempo, sem recarga fixa; reuso desde 1%)</div>
  ${c.chakraPct<0.01?'<div class="red"><b>Chakra abaixo de 1%</b> — aguarde recuperar para ativar.</div>':""}
  ${c.inRange?"":'<div class="red"><b>Fora do alcance</b> para o nível do Hokage.</div>'}
@@ -9161,7 +9161,7 @@ window.troopClick=(key)=>{
   <p><button id="troopBeamBtn" ${t.targetId&&state.leader?"":"disabled"}
    onclick="troopBeam('${t.targetId||""}')">🌌 Apoio à distância do Hokage nesta tropa</button>
   <span class="small" id="troopBeamEta" data-target="${t.targetId||""}"><b>${t.targetId?esc(activeBeamTextFor(t.targetId)||beamEtaById(t.targetId)):""}</b>
-  · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min), calculado da posição atual; o domo acompanha a tropa</span></p>
+  · feixe 36 s/campo (marcha ÷ 30, mínimo 36 s), calculado da posição atual; o domo acompanha a tropa</span></p>
   <div style="border-top:1px solid #a67c3f;margin-top:8px;padding-top:8px">
   <b>🛡️ Enviar apoio de tropas</b>
   <span class="small grey">— de ${esc(home?home.name:"sua aldeia")} para o destino dela
