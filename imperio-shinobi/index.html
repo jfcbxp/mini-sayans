@@ -59,6 +59,11 @@ tr.hl td{background:#ffe9a8!important}
 .leaderbox{display:flex;gap:12px;align-items:flex-start}
 .leaderCv{height:150px;width:150px;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 85%,#d9c48d,#f7edcb 70%);border:1px solid #8a6a3b;padding:6px;flex:none}
 .xpbar{height:12px;background:#cbb27a;border:1px solid #8a6a3b}.xpbar i{display:block;height:100%;background:linear-gradient(#e8b93e,#b8860b)}
+.vitalbar{height:14px;background:#3a2a18;border:1px solid #8a6a3b;border-radius:3px;overflow:hidden;margin:2px 0 6px}
+.vitalbar i{display:block;height:100%;transition:width .6s}
+.vitalbar.hp i{background:linear-gradient(#7ee08a,#2e9e4f)}
+.vitalbar.hp.low i{background:linear-gradient(#ffb03d,#e05a1e)}
+.vitalbar.chakra i{background:linear-gradient(#7ec8ff,#2450c8)}
 .attr{display:flex;align-items:center;gap:8px;margin:5px 0}.attr b{width:90px}.attr button{padding:1px 9px}.attr .v{width:24px;text-align:center;font-weight:bold}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .card{border:1px solid #b39b5e;background:#efe0b8;padding:7px;cursor:pointer}.card.sel{outline:2px solid #7a1f1f;background:#ffe9a8}
@@ -3751,15 +3756,15 @@ function beamVillageRowsHtml(cols){
    :beamEnding(x,now)
    ?`🌌 <b>feixe se desfazendo (cauda saindo da origem) — domo acaba em <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b></b> (até ${when(x.expires_ms)})<br><span class="small">quando a cauda chegar ao destino, o domo some e o buff acaba</span>`
    :`🛡️ <b>domo ativo — restam <b data-end="${x.expires_ms}">${dur((x.expires_ms-now)/1000)}</b></b> (até ${when(x.expires_ms)})`;
-  const cancel=own?`<br><button onclick="doCancelBeam(${x.id})" title="Cancelar a canalização do Hokage (recarga de 2h)">✕ Cancelar feixe</button>`:"";
+  const cancel=own?`<br><button onclick="doCancelBeam(${x.id})" title="Cancelar a canalização do Hokage (o chakra restante fica e recupera)">✕ Cancelar feixe</button>`:"";
   const label=own?"🌌 Feixe do Hokage":"🌌 Feixe aliado";
   return cols===3?`<tr class="hl"><td>${label}</td><td>${detail}</td><td>${time}${cancel}</td></tr>`
    :`<tr class="hl"><td>${label}<br><span class="small">${detail}</span></td><td>${time}${cancel}</td></tr>`}).join("")}
 async function doCancelBeam(id){
- if(!confirm("Cancelar o feixe de apoio? O domo cai e o círculo entra em recarga de 2h."))return;
+ if(!confirm("Cancelar o feixe de apoio? O domo cai; o chakra já gasto não volta, o restante fica e recupera — pode reusar a partir de 1%."))return;
  try{await rpc("hokage_support_cancel",{p_id:id});
   if(DEMO&&state)state.hokage_supports=(state.hokage_supports||[]).filter(x=>x.id!==id);
-  toast("Feixe cancelado — círculo em recarga de 2h.");await reload();
+  toast("Feixe cancelado — chakra restante preservado, recuperando.");await reload();
  }catch(e){toast("⚠️ "+(e.message||e))}}
 function prodBonus(v,i){return Math.round(prod(v.data.b[["wood","clay","iron"][i]]||0)*bonusFactor(v,i)*domeResBonus(v))}
 /* Dia/noite visual pelo relógio do servidor em America/Belem.
@@ -5242,6 +5247,59 @@ function leaderChanneling(){
  const now=Date.now();
  return ((state&&state.hokage_supports)||[]).find(s=>s.origin_v===L.home_v&&s.expires_ms>now)||null;
 }
+/* HP e chakra do Hokage (046): HP cheio são, ferido grave recupera
+   10%->100% na janela; chakra drena no domo (cheio = nível horas) e
+   recupera na mesma taxa; reuso desde 1% com duração proporcional. */
+function leaderHpMax(L){const lv=Math.max(1,Math.min(10,(L&&L.level)||1));
+ return 100+20*(lv-1)+10*Math.min(12,(L&&L.attrs&&L.attrs.forca)||0)}
+function leaderHp(L,now){now=now||Date.now();if(!L)return{hp:0,max:100,pct:0};
+ const max=L.hp_max||leaderHpMax(L),st=leaderStatus(L);
+ if(st.k==="dead")return{hp:0,max,pct:0};
+ if(st.k==="wounded"&&st.until&&st.until>now){
+  const pct=Math.max(.10,Math.min(1,1-.90*(st.until-now)/(12*3600000)));
+  return{hp:Math.round(max*pct),max,pct}}
+ return{hp:max,max,pct:1}}
+function leaderChakraPct(L,now){now=now||Date.now();if(!L)return 0;
+ const lv=Math.max(1,Math.min(10,L.level||1)),fullMs=lv*3600000;
+ const sup=leaderChanneling();
+ if(sup){const start=sup.chakra_start_pct!=null?+sup.chakra_start_pct
+   :Math.min(1,Math.max(0,(sup.expires_ms-sup.arrive_ms)/fullMs));
+  return Math.max(0,Math.min(1,start-Math.max(0,now-sup.arrive_ms)/fullMs))}
+ if(L.chakra_pct!=null){const at=L.chakra_pct_at_ms||L.chakra_updated_ms||now;
+  return Math.max(0,Math.min(1,+L.chakra_pct+Math.max(0,now-at)/fullMs))}
+ return 1}
+function leaderChakraInfo(L,now){now=now||Date.now();
+ const lv=Math.max(1,Math.min(10,(L&&L.level)||1)),fullMs=lv*3600000;
+ const pct=leaderChakraPct(L,now),sup=leaderChanneling();
+ return{pct,level:lv,fullMs,domeMin:lv*60*pct,channeling:!!sup,
+  draining:!!sup&&now>=sup.arrive_ms,
+  ready:pct>=0.01,waitReadySec:pct>=0.01?0:(0.01-pct)*fullMs/1000,
+  waitFullSec:(1-pct)*fullMs/1000}}
+function leaderVitalsHtml(L){
+ if(!L||leaderStatus(L).k==="dead")return"";
+ const hp=leaderHp(L),ch=leaderChakraInfo(L);
+ const chTxt=ch.channeling?(ch.draining?"drenando no domo":"reservado p/ o domo")
+  :ch.pct>=1?"cheio":ch.ready?"recuperando · já pode reusar (duração proporcional)"
+  :"recuperando · reusar a partir de 1% em "+dur(ch.waitReadySec);
+ return `<div id="leaderVitals">
+ <div class="small"><b>❤️ HP</b> <span data-vital="hp-txt">${hp.hp} / ${hp.max}</span></div>
+ <div class="vitalbar hp ${hp.pct<0.35?"low":""}"><i data-vital="hp-bar" style="width:${(hp.pct*100).toFixed(1)}%"></i></div>
+ <div class="small"><b>🔵 Chakra</b> <span data-vital="chakra-txt">${Math.floor(ch.pct*100)}% · ${chTxt}${ch.channeling?"":" · domo de "+dur(ch.domeMin*60)+" se ativar agora"}</span></div>
+ <div class="vitalbar chakra"><i data-vital="chakra-bar" style="width:${(ch.pct*100).toFixed(1)}%"></i></div>
+ <p class="small grey" style="margin-top:0">Chakra cheio sustenta domo de <b>${ch.level}h</b> (1h por nível) e recupera em <b>${ch.level}h</b>; a partir de <b>1%</b> já pode reusar, com duração proporcional ao chakra.</p>
+ </div>`}
+function refreshLeaderVitals(){
+ const box=document.getElementById("leaderVitals");
+ if(!box||!state||!state.leader)return;
+ const hp=leaderHp(state.leader),ch=leaderChakraInfo(state.leader);
+ const set=(k,v)=>{const e=box.querySelector('[data-vital="'+k+'"]');if(e)e.textContent=v};
+ const bar=(k,pct)=>{const e=box.querySelector('[data-vital="'+k+'"]');if(e)e.style.width=(pct*100).toFixed(1)+"%"};
+ set("hp-txt",hp.hp+" / "+hp.max);bar("hp-bar",hp.pct);
+ const chTxt=ch.channeling?(ch.draining?"drenando no domo":"reservado p/ o domo")
+  :ch.pct>=1?"cheio":ch.ready?"recuperando · já pode reusar (duração proporcional)"
+  :"recuperando · reusar a partir de 1% em "+dur(ch.waitReadySec);
+ set("chakra-txt",Math.floor(ch.pct*100)+"% · "+chTxt+(ch.channeling?"":" · domo de "+dur(ch.domeMin*60)+" se ativar agora"));
+ bar("chakra-bar",ch.pct)}
 function leaderAvailable(vid){
  const L=state&&state.leader;if(!L)return false;
  if(leaderChanneling())return false;
@@ -5358,6 +5416,7 @@ function leaderHowHtml(){
  <p>· <b>Evolução:</b> cada retorno bem-sucedido de batalha sobe +1 nível, até o nível 10 (sem XP).</p>
  <p>· Hokage bem evoluído dá conta de 10+ ninjas sozinho com folga; o poder pessoal cresce forte com nível, força/chakra (ataque) e estratégia/chakra (defesa).</p>
  <p>· <b>Nome, elemento, especialidade e aparência são travados na criação</b> — só o sucessor, após a morte, escolhe outros. <b>Atributo adicionado não reduz</b>: só aumenta com os pontos livres de cada nível. Trocar relíquia: sintonização de 2h com ele na aldeia, recarga de 24h.</p>
+ <p>· <b>HP e chakra:</b> as barras ficam aqui no Monumento. O chakra drena durante o domo do apoio à distância — cheio sustenta <b>1h por nível</b> (Nv5 = 5h) — e <b>recupera no mesmo tempo</b>. Não há recarga fixa: a partir de <b>1% de chakra</b> já pode ativar de novo, com a <b>duração do domo proporcional</b> ao chakra disponível (50% = metade do tempo; 1% no Nv5 = 3 min).</p>
  <p>· <b>Desafiar outro Hokage:</b> clique na aldeia do jogador no <b>Mapa</b>, ou abra o <b>perfil</b> dele (Ranking/Amigos) e use <b>⚔️ Desafiar Hokage</b>. Os dois online, Hokage vivo e em casa.</p>
  </div></div>`;
 }
@@ -5425,6 +5484,7 @@ function renderLeader(){
  <p><b>Estado:</b> ${statePill} ${stateExtra}</p>
  <p><b>Nível ${level} / 10</b>${need==null?" · nível máximo":` · próximo retorno de batalha: nível ${need}`}</p>
  <div class="xpbar"><i style="width:${xpPct}%"></i></div>
+ ${dead?"":leaderVitalsHtml(L)}
  <p class="small grey">Evolução simples: <b>cada retorno bem-sucedido de batalha = +1 nível</b> (máximo 10, sem XP). Soma dos atributos: no máximo 3× o nível (${3*level}). População: 10.</p>
  ${dead?leaderRitualHtml(v,nextOrd===1):""}
  </div></div>
@@ -6617,7 +6677,8 @@ function demoRpc(name,args){
    status:hk==="marchando"?"marching":hk==="apoiando"?"supporting":hk==="sintonizando"?"attuning":hk==="ferido"?"wounded":"home",
    home_v:1,at_v:hk==="apoiando"?3:1,attune_until:hk==="sintonizando"?t+95*60000:null,
    wounded_until:hk==="ferido"?t+7*3600000+23*60000:null,
-   cooldown_until:hk==="sintonizando"?t+23*3600000:null,pending:null}}
+   cooldown_until:hk==="sintonizando"?t+23*3600000:null,pending:null,
+   chakra_pct:1,chakra_pct_at_ms:t}}
  if(name==="account_status")return Promise.resolve({ok:true,
   account:(window._demoState||{}).account||null});
  if(name==="restart_account"){
@@ -6960,9 +7021,16 @@ function demoRpc(name,args){
   const st=window._demoState;if(!st)return Promise.reject(new Error("sem estado demo"));
   st.hokage_supports=st.hokage_supports||[];
   if(name==="hokage_support_cancel"){
+   const cs=(st.hokage_supports||[]).find(x=>x.id===args.p_id);
+   if(cs&&st.leader){const lv=Math.max(1,Math.min(10,cs.level||1));
+    st.leader.chakra_pct=Math.max(0,Math.min(1,(cs.chakra_start_pct!=null?+cs.chakra_start_pct:1)
+      -Math.max(0,Math.min(t,cs.expires_ms)-cs.arrive_ms)/(lv*3600000)));
+    st.leader.chakra_pct_at_ms=t}
    st.hokage_supports=st.hokage_supports.filter(x=>x.id!==args.p_id);
    return Promise.resolve({ok:true});}
   const ov=st.villages[0],L=st.leader||{};
+  const demoChakraPct=Math.max(0,Math.min(1,L.chakra_pct!=null?+L.chakra_pct:1));
+  if(demoChakraPct<0.01)return Promise.reject(new Error("Chakra do Hokage abaixo de 1% — aguarde recuperar"));
   const tv=st.villages.find(v=>v.id===args.p_target_v)||
     (st.players||[]).find(v=>v.id===args.p_target_v);
   const sup={id:9001,owner_name:"Você",origin_v:ov.id,origin_x:ov.x,origin_y:ov.y,
@@ -6971,7 +7039,8 @@ function demoRpc(name,args){
    target_x:tv?tv.x:506,target_y:tv?tv.y:496,target_name:tv?(tv.name||tv.village):"Aldeia aliada",
    circle:args.p_circle||{},specialty:L.specialty||"ninjutsu",
    element:L.element||"fogo",level:L.level||1,power:0.083,resource_bonus:args.p_target_kind==="village"?0.20*Math.max(1,Math.min(10,L.level||1)):0,
-   depart_ms:t,arrive_ms:t+20000,expires_ms:t+2*3600000,status:"active"};
+   chakra_start_pct:demoChakraPct,
+   depart_ms:t,arrive_ms:t+20000,expires_ms:t+20000+Math.round((L.level||1)*3600000*demoChakraPct),status:"active"};
   st.hokage_supports=[sup];
   return Promise.resolve({ok:true,support:sup});}
  /* sem sucesso falso: ação não simulada no demo falha explicitamente */
@@ -8593,8 +8662,9 @@ function calc(){
  const circleFactor=0.55+0.45*(1-Math.exp(-weight/120));
  const distFactor=Math.max(0.35,1-0.012*Math.max(0,dist-10));
  const power=base*circleFactor*distFactor,range=20+5*(level-1);
- const durationMin=60*level;
- return{origin,target,dist,level,spec,element,weight,total,over,base,resBonus:target.kind==="village"?0.20*level:0,
+ const chakraPct=leaderChakraPct(state.leader,now);
+ const durationMin=60*level*chakraPct;
+ return{origin,target,dist,level,spec,element,weight,total,over,base,chakraPct,resBonus:target.kind==="village"?0.20*level:0,
   circleFactor,distFactor,power,range,durationMin,beamMin:Math.max(3,dist*3),
   inRange:dist<=range,color:apoioColor(spec,element)}}
 function buffText(c){
@@ -8610,8 +8680,10 @@ function statusText(){
  if(s&&beamEnding(s,now))return"🌌 Feixe se desfazendo — cauda saindo da origem até o destino; domo e buff acabam em "+dur((s.expires_ms-now)/1000);
  if(s)return"🛡️ Domo ativo: +"+(+s.power*100).toFixed(1).replace(".",",")+"% ("+
    (SPECS[s.specialty]||s.specialty)+")"+(s.target_kind==="village"?" · 🌾 +"+Math.round((s.resource_bonus!=null?+s.resource_bonus:0.20*Math.max(1,Math.min(10,s.level||1)))*100)+"% nos 3 recursos":"")+" · restam "+dur((s.expires_ms-now)/1000);
- return leaderHome()?"Hokage em casa — pronto para canalizar.":
-   "⚠️ O Hokage precisa estar vivo e em casa."}
+ if(!leaderHome())return"⚠️ O Hokage precisa estar vivo e em casa.";
+ const ch=leaderChakraInfo(state.leader,now);
+ return ch.ready?"Hokage em casa — chakra "+Math.floor(ch.pct*100)+"% (domo de "+dur(ch.domeMin*60)+" se ativar agora)."
+  :"🔵 Chakra "+Math.floor(ch.pct*100)+"% — reusar a partir de 1% em "+dur(ch.waitReadySec)+"."}
 function calcHtml(){
  const c=calc();if(!c)return"<p>Sem alvo válido (aldeia/tropa própria ou aliada).</p>";
  const pct=(c.power*100).toFixed(1).replace(".",",");
@@ -8622,8 +8694,8 @@ function calcHtml(){
  círculo ${(c.circleFactor*100).toFixed(0)}% (${c.total} ninjas, peso ${c.weight}) ×
  distância ${(c.distFactor*100).toFixed(0)}% (${c.dist.toFixed(1)} campos)</div>
  <div class="small">Alcance ${c.range} campos · feixe 3 min/campo (marcha ÷ 6, mínimo 3 min) ·
- duração do domo ${Math.floor(c.durationMin/60)}h${String(Math.round(c.durationMin%60)).padStart(2,"0")} (1h por nível do Hokage, Nv${c.level}) ·
- recarga 2h</div>
+ duração do domo <b>${dur(c.durationMin*60)}</b> (chakra ${Math.floor(c.chakraPct*100)}% × ${c.level}h — cheio = 1h por nível, Nv${c.level}; drena no domo e recupera no mesmo tempo, sem recarga fixa; reuso desde 1%)</div>
+ ${c.chakraPct<0.01?'<div class="red"><b>Chakra abaixo de 1%</b> — aguarde recuperar para ativar.</div>':""}
  ${c.inRange?"":'<div class="red"><b>Fora do alcance</b> para o nível do Hokage.</div>'}
  ${c.over?'<div class="red"><b>Círculo maior que as tropas em casa.</b></div>':""}
  <div class="small grey">Hokage e círculo ficam ocupados canalizando; ataque na aldeia
@@ -8635,7 +8707,7 @@ function panelHtml(fixed){
  <div class="pb">
  <p class="small" style="margin-top:0">Com o Hokage <b>em casa</b>, ele e os ninjas do círculo canalizam:
  sai um <b>feixe/aurora transparente e em movimento</b> (cor da especialidade) até uma
- aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino. Em aldeia, o domo também dá <b>+20% de produção nos 3 recursos por nível do Hokage</b> (Nv5 = +100%, Nv10 = +200%), sem depender da especialidade.</p>
+ aldeia/tropa própria ou <b>aliada</b> e forma um <b>domo protetor</b> no destino. Em aldeia, o domo também dá <b>+20% de produção nos 3 recursos por nível do Hokage</b> (Nv5 = +100%, Nv10 = +200%), sem depender da especialidade. O <b>chakra do Hokage drena durante o domo</b> (cheio = 1h por nível) e <b>recupera no mesmo tempo</b> — sem recarga fixa: desde <b>1%</b> já reusa, com duração proporcional.</p>
  ${fixed?`<p><b>Alvo escolhido no mapa:</b> ${esc((targetById(APOIO.target)||{}).label||"—")}</p>`
  :`<div class="apoioGrid">
   <label><b>Alvo</b><select id="apoioTarget" onchange="apoioSet('target',this.value)">
@@ -8658,7 +8730,7 @@ function refreshPanel(){
  if(calcEl)calcEl.innerHTML=calcHtml();
  if(statusEl)statusEl.textContent=statusText();
  const c=calc(),btn=$id("apoioActivate"),cancel=$id("apoioCancel");
- if(btn)btn.disabled=!(leaderHome()&&!mySupport()&&c&&c.inRange&&!c.over);
+ if(btn)btn.disabled=!(leaderHome()&&!mySupport()&&c&&c.inRange&&!c.over&&c.chakraPct>=0.01);
  if(cancel)cancel.disabled=!mySupport()}
 window.apoioSet=(key,value)=>{APOIO[key]=value;refreshPanel();if(view.screen==="map")drawApoioOverlay()};
 window.apoioSetCircle=(rank,value)=>{APOIO.circle[rank]=Math.max(0,Math.floor(+value||0));refreshPanel()};
@@ -8666,6 +8738,7 @@ window.apoioActivate=async()=>{
  const c=calc();if(!c)return toast("Sem alvo válido.");
  if(!leaderHome())return toast("O Hokage precisa estar em casa.");
  if(mySupport())return toast("Hokage já está canalizando.");
+ if(c.chakraPct<0.01)return toast("🔵 Chakra abaixo de 1% — aguarde recuperar (reuso a partir de 1%, duração proporcional).");
  if(!c.inRange)return toast("Alvo fora do alcance.");
  if(c.over)return toast("Ninjas do círculo insuficientes em casa.");
  const t=c.target;
@@ -8681,7 +8754,7 @@ window.apoioCancel=async()=>{
  const s=mySupport();if(!s)return;
  try{await rpc("hokage_support_cancel",{p_id:s.id});
   if(DEMO)state.hokage_supports=supports().filter(x=>x.id!==s.id);
-  toast("Canalização cancelada — círculo em recarga de 2h.");
+  toast("Canalização cancelada — chakra restante preservado, recuperando.");
   apoioCloseMap();await reload();
   if(view.screen==="leader")renderLeader();else if(view.screen==="map")renderMap();
  }catch(e){toast("⚠️ "+(e.message||e))}};
@@ -9091,7 +9164,7 @@ function startAnim(){
   if(now-APOIO.lastFrame<100)return;
   APOIO.lastFrame=now;drawApoioOverlay();syncTroopMarkers()};
  APOIO.raf=requestAnimationFrame(loop)}
-setInterval(()=>{if(view.screen==="leader"||$id("apoioModal"))refreshPanel();
+setInterval(()=>{if(view.screen==="leader"){refreshPanel();refreshLeaderVitals()}else if($id("apoioModal"))refreshPanel();
  const te=$id("troopBeamEta");
  if(te&&te.dataset.target){const txt=activeBeamTextFor(te.dataset.target)||beamEtaById(te.dataset.target);
   if(txt)te.querySelector("b").textContent=txt}
