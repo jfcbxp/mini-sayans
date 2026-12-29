@@ -173,6 +173,15 @@ td,th{overflow-wrap:break-word}
 @keyframes blSlide{from{margin-left:0}to{margin-left:60%}}
 #bootLoading .blSpin{width:44px;height:44px;border-radius:50%;border:5px solid #8a6a3b;border-top-color:#ffe9a8;animation:blRot .8s linear infinite}
 @keyframes blRot{to{transform:rotate(360deg)}}
+.richText{overflow-wrap:anywhere;line-height:1.45}
+.richText a{color:#7a3b00;text-decoration:underline}
+.richEmbed{display:block;margin:8px 0;max-width:min(520px,100%)}
+.richEmbed img{display:block;max-width:100%;height:auto;border:2px solid #8a6a3b;border-radius:8px;background:#efe0b8}
+.ytEmbed{position:relative;display:block;width:min(520px,100%);aspect-ratio:16/9;margin:8px 0;border:2px solid #8a6a3b;border-radius:8px;overflow:hidden;background:#111;cursor:pointer;padding:0}
+.ytEmbed img{width:100%;height:100%;object-fit:cover;display:block}
+.ytEmbed .ytPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:52px;text-shadow:0 2px 10px #000;background:rgba(0,0,0,.18)}
+.ytEmbed iframe{width:100%;height:100%;border:0;display:block}
+.embedHint{font-size:12px;color:#6b5636;margin:4px 0}
 </style></head><body>
 <div id="bootLoading"><div class="blTitle">🏯 Império Shinobi</div><div class="blSpin"></div><div class="blSub">Carregando o mundo…</div><div class="blBar"><div class="blFill"></div></div></div>
 <div id="top"><div class="in">
@@ -3796,6 +3805,47 @@ function paintDayNight(g,W,H){const ph=dayPhase();if(ph.dark<=0)return;
  else{g.font=Math.round(H*.09)+"px serif";g.fillText(ph.icon,W*.90,H*.13)}}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+/* ===== texto rico seguro (mensagens/fórum): links https, imagem/GIF, YouTube =====
+   Nunca injeta HTML do usuário: texto é escapado; só URLs https validadas
+   viram link/embed. YouTube só carrega o player após clique na miniatura. */
+function ytIdOf(u){
+ try{const url=new URL(u),h=url.hostname.replace(/^(www\.|m\.|music\.)/,"");
+  let id=null;
+  if(h==="youtu.be")id=url.pathname.split("/")[1];
+  else if(h==="youtube.com"||h==="youtube-nocookie.com"){
+   if(url.pathname==="/watch")id=url.searchParams.get("v");
+   else{const m=url.pathname.match(/^\/(shorts|embed|live)\/([A-Za-z0-9_-]+)/);if(m)id=m[2]}}
+  return id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:null}catch(e){return null}}
+function ytPlay(el,id){
+ if(!/^[A-Za-z0-9_-]{6,20}$/.test(id))return;
+ el.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="Vídeo do YouTube" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ el.onclick=null;el.style.cursor="default"}
+function richText(text){
+ const src=String(text==null?"":text);
+ const re=/https:\/\/[^\s<>"']+/g;let out="",last=0,embeds=0,m;
+ const plain=t=>esc(t).replace(/\n/g,"<br>");
+ while((m=re.exec(src))){
+  let url=m[0],trail="";
+  while(url&&/[.,!?;:]/.test(url.slice(-1))){trail=url.slice(-1)+trail;url=url.slice(0,-1)}
+  while(url&&")]}".includes(url.slice(-1))){
+   const open={")":"(","]":"[","}":"{"}[url.slice(-1)];
+   if(url.split(open).length>url.split(url.slice(-1)).length)break;
+   trail=url.slice(-1)+trail;url=url.slice(0,-1)}
+  out+=plain(src.slice(last,m.index));
+  let parsed=null;try{parsed=new URL(url)}catch(e){}
+  const yt=parsed?ytIdOf(url):null;
+  const isImg=parsed&&/\.(png|jpe?g|webp|gif)$/i.test(parsed.pathname);
+  if(parsed&&parsed.protocol==="https:"&&yt&&embeds<3){embeds++;
+   out+=`<button type="button" class="ytEmbed" onclick="ytPlay(this,'${yt}')" title="Assistir no YouTube"><img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt="Miniatura de vídeo do YouTube" loading="lazy" referrerpolicy="no-referrer"><span class="ytPlay">▶</span></button>`}
+  else if(parsed&&parsed.protocol==="https:"&&isImg&&embeds<3){embeds++;
+   out+=`<a class="richEmbed" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="Imagem enviada na mensagem" loading="lazy" referrerpolicy="no-referrer"></a>`}
+  else if(parsed&&parsed.protocol==="https:")
+   out+=`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
+  else out+=plain(url);
+  out+=plain(trail);last=m.index+m[0].length}
+ out+=plain(src.slice(last));return out}
+const EMBED_HINT=`<div class="embedHint">Links https viram clicáveis · imagem/GIF direto e YouTube aparecem embutidos (máx. 3 por texto)</div>`;
+
 let session=null,state=null,view={screen:"village",mapCx:500,mapCy:500,sel:null},mapData=null,serverOffset=0,authMode="login",activeVillageId=null;
 try{activeVillageId=JSON.parse(localStorage.getItem("imperio-active-village")||"null")}catch(e){}
 try{session=JSON.parse(localStorage.getItem("imperio-online-session")||"null")}catch(e){}
@@ -6161,10 +6211,10 @@ function renderForum(){
   html+=`<p><a onclick="openTopic=null;render()">« Todos os tópicos</a></p>
   <div class="panel"><div class="ph">${topic.pinned?"📌 ":""}${esc(topic.title)}</div><div class="pb">
   <table>${topic.posts.map(p=>`<tr><td style="width:150px"><b>${esc(p.author||"")}</b><br><span class="small grey">${when(p.created_ms)}</span></td>
-   <td>${esc(p.body).replace(/\n/g,"<br>")}</td>
+   <td><div class="richText">${richText(p.body)}</div></td>
    <td style="width:130px">${p.author===me?`<button onclick="forumEditPost(${p.id})">Editar</button>`:""}${p.author===me||leader?`<button onclick="if(confirm('Apagar este post?'))forumAct('forum_post_delete',{p_post:${p.id}},'Post apagado.')">Apagar</button>`:""}</td></tr>`).join("")}</table>
   <h3>Responder</h3>
-  <textarea id="forumReply" rows="4" maxlength="2000" style="width:100%"></textarea><br>
+  <textarea id="forumReply" rows="4" maxlength="2000" style="width:100%"></textarea>${EMBED_HINT}
   <button onclick="forumAct('forum_post_create',{p_topic:${topic.id},p_body:$('forumReply').value.trim()},'Resposta publicada.')">Responder</button>
   ${leader?`<button onclick="forumAct('forum_topic_pin',{p_topic:${topic.id},p_pinned:${topic.pinned?"false":"true"}},'${topic.pinned?"Tópico desafixado.":"Tópico fixado."}')">${topic.pinned?"Desafixar":"📌 Fixar"} tópico</button>
   <button onclick="if(confirm('Apagar o tópico inteiro?')){openTopic=null;forumAct('forum_topic_delete',{p_topic:${topic.id}},'Tópico apagado.')}">🗑️ Apagar tópico</button>`:""}
@@ -6179,7 +6229,7 @@ function renderForum(){
    </div></div>
    <div class="panel"><div class="ph">Novo tópico</div><div class="pb">
    <label><b>Título</b><br><input id="forumTitle" maxlength="80" style="width:100%"></label><br><br>
-   <label><b>Texto</b><br><textarea id="forumBody" rows="4" maxlength="2000" style="width:100%"></textarea></label><br>
+   <label><b>Texto</b><br><textarea id="forumBody" rows="4" maxlength="2000" style="width:100%"></textarea></label>${EMBED_HINT}
    <button onclick="forumAct('forum_topic_create',{p_title:$('forumTitle').value.trim(),p_body:$('forumBody').value.trim()},'Tópico criado.')">Criar tópico</button>
    </div></div>`;
  }
@@ -6231,20 +6281,20 @@ function renderMessages(){
   html+=`<div class="panel"><div class="ph">Nova mensagem</div><div class="pb">
    <label><b>Para (nome no jogo)</b><br><input id="msgTo" maxlength="24" value="${esc(profileMsgTo||"")}" style="width:100%"></label><br><br>
    <label><b>Assunto</b><br><input id="msgSubj" maxlength="80" style="width:100%"></label><br><br>
-   <label><b>Mensagem</b><br><textarea id="msgBody" rows="5" maxlength="2000" style="width:100%"></textarea></label><br>
+   <label><b>Mensagem</b><br><textarea id="msgBody" rows="5" maxlength="2000" style="width:100%"></textarea></label>${EMBED_HINT}
    <button onclick="msgSend('msgTo','msgSubj','msgBody')">Enviar</button></div></div>`;
  }else if(opened){
   const who=msgTab==="inbox"?opened.from:opened.to;
   html+=`<p><a onclick="openMsg=null;render()">« Voltar</a></p>
   <div class="panel"><div class="ph">${esc(opened.subject||"(sem assunto)")}</div><div class="pb">
   <p class="small grey">${msgTab==="inbox"?"De":"Para"} <b>${esc(who||"")}</b> · ${when(opened.created_ms)}</p>
-  <p>${esc(opened.body).replace(/\n/g,"<br>")}</p>
+  <div class="richText">${richText(opened.body)}</div>
   <p><button onclick="msgDelete(${opened.id})">🗑️ Apagar</button>
   ${msgTab==="inbox"?`<button onclick="msgBlock('${esc(who||"")}')">🚫 Bloquear remetente</button>`:""}</p>
   ${msgTab==="inbox"?`<h3>Responder</h3>
    <input id="msgTo" type="hidden" value="${esc(who||"")}">
    <input id="msgSubj" type="hidden" value="Re: ${esc(opened.subject||"")}">
-   <textarea id="msgBody" rows="4" maxlength="2000" style="width:100%"></textarea><br>
+   <textarea id="msgBody" rows="4" maxlength="2000" style="width:100%"></textarea>${EMBED_HINT}
    <button onclick="msgSend('msgTo','msgSubj','msgBody')">Responder</button>`:""}
   </div></div>`;
  }else{
